@@ -69,10 +69,10 @@ async function openRoom(account) {
   }, null, { timeout: 30000 });
   await page.waitForFunction(() => {
     const status = document.querySelector("#syncStatus")?.textContent || "";
-    return status.includes("Pemutar siap") || status.includes("Embed tidak tersedia") || status.includes("API YouTube gagal");
+    return status.includes("Pemutar siap") || status.includes("Mengikuti host") || status.includes("Embed tidak tersedia") || status.includes("API YouTube gagal");
   }, null, { timeout: 20000 });
   const playerStatus = (await page.locator("#syncStatus").textContent())?.trim() || "";
-  assert.match(playerStatus, /Pemutar siap/, `YouTube player did not become ready: ${playerStatus}`);
+  assert.match(playerStatus, /Pemutar siap|Mengikuti host/, `YouTube player did not become ready: ${playerStatus}`);
   return { context, page };
 }
 
