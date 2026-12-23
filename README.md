@@ -8,7 +8,8 @@ Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube d
 - Aplikasi dan API saat ini dihidangkan dari Cloudflare Worker: `https://watch-together-api.nexus-tav-online.workers.dev/`.
 - Database terpisah: Cloudflare D1 `watch-together-db` (APAC).
 - Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
-- Registrasi dan penyimpanan bio profil telah lulus smoke test; fitur sosial multi-akun, room privat, chat, dan sinkronisasi YouTube belum lulus integrasi multi-user.
+- Registrasi/login/logout, penyimpanan bio profil, permintaan teman + penerimaan, DM dua arah, pembuatan room privat, penolakan akses tanpa token, dan masuk memakai token undangan telah diuji secara berurutan dengan akun QA.
+- Player YouTube belum terbukti memulai playback; sinkronisasi host-ke-tamu pada dua perangkat secara bersamaan juga belum lulus uji simultan.
 
 ## Arah produk
 Antarmuka menggabungkan pola navigasi sosial ala Discord dengan pengalaman menonton sinematik ala Netflix. Prioritasnya adalah video, teman, room, dan percakapan; bukan gamifikasi.
