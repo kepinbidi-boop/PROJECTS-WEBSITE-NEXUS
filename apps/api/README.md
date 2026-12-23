@@ -42,3 +42,15 @@ The app UI is stored at `apps/web/index.html` and embedded into `apps/api/src/in
 - The YouTube player did not reach its ready state in the browser QA environment. The UI now has a 15-second API/player timeout and a direct YouTube fallback link; actual playback and YouTube Live remain unverified.
 - QA accounts and their dependent room/message/session data were removed from D1 after testing.
 - No production readiness claim: simultaneous realtime delivery, playback synchronization, full privacy checks, abuse/rate limiting, password recovery, email verification, and Google OAuth remain unverified or unimplemented.
+
+## Authentication throttling
+
+Migration `0002_auth_rate_limits.sql` adds an additive D1 table for server-side authentication throttling. Apply this migration before deploying a Worker build that uses the new helpers; it does not modify existing users or sessions.
+
+- Registration: maximum 5 attempts per Cloudflare client IP in a one-hour window.
+- Login failures: maximum 8 attempts for an IP + normalized email pair in 15 minutes, plus 30 failures per IP in 15 minutes.
+- Successful login clears the matching IP/email failure bucket. IP-wide failures remain until their window expires.
+- Blocked responses return HTTP 429 with a `Retry-After` header.
+- Bucket identifiers are SHA-256 hashes; raw IP addresses and email addresses are not written to this table.
+
+This is baseline abuse protection, not a substitute for Cloudflare WAF/bot controls or monitoring under distributed attacks.
