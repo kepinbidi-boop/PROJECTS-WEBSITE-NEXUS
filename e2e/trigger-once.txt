@@ -1,2 +1,2 @@
-One-time trigger for real two-browser YouTube playback test.
-Accept both host-ready and guest-following-host labels after YouTube IFrame API initialization.
+Run live two-browser YouTube playback QA using the public Me at the zoo sample video.
+The previous sample returned embed restriction error 150, so this test uses a different video.
