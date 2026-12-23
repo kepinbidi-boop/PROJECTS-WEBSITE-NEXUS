@@ -90,3 +90,17 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 - Worker version 14 is active at 100% traffic with the same dedicated D1 binding.
 - CI run #74 passed 32 static/source checks, 18 behavior tests, and live HTTP smoke checks before the Worker upload.
 - The DM UI's actual multi-account send/receive flow has not yet been independently browser-tested; the API and message storage path were left unchanged.
+
+## Live social invitations — 2026-12-23
+- Worker version 15 is deployed at 100% traffic. The dedicated Watch Together D1 binding is unchanged.
+- Friend presence is now based on a per-session heartbeat every 20 seconds. A session is considered freshly online for up to 120 seconds after its last heartbeat; users can still manually set Away or Offline.
+- The host can open **Undang teman online**, filter friends by name/Friend Tag, and send an in-app room invitation without sharing a link.
+- The invitee receives a website overlay with **Terima & masuk** or **Tolak**. Accepting adds the invitee to the room and creates their watch session, including for private rooms, without a share URL.
+- Invitations expire after 2 minutes; duplicate pending invites are not re-sent; only the room host can invite accepted friends who are currently online; each host is limited to 20 invites/minute.
+- The online inbox is near-real-time through 3-second polling, not WebSocket push. Presence heartbeat is sent every 20 seconds.
+- GitHub Actions run #93 passed 43 source/static/syntax checks, 26 behavior tests, and live homepage/health smoke checks.
+- A separate live two-account E2E run passed friend setup, online detection, offline-invite rejection, pending invite receipt, decline, accept, and entry into a private room without a link.
+- E2E temporary accounts, rooms, invitations, and the temporary login-rate-limit bucket were deleted and verified absent after the run.
+
+## Developer
+Watch Together is developed under the **Narevv** name. The in-app footer includes a message of appreciation and a link to the developer's YouTube channel: https://www.youtube.com/@narevvsky.
