@@ -96,7 +96,7 @@ try {
     token: hostToken,
     body: {
       title: `YouTube E2E ${nonce}`,
-      videoUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+      videoUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
       visibility: "public"
     }
   });
