@@ -1,1 +1,2 @@
-One-time trigger for real two-account room invitation E2E: online presence, host invitation, guest accept/decline, and private room access.
+Rerun the two-account live room invitation E2E after Cloudflare Worker version 15 is deployed.
+Validate friend presence via heartbeat, offline invite rejection, in-app pending invite, duplicate protection, decline, accept, and joining a private room without a share URL.
