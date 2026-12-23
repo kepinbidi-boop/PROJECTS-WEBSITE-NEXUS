@@ -32,11 +32,11 @@ function friendPresence(db, userId) {
       CASE WHEN p.presence='offline' THEN 'offline'
            WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-75 seconds')) THEN p.presence
+             AND s.last_seen_at>=datetime('now','-120 seconds')) THEN p.presence
            ELSE 'offline' END AS presence,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-75 seconds')) THEN 1 ELSE 0 END AS is_online
+             AND s.last_seen_at>=datetime('now','-120 seconds')) THEN 1 ELSE 0 END AS is_online
     FROM friendships f JOIN profiles p ON p.user_id=f.friend_id WHERE f.user_id=?
   `).get(userId);
 }
@@ -66,7 +66,7 @@ test("friend presence is online only while at least one unexpired session has a 
     assert.equal(friendPresence(db, "host").presence, "online");
     assert.equal(friendPresence(db, "host").is_online, 1);
 
-    db.prepare("UPDATE sessions SET last_seen_at=datetime('now','-2 minutes') WHERE id='s1'").run();
+    db.prepare("UPDATE sessions SET last_seen_at=datetime('now','-3 minutes') WHERE id='s1'").run();
     assert.equal(friendPresence(db, "host").presence, "offline");
     assert.equal(friendPresence(db, "host").is_online, 0);
   } finally { db.close(); }
