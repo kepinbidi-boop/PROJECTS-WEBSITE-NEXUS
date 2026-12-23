@@ -174,3 +174,25 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Worker version 14 is active at 100% traffic; the dedicated D1 binding is unchanged.
 - [x] CI run #74: 32 source/static checks, 18 behavior tests, and live homepage/health smoke checks passed before deployment.
 - [ ] Real multi-account DM delivery/read experience still needs a two-account browser test. Existing API endpoints and D1 message schema were not changed in this UI update.
+
+### In-app room invitations and fresh online presence — 2026-12-23
+- [x] Additive migration `0003_live_presence_room_invites.sql` applied to production D1.
+- [x] Per-session `last_seen_at` heartbeat updates only the authenticated, unexpired session.
+- [x] Client sends heartbeat immediately on boot and then every 20 seconds.
+- [x] Friend presence is calculated from at least one fresh session (120-second freshness window) and respects manual Away/Offline.
+- [x] Host-only picker displays friends, online state, name and Friend Tag; supports searching.
+- [x] Only accepted friends with fresh Online status can be invited.
+- [x] Duplicate pending invites are idempotent; host invite creation is limited to 20 per minute.
+- [x] Incoming invitations appear in the in-app inbox/overlay and offer **Terima & masuk** and **Tolak**.
+- [x] Invitations expire after 2 minutes; closed rooms cancel outstanding invitations.
+- [x] Acceptance inserts room membership, watch session and member-joined event; private-room acceptance does not require a share URL.
+- [x] Unauthorized users cannot view or respond to another user's invite; only the host can view outgoing invitation state.
+- [x] Main CI run #93: 43 static/source/syntax checks, 26 behavior tests and live homepage/health smoke checks passed.
+- [x] Live two-account E2E run #2 passed: friendship setup, live presence, offline target rejected, in-app invite received, duplicate invite protection, decline reflected to host, accept, private-room access without link.
+- [x] QA test accounts, test rooms, invites, and temporary rate-limit bucket removed from production D1; verification counts returned zero.
+- [x] Cloudflare Worker version 15 active on 100% traffic; D1 binding unchanged.
+- [ ] Actual notification delivery is polling-based (~3 seconds), not instant WebSocket push. Browser wake/background throttling can delay presence/invite delivery; freshness window is 120 seconds.
+- [ ] User-side mobile visual check of the new incoming-invite overlay and host picker remains recommended on two phones.
+
+### Developer credit
+- [x] Footer credit identifies Narevv and links to `https://www.youtube.com/@narevvsky`.
