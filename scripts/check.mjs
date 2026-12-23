@@ -8,6 +8,11 @@ const workerPath = "apps/api/src/index.js";
 const htmlPath = "apps/web/index.html";
 const worker = readFileSync(workerPath, "utf8");
 const html = readFileSync(htmlPath, "utf8");
+const embeddedHtmlMatch = worker.match(/const APP_HTML = ("(?:\\.|[^"])*");/s);
+let embeddedHtmlMatches = false;
+try {
+  embeddedHtmlMatches = !!embeddedHtmlMatch && JSON.parse(embeddedHtmlMatch[1]) === html;
+} catch {}
 
 const checks = [
   ["dedicated D1 binding is documented", worker.includes('name:"DB"') || worker.includes('env.DB')],
@@ -26,7 +31,10 @@ const checks = [
   ["room rendering consumes nested room object", html.includes('renderRoom(S.room)')],
   ["YouTube fallback link exists", html.includes('id="ytFallback"')],
   ["host playback heartbeat exists", html.includes('S.hostBeat=setInterval')],
-  ["leaderboard/streak UI is absent", !/leaderboard|streak/i.test(html)]
+  ["leaderboard/streak UI is absent", !/leaderboard|streak/i.test(html)],
+  ["Worker embedded UI matches apps/web/index.html", embeddedHtmlMatches],
+  ["authentication routes use D1-backed throttling", worker.includes("consumeAuthLimit(env.DB") && worker.includes("auth_rate_limits")],
+  ["health endpoint performs a real D1 probe", worker.includes("checkDatabase(env.DB)") && worker.includes("SELECT 1 AS healthy")]
 ];
 
 let failed = 0;
