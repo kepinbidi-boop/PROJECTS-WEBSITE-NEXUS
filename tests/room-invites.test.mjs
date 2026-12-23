@@ -161,6 +161,6 @@ test("room invite action is visible to participants; room close remains host-onl
 test("room action buttons wrap cleanly on narrow screens",()=>{
   const room=web.slice(web.indexOf("function renderRoom(r)"),web.indexOf("function player(videoId)"));
   assert.match(room,/class="room-actions"/);
-  assert.match(html,/\.room-actions\{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0\}/);
-  assert.match(html,/\.room-actions\{width:100%;justify-content:flex-start\}/);
+  assert.match(web,/\.room-actions\{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0\}/);
+  assert.match(web,/\.room-actions\{width:100%;justify-content:flex-start\}/);
 });
