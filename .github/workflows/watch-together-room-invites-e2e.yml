@@ -1,0 +1,27 @@
+name: Watch Together Room Invite E2E
+
+on:
+  push:
+    branches:
+      - watch-together
+    paths:
+      - "social-e2e/trigger.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  room-invite-two-account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test online presence and room invitation flow
+        env:
+          WATCH_TOGETHER_BASE_URL: https://watch-together-api.nexus-tav-online.workers.dev
+        run: node scripts/room-invites-e2e.mjs
