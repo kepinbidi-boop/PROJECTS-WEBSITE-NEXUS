@@ -69,3 +69,11 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Worker version 10 hardens rate-limit SQL with explicit integer casts. Direct production-D1 tests confirmed the lockout, stable retry window, and expiry/reset behavior; the temporary bucket was removed.
 
 - Worker version 12 adds timestamp-aware playback catch-up for guests and generation-ID guards for stale iframe API callbacks. CI run #46 passed 22 static/syntax checks and 13 behavior tests, with live HTTP smoke checks. Real browser playback remains unverified.
+
+## Mobile watch-room and chat update — 2026-12-23
+- Worker version 13 deploys a responsive single-column room layout up to 1200px, placing the full-width player above the chat instead of keeping a narrow side-by-side chat column.
+- Chat messages now include timestamps; the chat feed uses an ARIA live region and retains the user's scroll position when older messages are being read.
+- Existing room-event polling refreshes messages at approximately 1.6-second intervals.
+- The project owner manually verified standard YouTube video and YouTube Live playback on a phone. This does not establish two-account synchronization.
+- CI run #65 passed source/static checks, behavior tests, and live homepage/health smoke checks before Worker version 13 was uploaded.
+- Automated YouTube two-browser attempts using generic sample videos encountered YouTube embed restriction error 150. No restriction was bypassed; the project owner's own manually tested playback remains a separate confirmation.
