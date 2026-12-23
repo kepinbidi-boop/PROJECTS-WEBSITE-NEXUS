@@ -384,7 +384,7 @@ async function handle(request, env) {
     const roomId = cleanText(url.searchParams.get("roomId"),80);
     const room = await env.DB.prepare("SELECT id,owner_id FROM rooms WHERE id=?").bind(roomId).first();
     if (!room) return fail("Room tidak ditemukan.",404);
-    if (room.owner_id!==user.id) return fail("Hanya host yang dapat melihat status undangan room ini.",403);
+    if (!(await roomMember(env,roomId,user.id))) return fail("Hanya peserta room yang dapat melihat undangan yang dikirimnya.",403);
     const rows = await env.DB.prepare(`SELECT i.id,i.invitee_id,
       CASE WHEN i.status='pending' AND r.closed_at IS NOT NULL THEN 'cancelled'
            WHEN i.status='pending' AND i.expires_at<=CURRENT_TIMESTAMP THEN 'expired'
@@ -406,7 +406,7 @@ async function handle(request, env) {
     const room = await env.DB.prepare("SELECT id,title,owner_id,closed_at FROM rooms WHERE id=?").bind(roomId).first();
     if (!room) return fail("Room tidak ditemukan.",404);
     if (room.closed_at) return fail("Room sudah ditutup.",410);
-    if (room.owner_id!==user.id || !(await roomMember(env,roomId,user.id))) return fail("Hanya host room yang dapat mengundang teman.",403);
+    if (!(await roomMember(env,roomId,user.id))) return fail("Hanya peserta room yang dapat mengundang teman.",403);
     if (!await isFriend(env,user.id,inviteeId)) return fail("Undangan hanya dapat dikirim kepada teman yang sudah terhubung.",403);
     if (await roomMember(env,roomId,inviteeId)) return fail("Teman ini sudah berada di room.",409);
     const online = await env.DB.prepare(`SELECT p.presence,
