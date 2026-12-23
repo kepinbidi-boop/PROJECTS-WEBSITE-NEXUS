@@ -134,7 +134,7 @@ test("invite API enforces friendship, host ownership, online session and recipie
 
 test("presence heartbeat runs continuously and invitation choices are shown in-app", () => {
   assert.match(web, /presenceHeartbeat\(\)/);
-  assert.match(web, /setInterval\(\(\)=>presenceHeartbeat\(\)\.catch\(\{\}\),20000\)/);
+  assert.ok(web.includes("S.presenceTimer=setInterval(()=>presenceHeartbeat().catch(()=>{}),20000"));
   assert.match(web, /setInterval\(pollRoomInvites,3000\)/);
   assert.match(web, /renderIncomingRoomInvite/);
   assert.match(web, /Terima & masuk/);
