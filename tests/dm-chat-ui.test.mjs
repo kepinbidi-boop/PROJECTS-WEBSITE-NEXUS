@@ -55,3 +55,19 @@ test("DM layout has mobile-friendly stacked contacts and conversation panes", ()
   assert.match(html, /\.dm-friend-list\{display:flex;gap:7px;overflow-x:auto/);
   assert.match(html, /\.dm-window\{min-height:62vh\}/);
 });
+
+test("mobile DM uses separate list and conversation screens with an explicit back control", () => {
+  const render = section("function messages()", "function stopDm()");
+  assert.match(render, /dm-shell[^']*is-chat-open/);
+  assert.match(render, /id="dmBack"/);
+  assert.match(render, /messages\(\)/);
+  assert.match(render, /S\.peer=null/);
+  assert.match(html, /\.dm-shell:not\(\.is-chat-open\) \.dm-window\{display:none\}/);
+  assert.match(html, /\.dm-shell\.is-chat-open \.dm-sidebar\{display:none\}/);
+  assert.match(html, /\.dm-friend-list\{display:flex;flex-direction:column/);
+});
+
+test("desktop DM preserves the two-pane contacts and messages layout", () => {
+  assert.match(html, /\.dm-shell\{display:grid;grid-template-columns:290px minmax\(0,1fr\)/);
+  assert.match(html, /@media\(min-width:801px\)[\s\S]*?\.dm-shell \.dm-sidebar/);
+});
