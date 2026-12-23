@@ -32,7 +32,7 @@ These are source-level findings. The health endpoint and homepage were verified 
 ## Important gaps before production readiness
 
 1. **Authentication lifecycle:** Google OAuth, email verification, password reset, and account recovery are not implemented in the inspected source.
-2. **Abuse protection:** D1-backed login and registration throttling is implemented and deployed in Worker version 10. Live HTTP verification of HTTP 429/Retry-After behavior and operational monitoring is still pending.
+2. **Abuse protection:** D1-backed login and registration throttling is implemented and deployed in Worker version 12. Live HTTP verification of HTTP 429/Retry-After behavior and operational monitoring is still pending.
 3. **Realtime transport:** Room events, chat, and direct messages use periodic polling in the current frontend. No WebSocket/Durable Object room coordinator was configured at audit time. This is near-real-time polling, not server-pushed realtime.
 4. **Watch-time accuracy:** Watch-session timers begin when a participant joins a room and end when they leave. They therefore measure time in a room, not verified playback time; paused/background time may be counted. Do not label this as exact video watch time until playback-aware accounting is implemented.
 5. **Preview CORS:** The Worker currently has an explicit allowlist containing the canonical Netlify domain and the first known deploy-preview URL. Any new preview hostname must be checked and added before browser API integration tests.
@@ -67,3 +67,5 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Worker version 9 includes the YouTube player lifecycle fix: room polling no longer calls `stopRoom()` after rendering the new room. Two regression tests cover this order. Actual YouTube playback and multi-device synchronization still require browser QA.
 
 - Worker version 10 hardens rate-limit SQL with explicit integer casts. Direct production-D1 tests confirmed the lockout, stable retry window, and expiry/reset behavior; the temporary bucket was removed.
+
+- Worker version 12 adds timestamp-aware playback catch-up for guests and generation-ID guards for stale iframe API callbacks. CI run #46 passed 22 static/syntax checks and 13 behavior tests, with live HTTP smoke checks. Real browser playback remains unverified.
