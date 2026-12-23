@@ -12,45 +12,47 @@ function section(source,start,end){
   assert.notEqual(i,-1,"missing "+start);assert.notEqual(j,-1,"missing "+end);
   return source.slice(i,j);
 }
+
 test("browser close marks only the current session stale without logging the user out",()=>{
-  assert.match(api,/\/api\/presence\/disconnect/);
-  assert.match(api,/last_seen_at=datetime\('now','-2 minutes'\)/);
-  assert.match(api,/token_hash=\? AND user_id=\?/);
+  assert.ok(api.includes('/api/presence/disconnect'));
+  assert.ok(api.includes("last_seen_at=datetime('now','-2 minutes')"));
+  assert.ok(api.includes("token_hash=? AND user_id=?"));
   const close=section(html,'function disconnectPresence(', 'function startSocialServices(');
-  assert.match(close,/keepalive:true/);
-  assert.match(close,/Authorization/);
-  assert.match(html,/addEventListener\(["']pagehide["']/);
+  assert.ok(close.includes("keepalive:true"));
+  assert.ok(close.includes("Authorization"));
+  assert.ok(html.includes('addEventListener("pagehide",disconnectPresence)'));
 });
 test("presence has a bounded freshness window and heartbeats refresh it frequently",()=>{
-  assert.match(api,/last_seen_at>=datetime\('now','-60 seconds'\)/);
-  assert.match(html,/presenceTimer=setInterval\(\(\)=>presenceHeartbeat\(\)\.catch\(\{\}\),15000\)/);
+  assert.ok(api.includes("last_seen_at>=datetime('now','-60 seconds')"));
+  assert.ok(html.includes("S.presenceTimer=setInterval(()=>presenceHeartbeat().catch(()=>{}),15000)"));
 });
 test("live playback synchronization never seeks the live stream timeline",()=>{
   const sync=section(html,"function sync(p,createdAt=null)","function stopRoom()");
-  assert.match(sync,/S\.room\.videoKind==="live"/);
-  assert.match(sync,/if\(!isLive[\s\S]*?seekTo/);
+  assert.ok(sync.includes('const isLive=S.room?.videoKind==="live"'));
+  assert.ok(sync.includes("if(!isLive&&Math.abs((S.player.getCurrentTime()||0)-target)>2.5)S.player.seekTo(target,true)"));
+  assert.ok(!sync.includes("if(Math.abs((S.player.getCurrentTime()||0)-target)>2.5)S.player.seekTo"));
   const player=section(html,"function player(videoId)","async function sendRoom(");
-  assert.match(player,/videoKind==="live"\?0:/);
-  assert.match(player,/Live terhenti/);
+  assert.ok(player.includes('const seconds=S.room.videoKind==="live"?0:(S.player.getCurrentTime()||0)'));
+  assert.ok(player.includes("Sinyal Live terhenti"));
 });
-test("live ended event does not become a video-ended room state",()=>{
+test("live ended event is treated as a temporary signal interruption, not an ended VOD",()=>{
   const player=section(html,"function player(videoId)","async function sendRoom(");
-  assert.match(player,/ENDED[\s\S]*?videoKind==="live"/);
-  assert.match(player,/room tetap aktif/);
-  assert.match(player,/return;/);
+  assert.ok(player.includes("if(isLive&&e.data===YT.PlayerState.ENDED)"));
+  const liveEnded=section(player,"if(isLive&&e.data===YT.PlayerState.ENDED){","if(S.room.ownerId!==S.me.user_id)return;");
+  assert.ok(liveEnded.includes("room tetap aktif"));
+  assert.ok(liveEnded.includes('state:"buffering"'));
+  assert.ok(liveEnded.includes("return;"));
 });
-
 test("current user API identity exposes both legacy id and canonical user_id",()=>{
   const current=section(api,"async function currentUser(","async function issueSession(");
-  assert.match(current,/u\.id AS user_id/);
+  assert.ok(current.includes("u.id AS user_id"));
 });
-
 test("host can explicitly classify a standard watch URL as a YouTube Live stream",()=>{
   const create=section(api,'if (path === "/api/rooms" && request.method === "POST")','if (path === "/api/rooms/search" && request.method === "GET")');
-  assert.match(create,/data\?\.videoKind/);
-  assert.match(create,/videoKind==="live"\?"live"/);
+  assert.ok(create.includes("const requestedKind=data?.videoKind"));
+  assert.ok(create.includes('requestedKind==="live"?"live"'));
   const form=section(html,"function createRoomDialog()","async function joinRoom(");
-  assert.match(form,/name="videoKind"/);
-  assert.match(form,/value="auto"/);
-  assert.match(form,/value="live"/);
+  assert.ok(form.includes('name="videoKind"'));
+  assert.ok(form.includes('value="auto"'));
+  assert.ok(form.includes('value="live"'));
 });
