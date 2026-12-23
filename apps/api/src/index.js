@@ -607,9 +607,11 @@ async function handle(request, env) {
     const title = cleanText(data?.title,80) || "Watch party";
     const visibility = data?.visibility === "private" ? "private" : "public";
     if (!parsed) return fail("Masukkan tautan YouTube atau YouTube Live yang valid.");
+    const requestedKind=data?.videoKind;
+    const videoKind=requestedKind==="live"?"live":requestedKind==="video"?"video":parsed.kind;
     const id = crypto.randomUUID(), inviteToken = visibility === "private" ? randomHex(24) : "";
     await env.DB.prepare(`INSERT INTO rooms(id,title,owner_id,visibility,invite_token_hash,video_id,video_url,video_kind)
-      VALUES(?,?,?,?,?,?,?,?)`).bind(id,title,user.id,visibility,inviteToken ? await sha256(inviteToken) : null,parsed.id,parsed.url,parsed.kind).run();
+      VALUES(?,?,?,?,?,?,?,?)`).bind(id,title,user.id,visibility,inviteToken ? await sha256(inviteToken) : null,parsed.id,parsed.url,videoKind).run();
     await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'host')").bind(id,user.id).run();
     await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'room.created',?)").bind(id,user.id,JSON.stringify({title})).run();
     await env.DB.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),id,user.id,parsed.id).run();
