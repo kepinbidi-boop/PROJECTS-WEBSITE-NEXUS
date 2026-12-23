@@ -136,18 +136,18 @@ export async function consumeAuthLimit(db, bucketKey, maxAttempts, windowSeconds
     ON CONFLICT(bucket_key) DO UPDATE SET
       attempts = CASE
         WHEN auth_rate_limits.blocked_until > excluded.window_started_at THEN auth_rate_limits.attempts
-        WHEN auth_rate_limits.window_started_at + ? <= excluded.window_started_at THEN 1
+        WHEN auth_rate_limits.window_started_at + CAST(? AS INTEGER) <= excluded.window_started_at THEN 1
         ELSE auth_rate_limits.attempts + 1
       END,
       window_started_at = CASE
         WHEN auth_rate_limits.blocked_until > excluded.window_started_at THEN auth_rate_limits.window_started_at
-        WHEN auth_rate_limits.window_started_at + ? <= excluded.window_started_at THEN excluded.window_started_at
+        WHEN auth_rate_limits.window_started_at + CAST(? AS INTEGER) <= excluded.window_started_at THEN excluded.window_started_at
         ELSE auth_rate_limits.window_started_at
       END,
       blocked_until = CASE
         WHEN auth_rate_limits.blocked_until > excluded.window_started_at THEN auth_rate_limits.blocked_until
-        WHEN auth_rate_limits.window_started_at + ? <= excluded.window_started_at THEN 0
-        WHEN auth_rate_limits.attempts + 1 > ? THEN excluded.window_started_at + ?
+        WHEN auth_rate_limits.window_started_at + CAST(? AS INTEGER) <= excluded.window_started_at THEN 0
+        WHEN auth_rate_limits.attempts + 1 > CAST(? AS INTEGER) THEN excluded.window_started_at + CAST(? AS INTEGER)
         ELSE 0
       END,
       updated_at = CURRENT_TIMESTAMP
