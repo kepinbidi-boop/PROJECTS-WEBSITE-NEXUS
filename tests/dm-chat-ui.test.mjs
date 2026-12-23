@@ -60,7 +60,7 @@ test("DM keeps a desktop split view and switches to a full contact list on mobil
 test("mobile DM uses separate list and conversation screens with an explicit back control", () => {
   const render = section("function messages()", "function stopDm()");
   const load = section("async function dmLoad()", "async function dmSend(");
-  assert.match(render, /dm-shell[^']*is-chat-open/);
+  assert.match(render, /selected\?"is-chat-open":""/);
   assert.match(load, /id="dmBack"/);
   assert.match(load, /S\.peer=null/);
   assert.match(load, /stopDm\(\)/);
@@ -71,5 +71,5 @@ test("mobile DM uses separate list and conversation screens with an explicit bac
 
 test("desktop DM preserves the two-pane contacts and messages layout", () => {
   assert.match(html, /\.dm-shell\{display:grid;grid-template-columns:290px minmax\(0,1fr\)/);
-  assert.match(html, /@media\(min-width:801px\)[\s\S]*?\.dm-shell \.dm-sidebar/);
+  assert.match(html, /\.dm-sidebar\{display:flex;flex-direction:column/);
 });
