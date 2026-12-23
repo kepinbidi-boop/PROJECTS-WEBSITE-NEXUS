@@ -196,3 +196,22 @@ This section records checks actually performed against `https://watch-together-a
 
 ### Developer credit
 - [x] Footer credit identifies Narevv and links to `https://www.youtube.com/@narevvsky`.
+
+### Member invitations, DM mobile navigation and developer page — 2026-12-23
+- [x] Any active room member can open the direct invite picker.
+- [x] Host-only room-close action remains restricted to the host.
+- [x] Any current member can invite their own accepted friends with a fresh online heartbeat.
+- [x] Outgoing invite list is scoped to the current inviter, not the host.
+- [x] Main action says “Undang teman online”; link sharing is clearly a secondary alternative.
+- [x] Non-host guest invited a third account who was the guest's friend but not the host's friend.
+- [x] Third account received the in-app invitation, accepted it, and entered the private room without a share URL.
+- [x] Host was denied when attempting to invite a user who was not their friend.
+- [x] Mobile DM uses separate list and conversation screens, with a visible back control and a vertical contact list.
+- [x] Desktop retains its two-pane DM layout.
+- [x] “Tentang developer” is reachable from the main navigation and links to the supplied YouTube channel.
+- [x] Room action controls wrap on narrow screens.
+- [x] Live three-account E2E passed and QA data was cleaned; post-cleanup counts verified zero.
+- [x] Main CI run #120 passed 47 static/source/syntax checks, 36 behavior tests, and live HTTP smoke checks.
+- [x] Worker v17 is active at 100% traffic; D1 binding unchanged.
+- [ ] Physical-device visual verification of the newest DM and room action layout remains recommended.
+- [ ] Invitation delivery still uses 3-second polling; not native push/WebSocket.
