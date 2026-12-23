@@ -114,3 +114,11 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Main CI run #120 passed 47 static/source/syntax checks, 36 behavior tests and homepage/health smoke checks.
 - Worker v17 is routed to 100% traffic and retains the dedicated Watch Together D1 binding.
 - Remaining risk: invitation inbox is polling-based, and the newest mobile UI still needs physical-device visual sign-off.
+
+## Final production state — 2026-12-23, Worker v18
+- Version 18 is routed to 100% traffic with the unchanged dedicated D1 binding.
+- All current room members can create in-app invitations for their own accepted friends with fresh online sessions. The API still rejects non-members, strangers, offline targets, closed rooms and duplicate pending invites. Outgoing invite visibility is scoped to the current inviter. Room closure stays host-only.
+- The mobile DM navigation shows the contact list and the selected conversation as separate screens; desktop retains a two-pane layout. A “Tentang developer” page is now available from primary navigation.
+- Final CI run #130: 48 source/static/syntax checks, 37 behavior tests and two live HTTP smoke checks passed.
+- Three-account E2E passed for non-host member direct invitation into a private room without a share URL. Temporary QA accounts, rooms and related data were removed and verified absent.
+- Remaining risks: invitation notification delivery is polling-based (~3 seconds), and latest screen geometry still deserves human visual inspection on target Android devices.
