@@ -1,0 +1,50 @@
+# Watch Together — Backend Audit
+
+Audit date: 2026-12-23
+
+## Deployed service
+
+- Worker: `watch-together-api`
+- Public service URL: `https://watch-together-api.nexus-tav-online.workers.dev`
+- Health check: `GET /api/health`
+- Observed live response: HTTP 200 with `ok: true` and `database: "connected"`.
+- D1 binding: `DB`, connected to the dedicated Watch Together database.
+- No Worker Durable Object namespaces were present at audit time.
+
+## Data model present
+
+The dedicated D1 database contains tables for users, profiles, sessions, friend requests, friendships, direct messages, rooms, room members, room messages, room events, and watch sessions. A read-only row-count check found all these tables empty at audit time. There were no seeded/demo accounts or messages in this database.
+
+## API capabilities found in the deployed Worker source
+
+- Email/password registration, login, logout, and current-user lookup.
+- Profile editing and Friend Tag profile lookup, including profile/history visibility controls.
+- Friend Tag search, friend requests, and accept/decline actions.
+- Direct messages restricted to users who are friends.
+- Public/private room creation, room membership checks, invite-token validation, and host-only room closing.
+- YouTube URL validation for standard videos and YouTube Live links.
+- Room messages and room event history.
+- Host/moderator playback state updates.
+- Viewing history and aggregate session/friend statistics.
+
+These are source-level findings. Apart from the health endpoint, the flows have not yet been independently verified end-to-end with multiple real accounts.
+
+## Important gaps before production readiness
+
+1. **Authentication lifecycle:** Google OAuth, email verification, password reset, and account recovery are not implemented in the inspected source.
+2. **Abuse protection:** Login and registration rate limiting was not found in the inspected source. Add it before opening registrations publicly.
+3. **Realtime transport:** Room events, chat, and direct messages use periodic polling in the current frontend. No WebSocket/Durable Object room coordinator was configured at audit time. This is near-real-time polling, not server-pushed realtime.
+4. **Watch-time accuracy:** Watch-session timers begin when a participant joins a room and end when they leave. They therefore measure time in a room, not verified playback time; paused/background time may be counted. Do not label this as exact video watch time until playback-aware accounting is implemented.
+5. **Preview CORS:** The Worker currently has an explicit allowlist containing the canonical Netlify domain and the first known deploy-preview URL. Any new preview hostname must be checked and added before browser API integration tests.
+6. **End-to-end QA:** Registration, login, profile updates, friend requests, DMs, private-room invitation enforcement, room chat, playback synchronization, and history still need browser-level tests using at least two test accounts.
+
+## Product constraints
+
+- YouTube and YouTube Live only.
+- No leaderboard.
+- No streak system.
+- Watch Together must keep its own database and must not connect to Otaku Archive or Pembelajaran AI data stores.
+
+## Release rule
+
+Do not label the app production-ready until the authentication lifecycle, rate limiting, realtime transport, watch-time semantics, CORS for the active preview, and the end-to-end QA items above have been addressed and tested.
