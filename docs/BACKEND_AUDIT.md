@@ -77,3 +77,10 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - The project owner manually verified standard YouTube video and YouTube Live playback on a phone. This does not establish two-account synchronization.
 - CI run #65 passed source/static checks, behavior tests, and live homepage/health smoke checks before Worker version 13 was uploaded.
 - Automated YouTube two-browser attempts using generic sample videos encountered YouTube embed restriction error 150. No restriction was bypassed; the project owner's own manually tested playback remains a separate confirmation.
+
+## Friend direct-message UI — 2026-12-23
+- Worker version 14 contains a redesigned responsive DM interface inspired by WhatsApp-style message bubbles and conversation layout.
+- The update is frontend-only; authentication, friend relationship validation, DM API endpoints, and D1 schema were not modified.
+- CI run #74 passed 32 source/static checks, 18 behavior tests, and homepage/health smoke checks before deploy.
+- The Cloudflare deployment API confirms version 14 is routed to 100% traffic and remains bound to the dedicated Watch Together D1 database.
+- Two-account visual/functional verification remains pending because the current browser automation has no approved user test session; no user credentials were accessed.
