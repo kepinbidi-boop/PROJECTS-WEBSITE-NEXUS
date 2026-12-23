@@ -117,6 +117,15 @@ async function roomMember(env, roomId, userId) {
 }
 function fail(message, status = 400) { return response({ error: message }, status); }
 
+export async function checkDatabase(db) {
+  try {
+    const row = await db.prepare("SELECT 1 AS healthy").first();
+    return Number(row?.healthy) === 1;
+  } catch {
+    return false;
+  }
+}
+
 export async function consumeAuthLimit(db, bucketKey, maxAttempts, windowSeconds, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (!bucketKey || !Number.isInteger(maxAttempts) || maxAttempts < 1 || !Number.isInteger(windowSeconds) || windowSeconds < 1) {
     throw new TypeError("Invalid authentication rate-limit configuration.");
@@ -174,7 +183,13 @@ async function handle(request, env) {
     if (!headers["Access-Control-Allow-Origin"]) return fail("Origin not allowed", 403);
     return new Response(null, { status: 204, headers });
   }
-  if (path === "/api/health" && request.method === "GET") return response({ ok: true, service: "watch-together-api", database: "connected", version: 1 });
+  if (path === "/api/health" && request.method === "GET") {
+    const databaseReady = await checkDatabase(env.DB);
+    if (!databaseReady) {
+      return response({ ok: false, service: "watch-together-api", database: "unavailable", version: 2 }, 503);
+    }
+    return response({ ok: true, service: "watch-together-api", database: "connected", version: 2 });
+  }
   
   if (path === "/api/auth/register" && request.method === "POST") {
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
