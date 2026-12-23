@@ -4,34 +4,34 @@ Mark a check only after testing the deployed preview with real browser sessions.
 
 ## Build and deployment
 - [ ] Production build completes without TypeScript or bundler errors.
-- [ ] Preview URL loads over HTTPS.
+- [x] Worker root URL and health endpoint load over HTTPS (HTTP 200).
 - [ ] Refreshing a nested route does not return a 404.
 - [ ] No uncaught console errors during primary flows.
 - [ ] Mobile layout works at narrow viewport widths.
 
 ## Authentication
-- [ ] Register with a new email.
+- [x] Register with a new email.
 - [ ] Reject invalid email and weak/invalid credentials with useful feedback.
-- [ ] Log out and log back in.
+- [x] Log out and log back in.
 - [ ] Password recovery flow works.
 - [ ] Google OAuth is tested only after provider setup; otherwise clearly shown as not configured.
 
 ## Profiles and friends
 - [ ] User can update display name, avatar, cover, and bio.
-- [ ] Friend Tag is unique and lookup is exact.
-- [ ] Friend request can be sent, accepted, declined, and cancelled.
+- [x] Friend Tag is generated uniquely for tested accounts and exact lookup works.
+- [ ] Friend request can be sent, accepted, declined, and cancelled (send + accept tested; decline/cancel not yet tested).
 - [ ] Private profile fields respect visibility settings.
 - [ ] Profile avatar/cover upload validates file type and size.
 
 ## Private messages
-- [ ] Two different accounts can exchange messages.
+- [x] Two different accounts can exchange private messages across logout/login sessions.
 - [ ] A third account cannot read the conversation.
 - [ ] New messages appear without manual reload when real-time is configured.
 - [ ] Empty, loading, offline, and send-failure states are understandable.
 
 ## Rooms and chat
-- [ ] Create a private room and invite a second account.
-- [ ] A non-invited account cannot enter the private room.
+- [x] Create a private room and invite a second account.
+- [x] A non-invited account cannot enter the private room; the valid invite token grants entry.
 - [ ] Create and join a public room.
 - [ ] Host can close room; participant can leave.
 - [ ] Room chat updates across two accounts.
@@ -39,7 +39,7 @@ Mark a check only after testing the deployed preview with real browser sessions.
 - [ ] Invite links can expire or be revoked if the product supports it.
 
 ## YouTube and YouTube Live
-- [ ] Valid standard YouTube URL is parsed to the correct video ID.
+- [x] Valid standard YouTube URL is accepted and its video ID is recorded when creating a room.
 - [ ] Invalid or unsupported URL is rejected safely.
 - [ ] Embeddable video plays.
 - [ ] Play/pause/seek state propagates between two accounts.
@@ -81,19 +81,30 @@ This section records checks actually performed against `https://watch-together-a
 ### Diagnosis fixed
 - Registration initially returned HTTP 500 because the Worker Web Crypto implementation rejects PBKDF2 iteration counts above 100,000. The code now uses 100,000 iterations and this was verified by successful registration.
 
+### Additional integration checks — 2026-12-23
+- [x] Fresh email/password login after logout works; Friend Tag remained unchanged.
+- [x] Two different accounts sent and accepted a friend request, and both appeared in the friends list.
+- [x] Direct messages were exchanged in both directions and remained available after switching accounts.
+- [x] Private room access was denied without an invite token and granted with the valid invite token.
+- [x] The invited user appeared in the room participant list and could send a room chat message.
+- [x] Room creation and navigation render correctly after fixing the nested API response handling.
+- [x] QA accounts, QA rooms, QA messages, and QA watch sessions were deleted after testing; D1 checks returned zero QA rows.
+
 ### Not yet verified
-- [ ] Email/password login after logout (registration auto-created a session; fresh login still needs a separate test).
-- [ ] Two-account friend request and acceptance.
-- [ ] Private direct messages across two authenticated users.
-- [ ] Private-room invitation and rejection of non-invited users.
-- [ ] Public-room join/leave and rejoin.
-- [ ] Room chat across users.
-- [ ] Host-to-viewer YouTube playback synchronization.
-- [ ] Actual YouTube playback and YouTube Live embed.
-- [ ] Avatar/cover URL updates and privacy enforcement.
-- [ ] Statistics and history accuracy after real multi-user sessions.
-- [ ] Mobile visual/interaction QA on real devices.
-- [ ] Full production-level security review and rate-limit testing.
+- [ ] Friend-request decline and cancellation.
+- [ ] Third-party attempt to read a DM conversation they are not part of.
+- [ ] Simultaneous live DM / room-chat delivery in separate devices. Current DM refresh is polling; room events use short-interval polling.
+- [ ] Public-room join/leave/rejoin and host close workflow.
+- [ ] Room chat visibility across simultaneously connected users.
+- [ ] Host-to-viewer playback synchronization on two simultaneously connected devices. Host sends playback state changes and a 10-second playback heartbeat, but this is not yet end-to-end verified.
+- [ ] Actual YouTube player initialization and video playback. The latest QA session showed the player stuck in “Menyambungkan”; a direct YouTube fallback link and timeout/error messaging have now been added but not retested.
+- [ ] YouTube Live playback.
+- [ ] Invalid YouTube URL handling.
+- [ ] Avatar/cover URL updates, upload behavior, and profile/history privacy enforcement. Direct file upload is not implemented.
+- [ ] Statistics and history accuracy after real watch sessions.
+- [ ] Mobile visual/interaction QA on real devices and cross-browser testing.
+- [ ] Password recovery, email verification, Google OAuth.
+- [ ] Full production-level security review, abuse controls, and rate-limit testing.
 
 ### Current release position
 **NOT READY FOR PUBLIC RELEASE.** The initial auth/profile registration path and app delivery are verified; core social, room access, and playback integration still require multi-user verification. The browser QA runner currently supports one browser page context per run, so it could not execute the requested concurrent two-user test in a single run.
