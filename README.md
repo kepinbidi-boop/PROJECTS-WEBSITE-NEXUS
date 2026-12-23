@@ -9,6 +9,7 @@ Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube d
 - Database terpisah: Cloudflare D1 `watch-together-db` (APAC).
 - Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
 - Registrasi/login/logout, penyimpanan bio profil, permintaan teman + penerimaan, DM dua arah, pembuatan room privat, penolakan akses tanpa token, dan masuk memakai token undangan telah diuji secara berurutan dengan akun QA.
+- GitHub Actions static checks lulus pada branch `watch-together` (run #3).
 - Player YouTube belum terbukti memulai playback; sinkronisasi host-ke-tamu pada dua perangkat secara bersamaan juga belum lulus uji simultan.
 
 ## Arah produk
@@ -37,6 +38,10 @@ Tidak semua video mengizinkan pemutaran melalui embed. Ketersediaan playback jug
 - `apps/api/src/index.js`: Cloudflare Worker API and UI entrypoint.
 - `apps/api/migrations/0001_initial.sql`: schema D1.
 - `apps/api/README.md`: backend setup and known limitations.
+
+## Continuous integration
+- GitHub Actions: [Watch Together checks](https://github.com/kepinbidi-boop/PROJECTS-WEBSITE-NEXUS/actions/workflows/watch-together-checks.yml).
+- Latest verified result: run #3 passed on commit `8ff31b6`.
 
 ## Struktur dokumentasi
 - `docs/PRODUCT_SPEC.md`: spesifikasi produk, UI, dan perilaku fitur.
