@@ -117,7 +117,7 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Verify successful login clears the per-account failure bucket without clearing the IP-wide bucket against the deployed Worker.
 
 ### Deployment confirmation — 2026-12-23
-- [x] Worker version 7 was uploaded from branch `watch-together` and Cloudflare reports its deployment at 100% traffic.
+- [x] Worker version 8 was uploaded from branch `watch-together` and Cloudflare reports its deployment at 100% traffic.
 - [x] The D1 binding still points to the dedicated `watch-together-db` database.
 - [x] Five isolated behavior tests pass for authentication bucket limits, lockout expiry, independent buckets, status inspection, and clearing.
 - [ ] Live HTTP rate-limit behavior is not yet exercised with browser/API requests.
@@ -126,3 +126,5 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Live homepage responded HTTP 200 and included the authentication/app shell.
 - [x] Live health endpoint responded HTTP 200 and reported the D1 binding as connected.
 - [x] Five rate-limit behavior tests and 19 static/syntax checks passed in the same workflow.
+
+- [x] Health endpoint executes a real `SELECT 1` against D1 and returns 503 if the database query fails (unit test + live smoke check after Worker v8 deployment).
