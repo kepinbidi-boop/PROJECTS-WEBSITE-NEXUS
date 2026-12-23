@@ -72,7 +72,7 @@ async function currentUser(request, env) {
 async function issueSession(userId, env) {
   const token = randomHex(32);
   const expiry = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
-  await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(?,?,?,?)")
+  await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at,last_seen_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)")
     .bind(crypto.randomUUID(), userId, await sha256(token), expiry).run();
   return { token, expiresAt: expiry };
 }
@@ -221,7 +221,7 @@ async function handle(request, env) {
       tag = `${username}#${digits}`;
       try {
         await env.DB.prepare("INSERT INTO users(id,email,password_salt,password_hash) VALUES(?,?,?,?)").bind(id,email,credentials.salt,credentials.hash).run();
-        await env.DB.prepare("INSERT INTO profiles(user_id,username,friend_tag,display_name) VALUES(?,?,?,?)").bind(id,username,tag,cleanText(data.displayName,40) || username).run();
+        await env.DB.prepare("INSERT INTO profiles(user_id,username,friend_tag,display_name,presence) VALUES(?,?,?,?,'online')").bind(id,username,tag,cleanText(data.displayName,40) || username).run();
         break;
       } catch (error) {
         await env.DB.prepare("DELETE FROM users WHERE id=?").bind(id).run();
@@ -280,9 +280,21 @@ async function handle(request, env) {
 
   if (path === "/api/auth/logout" && request.method === "POST") {
     const token = bearer(request);
-    await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha256(token)).run();
-    await env.DB.prepare("UPDATE profiles SET presence='offline',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash=? AND user_id=?").bind(await sha256(token),user.id).run();
+    await env.DB.prepare(`UPDATE profiles SET presence='offline',updated_at=CURRENT_TIMESTAMP
+      WHERE user_id=? AND NOT EXISTS (
+        SELECT 1 FROM sessions s WHERE s.user_id=profiles.user_id
+          AND unixepoch(s.expires_at)>unixepoch('now')
+          AND s.last_seen_at>=datetime('now','-75 seconds')
+      )`).bind(user.id).run();
     return response({ ok:true });
+  }
+  if (path === "/api/presence/heartbeat" && request.method === "POST") {
+    const tokenHash = await sha256(bearer(request));
+    const result = await env.DB.prepare(`UPDATE sessions SET last_seen_at=CURRENT_TIMESTAMP
+      WHERE token_hash=? AND user_id=? AND unixepoch(expires_at)>unixepoch('now')`).bind(tokenHash,user.id).run();
+    if (!result.meta?.changes) return fail("Sesi tidak aktif. Silakan login kembali.",401);
+    return response({ok:true,serverTime:new Date().toISOString()});
   }
   if (path === "/api/me" && request.method === "GET") return response({ user });
 
@@ -331,14 +343,143 @@ async function handle(request, env) {
   if (path === "/api/users/search" && request.method === "GET") {
     const tag = cleanText(url.searchParams.get("tag"),40);
     if (tag.length < 3) return response({ users:[] });
-    const rows = await env.DB.prepare(`SELECT user_id,username,friend_tag,display_name,bio,avatar_url,presence FROM profiles WHERE friend_tag=? COLLATE NOCASE AND user_id<>? LIMIT 5`).bind(tag,user.id).all();
+    const rows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,
+      CASE WHEN p.presence='offline' THEN 'offline'
+        WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
+          AND unixepoch(s.expires_at)>unixepoch('now')
+          AND s.last_seen_at>=datetime('now','-75 seconds')) THEN p.presence ELSE 'offline' END AS presence
+      FROM profiles p WHERE p.friend_tag=? COLLATE NOCASE AND p.user_id<>? LIMIT 5`).bind(tag,user.id).all();
     return response({ users:rows.results || [] });
   }
   if (path === "/api/friends" && request.method === "GET") {
-    const rows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,p.presence
-      FROM friendships f JOIN profiles p ON p.user_id=f.friend_id WHERE f.user_id=? ORDER BY p.display_name COLLATE NOCASE`).bind(user.id).all();
+    const rows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,
+      CASE WHEN p.presence='offline' THEN 'offline'
+           WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
+             AND unixepoch(s.expires_at)>unixepoch('now')
+             AND s.last_seen_at>=datetime('now','-75 seconds')) THEN p.presence
+           ELSE 'offline' END AS presence,
+      CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
+             AND unixepoch(s.expires_at)>unixepoch('now')
+             AND s.last_seen_at>=datetime('now','-75 seconds')) THEN 1 ELSE 0 END AS is_online,
+      (SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id=p.user_id
+        AND unixepoch(s.expires_at)>unixepoch('now')) AS last_seen_at
+      FROM friendships f JOIN profiles p ON p.user_id=f.friend_id
+      WHERE f.user_id=? ORDER BY CASE WHEN presence='online' THEN 0 WHEN presence='away' THEN 1 ELSE 2 END,
+        p.display_name COLLATE NOCASE`).bind(user.id).all();
     return response({ friends:rows.results || [] });
   }
+  if (path === "/api/room-invites" && request.method === "GET") {
+    await env.DB.prepare(`UPDATE room_invites SET status='expired'
+      WHERE invitee_id=? AND status='pending' AND expires_at<=CURRENT_TIMESTAMP`).bind(user.id).run();
+    await env.DB.prepare(`UPDATE room_invites SET status='cancelled',responded_at=CURRENT_TIMESTAMP
+      WHERE invitee_id=? AND status='pending'
+        AND EXISTS(SELECT 1 FROM rooms r WHERE r.id=room_invites.room_id AND r.closed_at IS NOT NULL)`).bind(user.id).run();
+    const rows = await env.DB.prepare(`SELECT i.id,i.room_id,i.created_at,i.expires_at,
+      r.title AS room_title,r.visibility,r.video_kind,
+      p.user_id AS inviter_id,p.display_name AS inviter_name,p.friend_tag AS inviter_tag,p.avatar_url AS inviter_avatar
+      FROM room_invites i
+      JOIN rooms r ON r.id=i.room_id
+      JOIN profiles p ON p.user_id=i.inviter_id
+      WHERE i.invitee_id=? AND i.status='pending'
+        AND i.expires_at>CURRENT_TIMESTAMP AND r.closed_at IS NULL
+      ORDER BY i.created_at DESC LIMIT 20`).bind(user.id).all();
+    return response({invites:rows.results || []});
+  }
+  if (path === "/api/room-invites/outgoing" && request.method === "GET") {
+    const roomId = cleanText(url.searchParams.get("roomId"),80);
+    const room = await env.DB.prepare("SELECT id,owner_id FROM rooms WHERE id=?").bind(roomId).first();
+    if (!room) return fail("Room tidak ditemukan.",404);
+    if (room.owner_id!==user.id) return fail("Hanya host yang dapat melihat status undangan room ini.",403);
+    await env.DB.prepare(`UPDATE room_invites SET status='expired'
+      WHERE room_id=? AND inviter_id=? AND status='pending' AND expires_at<=CURRENT_TIMESTAMP`).bind(roomId,user.id).run();
+    const rows = await env.DB.prepare(`SELECT i.id,i.invitee_id,i.status,i.created_at,i.expires_at,
+      p.display_name,p.friend_tag,p.avatar_url,
+      CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
+        AND unixepoch(s.expires_at)>unixepoch('now')
+        AND s.last_seen_at>=datetime('now','-75 seconds')) THEN 1 ELSE 0 END AS is_online
+      FROM room_invites i JOIN profiles p ON p.user_id=i.invitee_id
+      WHERE i.room_id=? AND i.inviter_id=? ORDER BY i.created_at DESC LIMIT 50`).bind(roomId,user.id).all();
+    return response({invites:rows.results || []});
+  }
+  if (path === "/api/room-invites" && request.method === "POST") {
+    const data = await body(request) || {};
+    const roomId = cleanText(data.roomId,80);
+    const inviteeId = cleanText(data.inviteeId,80);
+    if (!roomId || !inviteeId || inviteeId===user.id) return fail("Pilih teman yang valid.");
+    const room = await env.DB.prepare("SELECT id,title,owner_id,closed_at FROM rooms WHERE id=?").bind(roomId).first();
+    if (!room) return fail("Room tidak ditemukan.",404);
+    if (room.closed_at) return fail("Room sudah ditutup.",410);
+    if (room.owner_id!==user.id || !(await roomMember(env,roomId,user.id))) return fail("Hanya host room yang dapat mengundang teman.",403);
+    if (!await isFriend(env,user.id,inviteeId)) return fail("Undangan hanya dapat dikirim kepada teman yang sudah terhubung.",403);
+    if (await roomMember(env,roomId,inviteeId)) return fail("Teman ini sudah berada di room.",409);
+    const online = await env.DB.prepare(`SELECT p.presence,
+      EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
+        AND unixepoch(s.expires_at)>unixepoch('now')
+        AND s.last_seen_at>=datetime('now','-75 seconds')) AS active_session
+      FROM profiles p WHERE p.user_id=?`).bind(inviteeId).first();
+    if (!online || online.presence!=="online" || !online.active_session) return fail("Teman ini sedang tidak online.",409);
+    await env.DB.prepare(`UPDATE room_invites SET status='expired'
+      WHERE room_id=? AND invitee_id=? AND status='pending' AND expires_at<=CURRENT_TIMESTAMP`).bind(roomId,inviteeId).run();
+    const existing = await env.DB.prepare(`SELECT id,status,expires_at FROM room_invites
+      WHERE room_id=? AND invitee_id=? AND status='pending' AND expires_at>CURRENT_TIMESTAMP
+      ORDER BY created_at DESC LIMIT 1`).bind(roomId,inviteeId).first();
+    if (existing) return response({ok:true,inviteId:existing.id,status:"pending",expiresAt:existing.expires_at,alreadyPending:true});
+    const rate = await env.DB.prepare(`SELECT COUNT(*) AS count FROM room_invites
+      WHERE inviter_id=? AND created_at>=datetime('now','-60 seconds')`).bind(user.id).first();
+    if (Number(rate?.count||0)>=20) return fail("Terlalu banyak undangan. Coba lagi sebentar.",429);
+    const id=crypto.randomUUID();
+    const created=await env.DB.prepare(`INSERT INTO room_invites(id,room_id,inviter_id,invitee_id,expires_at)
+      VALUES(?,?,?,?,datetime('now','+2 minutes'))`).bind(id,roomId,user.id,inviteeId).run();
+    if (!created.meta?.changes) return fail("Undangan gagal dikirim. Coba lagi.");
+    const expiry=await env.DB.prepare("SELECT expires_at FROM room_invites WHERE id=?").bind(id).first();
+    return response({ok:true,inviteId:id,status:"pending",expiresAt:expiry?.expires_at},201);
+  }
+  const roomInviteResponse = path.match(/^\/api\/room-invites\/([0-9a-f-]+)\/respond$/);
+  if (roomInviteResponse && request.method === "POST") {
+    const [,inviteId]=roomInviteResponse;
+    const data=await body(request)||{};
+    const action=data.action;
+    if (!["accept","decline"].includes(action)) return fail("Pilih terima atau tolak.");
+    const invite=await env.DB.prepare(`SELECT i.*,r.closed_at,r.title AS room_title
+      FROM room_invites i JOIN rooms r ON r.id=i.room_id
+      WHERE i.id=? AND i.invitee_id=?`).bind(inviteId,user.id).first();
+    if (!invite) return fail("Undangan tidak ditemukan.",404);
+    if (invite.status!=="pending") return fail("Undangan ini sudah tidak aktif.",409);
+    if (invite.expires_at<=new Date().toISOString().replace("T"," ").slice(0,19)) {
+      await env.DB.prepare("UPDATE room_invites SET status='expired' WHERE id=? AND status='pending'").bind(inviteId).run();
+      return fail("Undangan sudah kedaluwarsa.",410);
+    }
+    if (invite.closed_at) {
+      await env.DB.prepare("UPDATE room_invites SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE id=?").bind(inviteId).run();
+      return fail("Room sudah ditutup oleh host.",410);
+    }
+    if (action==="decline") {
+      const result=await env.DB.prepare(`UPDATE room_invites SET status='declined',responded_at=CURRENT_TIMESTAMP
+        WHERE id=? AND invitee_id=? AND status='pending'`).bind(inviteId,user.id).run();
+      if (!result.meta?.changes) return fail("Undangan sudah dijawab.",409);
+      return response({ok:true,status:"declined"});
+    }
+    const acceptedAt=await env.DB.batch([
+      env.DB.prepare(`UPDATE room_invites SET status='accepted',responded_at=CURRENT_TIMESTAMP
+        WHERE id=? AND invitee_id=? AND status='pending' AND expires_at>CURRENT_TIMESTAMP`).bind(inviteId,user.id),
+      env.DB.prepare(`INSERT INTO room_members(room_id,user_id,role)
+        SELECT room_id,invitee_id,'viewer' FROM room_invites
+        WHERE id=? AND invitee_id=? AND status='accepted'
+        ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL`).bind(inviteId,user.id),
+      env.DB.prepare(`INSERT INTO watch_sessions(id,room_id,user_id,video_id)
+        SELECT lower(hex(randomblob(16))),i.room_id,i.invitee_id,r.video_id
+        FROM room_invites i JOIN rooms r ON r.id=i.room_id
+        WHERE i.id=? AND i.invitee_id=? AND i.status='accepted' AND r.closed_at IS NULL
+          AND NOT EXISTS(SELECT 1 FROM watch_sessions w WHERE w.room_id=i.room_id AND w.user_id=i.invitee_id AND w.ended_at IS NULL)`).bind(inviteId,user.id),
+      env.DB.prepare(`INSERT INTO room_events(room_id,user_id,event_type,payload)
+        SELECT room_id,invitee_id,'member.joined',json_object('via','room_invite')
+        FROM room_invites WHERE id=? AND invitee_id=? AND status='accepted'`).bind(inviteId,user.id)
+    ]);
+    const current=await env.DB.prepare("SELECT status FROM room_invites WHERE id=? AND invitee_id=?").bind(inviteId,user.id).first();
+    if (current?.status!=="accepted") return fail("Undangan tidak lagi aktif.",409);
+    return response({ok:true,status:"accepted",roomId:invite.room_id,roomTitle:invite.room_title});
+  }
+
   if (path === "/api/friend-requests" && request.method === "GET") {
     const rows = await env.DB.prepare(`SELECT r.id,r.status,r.created_at,p.user_id,p.username,p.friend_tag,p.display_name,p.avatar_url
       FROM friend_requests r JOIN profiles p ON p.user_id=r.requester_id
