@@ -9,7 +9,7 @@ Audit date: 2026-12-23
 - Health check: `GET /api/health`
 - Observed live response: HTTP 200 with `ok: true` and `database: "connected"`.
 - D1 binding: `DB`, connected to the dedicated Watch Together database.
-- No Worker Durable Object namespaces were present at audit time.
+- No Worker Durable Object namespaces were present at audit time. The current application still uses periodic polling for room events and messaging.
 
 ## Data model present
 
@@ -32,7 +32,7 @@ These are source-level findings. Apart from the health endpoint, the flows have 
 ## Important gaps before production readiness
 
 1. **Authentication lifecycle:** Google OAuth, email verification, password reset, and account recovery are not implemented in the inspected source.
-2. **Abuse protection:** Login and registration rate limiting was not found in the inspected source. Add it before opening registrations publicly.
+2. **Abuse protection:** D1-backed login and registration throttling is implemented and deployed in Worker version 7. Live HTTP verification of HTTP 429/Retry-After behavior and operational monitoring is still pending.
 3. **Realtime transport:** Room events, chat, and direct messages use periodic polling in the current frontend. No WebSocket/Durable Object room coordinator was configured at audit time. This is near-real-time polling, not server-pushed realtime.
 4. **Watch-time accuracy:** Watch-session timers begin when a participant joins a room and end when they leave. They therefore measure time in a room, not verified playback time; paused/background time may be counted. Do not label this as exact video watch time until playback-aware accounting is implemented.
 5. **Preview CORS:** The Worker currently has an explicit allowlist containing the canonical Netlify domain and the first known deploy-preview URL. Any new preview hostname must be checked and added before browser API integration tests.
@@ -47,4 +47,11 @@ These are source-level findings. Apart from the health endpoint, the flows have 
 
 ## Release rule
 
-Do not label the app production-ready until the authentication lifecycle, rate limiting, realtime transport, watch-time semantics, CORS for the active preview, and the end-to-end QA items above have been addressed and tested.
+Do not label the app production-ready until the authentication lifecycle, live abuse-control behavior, realtime transport, watch-time semantics, CORS for the active preview, and the end-to-end QA items above have been addressed and tested.
+
+## Follow-up verification — 2026-12-23
+
+- Added D1 migration `0002_auth_rate_limits.sql` and confirmed the table/index exist in the production database.
+- Added atomic, D1-backed throttling in Worker source and deployed Worker version 7 at 100% traffic.
+- GitHub Actions run #13 passed 19 static/syntax checks and 5 rate-limit behavior tests.
+- Browser/API verification of 429 responses and retry timing remains outstanding. The unauthenticated landing-page check does not exercise the protected room or player paths.
