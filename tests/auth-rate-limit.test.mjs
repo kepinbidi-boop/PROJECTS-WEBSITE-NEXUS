@@ -113,3 +113,25 @@ test("health database probe confirms a real SELECT and handles failures", async 
   const unavailable = { prepare() { throw new Error("D1 unavailable"); } };
   assert.equal(await checkDatabase(unavailable), false);
 });
+
+test("numeric limit parameters remain correct when passed as text", async () => {
+  const db = createD1();
+  const textBoundDb = {
+    prepare(sql) {
+      const prepared = db.prepare(sql);
+      return {
+        bind(...values) {
+          return prepared.bind(...values.map(value => typeof value === "number" ? String(value) : value));
+        }
+      };
+    }
+  };
+  try {
+    const first = await consumeAuthLimit(textBoundDb, "string-params", 1, 60, 100);
+    const second = await consumeAuthLimit(textBoundDb, "string-params", 1, 60, 101);
+
+    assert.equal(first.allowed, true);
+    assert.equal(second.allowed, false);
+    assert.equal(second.retryAfterSeconds, 60);
+  } finally { db.close(); }
+});
