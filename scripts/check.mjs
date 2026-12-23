@@ -34,7 +34,11 @@ const checks = [
   ["leaderboard/streak UI is absent", !/leaderboard|streak/i.test(html)],
   ["Worker embedded UI matches apps/web/index.html", embeddedHtmlMatches],
   ["authentication routes use D1-backed throttling", worker.includes("consumeAuthLimit(env.DB") && worker.includes("auth_rate_limits")],
-  ["health endpoint performs a real D1 probe", worker.includes("checkDatabase(env.DB)") && worker.includes("SELECT 1 AS healthy")]
+  ["health endpoint performs a real D1 probe", worker.includes("checkDatabase(env.DB)") && worker.includes("SELECT 1 AS healthy")],
+  ["watch room uses a single column below 1200px", /@media\\(max-width:1200px\\)[\\s\\S]*?\\.watch-grid\\{grid-template-columns:minmax\\(0,1fr\\)\\}/.test(html)],
+  ["room chat has a larger scrollable mobile area", /@media\\(max-width:1200px\\)[\\s\\S]*?\\.room-chat \\{min-height:440px\\}[\\s\\S]*?\\.room-chat \\.stream \\{max-height:360px;min-height:260px\\}/.test(html)],
+  ["room messages display timestamps and preserve reading position", html.includes("msg-meta") && html.includes("nearBottom") && html.includes("aria-live=\\"polite\\"")],
+  ["room chat advertises automatic refresh cadence", html.includes("otomatis tiap ±1,6 detik")]
 ];
 
 let failed = 0;
