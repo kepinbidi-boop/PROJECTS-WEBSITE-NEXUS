@@ -3,10 +3,12 @@
 Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube dan siaran YouTube Live bersama teman dalam room yang sama.
 
 ## Status
-- Tahap: pengembangan awal.
-- Branch kerja: `watch-together`.
-- Hosting / preview: dikelola melalui project Netlify `watch-together-nl4j`.
-- Status fitur harus diverifikasi dari build dan pengujian; dokumen ini bukan klaim bahwa seluruh fitur telah aktif.
+- Tahap: prototipe online + backend API awal; belum siap rilis publik.
+- Branch kerja: `watch-together` pada repository ini.
+- Aplikasi dan API saat ini dihidangkan dari Cloudflare Worker: `https://watch-together-api.nexus-tav-online.workers.dev/`.
+- Database terpisah: Cloudflare D1 `watch-together-db` (APAC).
+- Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
+- Registrasi dan penyimpanan bio profil telah lulus smoke test; fitur sosial multi-akun, room privat, chat, dan sinkronisasi YouTube belum lulus integrasi multi-user.
 
 ## Arah produk
 Antarmuka menggabungkan pola navigasi sosial ala Discord dengan pengalaman menonton sinematik ala Netflix. Prioritasnya adalah video, teman, room, dan percakapan; bukan gamifikasi.
@@ -25,9 +27,19 @@ Antarmuka menggabungkan pola navigasi sosial ala Discord dengan pengalaman menon
 ## Batas integrasi YouTube
 Tidak semua video mengizinkan pemutaran melalui embed. Ketersediaan playback juga dapat dipengaruhi pembatasan pemilik video, usia, wilayah, status login, atau kebijakan YouTube. Sinkronisasi mengirimkan status/perintah pemutar, bukan menjamin setiap perangkat memiliki posisi playback identik pada setiap saat.
 
+## Live endpoints
+- App: `https://watch-together-api.nexus-tav-online.workers.dev/`
+- Health check: `https://watch-together-api.nexus-tav-online.workers.dev/api/health`
+
+## Source layout
+- `apps/web/index.html`: responsive Watch Together UI.
+- `apps/api/src/index.js`: Cloudflare Worker API and UI entrypoint.
+- `apps/api/migrations/0001_initial.sql`: schema D1.
+- `apps/api/README.md`: backend setup and known limitations.
+
 ## Struktur dokumentasi
 - `docs/PRODUCT_SPEC.md`: spesifikasi produk, UI, dan perilaku fitur.
-- `docs/QA_CHECKLIST.md`: checklist penerimaan dan pengujian sebelum rilis.
+- `docs/QA_CHECKLIST.md`: checklist penerimaan dan hasil pengujian aktual.
 
 ## Prinsip keamanan
 Jangan commit API key, token, password, atau credential. OAuth, database, dan layanan real-time harus menggunakan konfigurasi server/environment yang benar. Jangan tampilkan data demo seolah-olah berasal dari pengguna nyata.
