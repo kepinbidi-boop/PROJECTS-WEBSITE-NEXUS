@@ -60,6 +60,7 @@ const checks = [
   ["room invitation endpoints require membership rather than room ownership", worker.includes('if (!(await roomMember(env,roomId,user.id))) return fail("Hanya peserta room yang dapat mengundang teman.",403)') && worker.includes('if (!(await roomMember(env,roomId,user.id))) return fail("Hanya peserta room yang dapat melihat undangan yang dikirimnya.",403)')],
   ["mobile message list and selected chat are separate views", html.includes('.dm-shell:not(.is-chat-open) .dm-window{display:none}') && html.includes('.dm-shell.is-chat-open .dm-sidebar{display:none}') && html.includes('id="dmBack"')],
   ["developer page is reachable from the main navigation", html.includes('data-screen="about"') && html.includes('if(S.screen==="about")about()') && html.includes("function about()")]
+  ["room action controls wrap on mobile", html.includes(".room-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;min-width:0}") && html.includes(".room-actions{width:100%;justify-content:flex-start}")],
 ];
 
 let failed = 0;
