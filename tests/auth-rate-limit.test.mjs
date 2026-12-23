@@ -4,7 +4,8 @@ import { DatabaseSync } from "node:sqlite";
 import {
   consumeAuthLimit,
   authLimitStatus,
-  clearAuthLimit
+  clearAuthLimit,
+  checkDatabase
 } from "../apps/api/src/index.js";
 
 function createD1() {
@@ -99,4 +100,14 @@ test("reports and clears a rate-limit bucket", async () => {
 
     assert.equal((await authLimitStatus(db, "ip:user", 102)).allowed, true);
   } finally { db.close(); }
+});
+
+test("health database probe confirms a real SELECT and handles failures", async () => {
+  const db = createD1();
+  try {
+    assert.equal(await checkDatabase(db), true);
+  } finally { db.close(); }
+
+  const unavailable = { prepare() { throw new Error("D1 unavailable"); } };
+  assert.equal(await checkDatabase(unavailable), false);
 });
