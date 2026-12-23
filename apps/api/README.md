@@ -9,7 +9,7 @@ Cloudflare Worker API backed by the dedicated D1 database `watch-together-db`.
 - Worker origin: `https://watch-together-api.nexus-tav-online.workers.dev`
 
 ## Auth
-Email/password with PBKDF2-HMAC-SHA-256 (120,000 iterations). The API returns a random opaque bearer token; store it only in session storage in the frontend, never localStorage. Tokens are hashed before storage in D1 and expire after 30 days. Password reset and Google OAuth are not implemented.
+Email/password with PBKDF2-HMAC-SHA-256 (100,000 iterations). Cloudflare Workers Web Crypto rejects iteration counts above 100,000; this value follows the runtime's current supported ceiling. The API returns a random opaque bearer token; store it only in session storage in the frontend, never localStorage. Tokens are hashed before storage in D1 and expire after 30 days. Password reset and Google OAuth are not implemented.
 
 ## Realtime model
 Room chat and playback updates are persisted as ordered room events. Clients should poll `GET /api/rooms/:id/events?after=<id>` about every 1.5–2 seconds while viewing a room. This is near-real-time polling, not a WebSocket connection. It must not be labelled WebSocket/instant realtime.
