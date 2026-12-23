@@ -16,14 +16,18 @@ function section(start, end) {
 }
 
 test("late playback events advance the target by server event age", () => {
-  const sync = section("function sync(", "function stopRoom(");
-  assert.match(sync, /createdAt/);
-  assert.match(sync, /Date\.parse/);
-  assert.match(sync, /state===\"playing\"/);
-  assert.match(sync, /elapsed/);
+  const estimate = section("function playbackTargetSeconds(", "function sync(");
+  assert.match(estimate, /createdAt/);
+  assert.match(estimate, /Date\.parse/);
+  assert.match(estimate, /state!==\"playing\"/);
+  assert.match(estimate, /Date\.now/);
 
-  const polling = section("function pollRoom()", "function sync(");
-  assert.match(polling, /sync\(JSON\.parse\(x\.payload\|\|\\"\{\}\\\"\),x\.created_at\)/);
+  const sync = section("function sync(", "function stopRoom(");
+  assert.match(sync, /playbackTargetSeconds/);
+
+  const polling = section("function pollRoom()", "function playbackTargetSeconds(");
+  assert.match(polling, /sync\(JSON\.parse\(x\.payload/);
+  assert.match(polling, /x\.created_at/);
 });
 
 test("new viewers use the room playback update timestamp for initial sync", () => {
@@ -35,7 +39,8 @@ test("stale YouTube API callbacks are ignored after room teardown", () => {
   const player = section("function player(videoId)", "async function sendRoom");
   assert.match(player, /playerLoadId/);
   assert.match(player, /loadId/);
-  assert.match(player, /loadId!==S\.playerLoadId/);
+  assert.match(player, /isCurrent/);
+  assert.match(player, /if\(!isCurrent\(\)\)return/);
   assert.match(player, /playerTimer/);
 
   const teardown = section("function stopRoom()", "async function leaveRoom");
