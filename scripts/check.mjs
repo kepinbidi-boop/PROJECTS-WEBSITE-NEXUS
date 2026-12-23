@@ -53,7 +53,7 @@ function syntaxCheck(source, label) {
 }
 
 syntaxCheck(worker, "Cloudflare Worker");
-const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1])
   .filter(source => source.trim().length > 0);
 assert.ok(scripts.length > 0, "No inline JavaScript found in web app");
