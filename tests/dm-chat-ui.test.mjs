@@ -73,3 +73,32 @@ test("desktop DM preserves the two-pane contacts and messages layout", () => {
   assert.match(html, /\.dm-shell\{display:grid;grid-template-columns:290px minmax\(0,1fr\)/);
   assert.match(html, /\.dm-sidebar\{display:flex;flex-direction:column/);
 });
+
+test("authenticated identity is normalized and every DM bubble labels its sender",()=>{
+  const boot=section("async function boot()","async function friends()");
+  const load=section("async function dmLoad()","async function dmSend(");
+  assert.match(boot,/user_id:r\.user\.user_id\|\|r\.user\.id/);
+  assert.match(load,/const mine=String\(m\.sender_id\)===String\(S\.me\.user_id\|\|S\.me\.id\)/);
+  assert.match(load,/dm-bubble-sender/);
+  assert.match(load,/m\.display_name/);
+  assert.match(load,/S\.me\.display_name/);
+});
+test("built-in stickers are sent as typed messages and rendered as sticker art",()=>{
+  const view=section("function messages()","function stopDm()");
+  const send=section("async function dmSendSticker(","async function presenceHeartbeat()");
+  const load=section("async function dmLoad()","async function dmSend(");
+  assert.match(view,/dmStickerToggle/);
+  assert.match(view,/dmStickerPanel/);
+  assert.match(view,/DM_STICKERS/);
+  assert.match(send,/type:"sticker"/);
+  assert.match(send,/stickerId/);
+  assert.match(load,/dm-sticker-message/);
+  assert.match(load,/message_type/);
+});
+test("friend list previews recent DM body, type, sender and timestamp",()=>{
+  const view=section("function messages()","function stopDm()");
+  assert.match(view,/last_message/);
+  assert.match(view,/last_message_sender_id/);
+  assert.match(view,/last_message_at/);
+  assert.match(view,/dm-preview/);
+});
