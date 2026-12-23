@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const workerPath = "apps/api/src/index.js";
+const htmlPath = "apps/web/index.html";
+const worker = readFileSync(workerPath, "utf8");
+const html = readFileSync(htmlPath, "utf8");
+
+const checks = [
+  ["dedicated D1 binding is documented", worker.includes('name:"DB"') || worker.includes('env.DB')],
+  ["health endpoint exists", worker.includes('/api/health')],
+  ["email/password registration exists", worker.includes('/api/auth/register')],
+  ["email/password login exists", worker.includes('/api/auth/login')],
+  ["profile update endpoint exists", worker.includes('/api/profile')],
+  ["unique Friend Tag lookup exists", worker.includes('/api/users/search')],
+  ["friend request endpoint exists", worker.includes('/api/friend-requests')],
+  ["private DM endpoint exists", worker.includes('/api/dm')],
+  ["room API and membership checks exist", worker.includes('/api/rooms/') && worker.includes('roomMember(env,roomId,user.id)')],
+  ["private invite tokens are hashed", worker.includes('invite_token_hash') && worker.includes('await sha256(inviteToken)')],
+  ["closed rooms reject further actions", worker.includes('room.closed_at && action !== "leave"')],
+  ["room playback events are persisted", worker.includes('playback.changed')],
+  ["profile editor exists in UI", html.includes('id="editProfile"') && html.includes('id="editForm"')],
+  ["room rendering consumes nested room object", html.includes('renderRoom(S.room)')],
+  ["YouTube fallback link exists", html.includes('id="ytFallback"')],
+  ["host playback heartbeat exists", html.includes('S.hostBeat=setInterval')],
+  ["leaderboard/streak UI is absent", !/leaderboard|streak/i.test(html)]
+];
+
+let failed = 0;
+for (const [label, ok] of checks) {
+  console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);
+  if (!ok) failed++;
+}
+
+function syntaxCheck(source, label) {
+  const file = join(tmpdir(), `watch-together-${process.pid}-${Math.random().toString(16).slice(2)}.mjs`);
+  try {
+    writeFileSync(file, source, "utf8");
+    const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    const ok = result.status === 0;
+    console.log(`${ok ? "PASS" : "FAIL"}  JavaScript syntax: ${label}`);
+    if (!ok) {
+      if (result.stdout) process.stdout.write(result.stdout);
+      if (result.stderr) process.stderr.write(result.stderr);
+      failed++;
+    }
+  } finally {
+    try { unlinkSync(file); } catch {}
+  }
+}
+
+syntaxCheck(worker, "Cloudflare Worker");
+const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  .map(match => match[1])
+  .filter(source => source.trim().length > 0);
+assert.ok(scripts.length > 0, "No inline JavaScript found in web app");
+scripts.forEach((source, index) => syntaxCheck(source, `web app inline script ${index + 1}`));
+
+console.log(`\\n${checks.length + scripts.length + 1 - failed} passed, ${failed} failed.`);
+if (failed) process.exit(1);
