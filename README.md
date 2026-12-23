@@ -104,3 +104,15 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 
 ## Developer
 Watch Together is developed under the **Narevv** name. The in-app footer includes a message of appreciation and a link to the developer's YouTube channel: https://www.youtube.com/@narevvsky.
+
+## Member invitations, mobile messaging and developer page — 2026-12-23
+- Cloudflare Worker version 17 is deployed at 100% traffic on the dedicated Watch Together D1 database.
+- Invitation creation and sent-invite status lookup are now scoped to any current room member, not only the room owner. Each member may invite their own accepted friends who are currently Online; sent-invite status is scoped to the requesting inviter.
+- Only the room host retains the room-close action. All room participants see the explicit primary action “Undang teman online”; share-link copying is labelled as an alternative.
+- Live three-account E2E passed: the host invited a guest; the guest accepted and joined a private room; a third account became the guest's friend but not the host's friend; the guest (non-host room member) sent an in-app invite to the third account; the third account accepted and opened the same private room without a URL. The host was correctly blocked from inviting a stranger.
+- Mobile DM now uses two WhatsApp-style screens: a full-width vertical contact list, then a full conversation with a back-to-list control. The desktop two-pane layout remains.
+- A first-class “Tentang developer” navigation page identifies Narevv and links to https://www.youtube.com/@narevvsky.
+- Room actions now wrap on narrow screens rather than compressing or overflowing.
+- Main CI run #120 passed 47 source/static/syntax checks, 36 behavior tests, and live homepage/health smoke tests. A separate live three-account invitation E2E run passed.
+- QA users, rooms, invite rows, memberships, watch sessions, and the temporary registration rate-limit bucket were deleted and verified at zero after the E2E test.
+- Invitation delivery remains near-real-time polling (~3 seconds), not WebSocket push. Manual visual verification of the latest mobile layout on physical phones is still recommended.
