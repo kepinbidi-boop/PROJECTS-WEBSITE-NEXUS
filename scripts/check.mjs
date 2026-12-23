@@ -39,12 +39,12 @@ const checks = [
   ["room chat has a larger scrollable mobile area", html.includes(".room-chat{min-height:440px}") && html.includes(".room-chat .stream{max-height:360px;min-height:260px}")],
   ["room messages display timestamps and preserve reading position", html.includes("msg-meta") && html.includes("nearBottom") && html.includes('aria-live="polite"')],
   ["room chat advertises automatic refresh cadence", html.includes("otomatis tiap ±1,6 detik")],
-  ["friend DM has WhatsApp-style incoming/outgoing bubbles", html.includes("dm-bubble") && html.includes("dm-bubble mine") && html.includes("dm-bubble-meta")],
+  ["friend DM has WhatsApp-style incoming/outgoing bubbles", html.includes("dm-bubble") && html.includes(".dm-bubble.mine") && html.includes("dm-bubble-meta")],
   ["friend DM includes contact search and selected profile header", html.includes('id="dmFilter"') && html.includes("dm-header-person")],
   ["friend DM has day separators and message timestamps", html.includes("dm-day") && html.includes("toLocaleTimeString")],
   ["friend DM mobile contacts and chat stack responsively", html.includes(".dm-friend-list{display:flex;gap:7px;overflow-x:auto") && html.includes(".dm-window{min-height:62vh}")],
   ["friend DM keeps reading position during polling", html.includes("if(nearBottom)stream.scrollTop=stream.scrollHeight")],
-  ["friend DM composer has anti-double-submit protection", html.includes("send.disabled=true") && html.includes("finally{if(send.isConnected)send.disabled=false}")]
+  ["friend DM composer has anti-double-submit protection", html.includes("send.disabled=true;") && html.includes("finally{if(send.isConnected)send.disabled=false;}")]
 ];
 
 let failed = 0;
