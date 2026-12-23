@@ -84,3 +84,21 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - CI run #74 passed 32 source/static checks, 18 behavior tests, and homepage/health smoke checks before deploy.
 - The Cloudflare deployment API confirms version 14 is routed to 100% traffic and remains bound to the dedicated Watch Together D1 database.
 - Two-account visual/functional verification remains pending because the current browser automation has no approved user test session; no user credentials were accessed.
+
+## Live friend presence and room invitation audit — 2026-12-23
+- Added and applied migration `0003_live_presence_room_invites.sql`. Existing account, session, friend, DM, room, history and watch-session tables were not replaced.
+- Worker version 15 is routed to 100% traffic and retains the dedicated D1 binding.
+- Presence no longer trusts the profile flag alone: the friends list derives Online from an unexpired session with a heartbeat within 120 seconds. Away/Offline remain respected. The app sends per-session heartbeats every 20 seconds. When users log out, only their current session is deleted; the profile becomes Offline only if no other fresh session remains.
+- Room invitations are server-side records with recipient ownership, room ownership, accepted-friend validation, online-session validation, expiration, duplicate suppression, and an inviter rate limit. The invitee's acceptance creates room membership and a watch session for private rooms without requiring an invite URL.
+- Invite inbox uses polling approximately every 3 seconds; heartbeat runs approximately every 20 seconds. This is near-real-time polling and must not be described as WebSocket/live push.
+- Main CI run #93 passed 43 source/static/syntax checks and 26 behavior tests; live homepage and D1 health smoke tests passed.
+- Dedicated live two-account E2E run #2 passed:
+  1. Two accounts registered and became friends.
+  2. Heartbeat made the guest appear Online to the host.
+  3. A manually Offline friend was correctly rejected as an invite target.
+  4. The guest received a pending in-app invitation.
+  5. Duplicate pending invite creation was suppressed.
+  6. The guest declined; the host saw the declined state.
+  7. A second invite was accepted; the guest opened the private room successfully without using a share link.
+- Temporary QA accounts, test rooms, invite records and login-rate-limit bucket were deleted; post-cleanup queries confirmed zero remaining users/rooms/invites for the run.
+- Remaining limitations: notifications rely on polling, so mobile background suspension can delay updates; OAuth, password recovery and email verification remain unconfigured as previously documented. The broader product should not be called fully production-ready solely on this feature test.
