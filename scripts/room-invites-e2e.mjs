@@ -31,8 +31,10 @@ async function createRoom(host,title){
 try{
   const host=await register("host");
   const guest=await register("guest");
+  const guestFriend=await register("guestfriend");
   await api("/api/presence/heartbeat",{method:"POST",token:host.token,body:{}});
   await api("/api/presence/heartbeat",{method:"POST",token:guest.token,body:{}});
+  await api("/api/presence/heartbeat",{method:"POST",token:guestFriend.token,body:{}});
 
   const friendRequest=await api("/api/friend-requests",{method:"POST",token:host.token,body:{friendTag:guest.friendTag},expectedStatus:201});
   const inbox=await api("/api/friend-requests",{token:guest.token});
@@ -80,6 +82,33 @@ try{
   const acceptedOutgoing=await api("/api/room-invites/outgoing?roomId="+encodeURIComponent(acceptRoom.id),{token:host.token});
   assert.equal(acceptedOutgoing.data.invites.find(x=>x.invitee_id===guest.id)?.status,"accepted");
   console.log("PASS  accept invitation joins private room without opening a share link");
+
+  // The accepted guest is not the owner. They can invite their own friend, who is not the host's friend.
+  const guestFriendRequest=await api("/api/friend-requests",{method:"POST",token:guest.token,body:{friendTag:guestFriend.friendTag},expectedStatus:201});
+  const guestFriendInbox=await api("/api/friend-requests",{token:guestFriend.token});
+  const guestFriendPending=guestFriendInbox.data.requests.find(x=>x.user_id===guest.id);
+  assert.ok(guestFriendPending,"third account should receive the guest's friend request");
+  await api(`/api/friend-requests/${guestFriendPending.id}/accept`,{method:"POST",token:guestFriend.token,body:{},expectedStatus:200});
+  await api("/api/presence/heartbeat",{method:"POST",token:guestFriend.token,body:{}});
+  const hostFriendList=await api("/api/friends",{token:host.token});
+  assert.ok(!hostFriendList.data.friends.some(x=>x.user_id===guestFriend.id),"third account must not be a friend of the host");
+  await api("/api/room-invites",{method:"POST",token:host.token,body:{roomId:acceptRoom.id,inviteeId:guestFriend.id},expectedStatus:403});
+  console.log("PASS  host cannot invite a user who is not their friend");
+
+  const memberInvite=await api("/api/room-invites",{method:"POST",token:guest.token,body:{roomId:acceptRoom.id,inviteeId:guestFriend.id},expectedStatus:201});
+  const memberOutbox=await api("/api/room-invites/outgoing?roomId="+encodeURIComponent(acceptRoom.id),{token:guest.token});
+  assert.equal(memberOutbox.data.invites.find(x=>x.invitee_id===guestFriend.id)?.status,"pending");
+  const hostOutbox=await api("/api/room-invites/outgoing?roomId="+encodeURIComponent(acceptRoom.id),{token:host.token});
+  assert.ok(!hostOutbox.data.invites.some(x=>x.invitee_id===guestFriend.id),"host must only see their own sent invitations");
+  const thirdInbox=await api("/api/room-invites",{token:guestFriend.token});
+  const memberInviteCard=thirdInbox.data.invites.find(x=>x.id===memberInvite.data.inviteId);
+  assert.ok(memberInviteCard,"third account must receive the non-host member's room invitation");
+  assert.equal(memberInviteCard.inviter_id,guest.id);
+  const thirdAccepted=await api(`/api/room-invites/${memberInviteCard.id}/respond`,{method:"POST",token:guestFriend.token,body:{action:"accept"},expectedStatus:200});
+  assert.equal(thirdAccepted.data.roomId,acceptRoom.id);
+  const thirdRoom=await api(`/api/rooms/${acceptRoom.id}`,{token:guestFriend.token,expectedStatus:200});
+  assert.ok(thirdRoom.data.members.some(x=>x.user_id===guestFriend.id));
+  console.log("PASS  non-host room member invites their own friend directly into the private room");
 
   console.log("ROOM_INVITE_E2E_RESULT PASS");
 }catch(error){
