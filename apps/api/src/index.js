@@ -178,9 +178,9 @@ async function handle(request, env) {
   }
   if (path === "/api/me" && request.method === "GET") return response({ user });
 
-  const profileMatch = path.match(/^\\/api\\/profiles\\/([^/]+)$/);
-  if (profileMatch && request.method === "GET") {
-    const tag = decodeURIComponent(profileMatch[1]);
+  const profilePrefix = "/api/profiles/";
+  if (path.startsWith(profilePrefix) && request.method === "GET") {
+    const tag = decodeURIComponent(path.slice(profilePrefix.length));
     const target = await env.DB.prepare(`SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility
       FROM profiles WHERE friend_tag=? COLLATE NOCASE`).bind(tag).first();
     if (!target) return fail("Profil tidak ditemukan.",404);
