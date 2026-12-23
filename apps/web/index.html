@@ -13,7 +13,7 @@
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
 <main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button id="mobileMenu" class="btn ghost mobile-menu">☰</button><div><div class="eyebrow">WATCH TOGETHER / SOCIAL WATCH PARTY</div><div class="muted" style="font-size:11px;margin-top:3px">Watch together, stay connected.</div></div></div><div style="display:flex;gap:9px"><input id="quickSearch" class="search" style="width:210px" placeholder="Cari Friend Tag..."><button id="topCreate" class="btn primary">＋ Buat room</button></div></header><div id="content" class="content"></div><div class="muted" style="font-size:10px;text-align:center;margin-top:30px">YouTube playback tunduk pada izin embed dan kondisi jaringan. Sinkronisasi menggunakan polling event.</div></main></div><div id="toast" class="toast hidden"></div><div id="modal"></div>
 <script>
-const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,ready:false,syncing:false,viewTag:null};
+const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,viewTag:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 const duration=s=>{s=Math.max(0,+s||0);return s>=3600?Math.floor(s/3600)+"j "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+"m"};
@@ -54,26 +54,32 @@ function createRoomDialog(){$("#modal").innerHTML='<div class="auth-overlay" id=
 async function joinRoom(id,invite="",newToken=null){try{if(invite)await api("/rooms/"+id+"/join",{method:"POST",body:JSON.stringify({inviteToken:invite})});const r=await api("/rooms/"+id);stopRoom();S.room=r.room;S.room.inviteToken=newToken||invite;S.cursor=Math.max(0,...(r.events||[]).map(x=>x.id));S.screen="room";renderRoom(S.room);history.replaceState({},"",location.pathname+"?room="+id+(S.room.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:""));pollRoom()}catch(e){notice(e.message)}}
 function renderRoom(r){$("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div style="display:flex;gap:7px"><button id="share" class="btn">↗ Undang</button>'+(r.ownerId===S.me.user_id?'<button id="closeRoom" class="btn danger">Tutup</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small class="muted">Ngobrol sambil menonton.</small></header><div class="stream" id="roomStream"></div><form id="roomForm" class="compose"><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000"><button class="btn primary">➤</button></form></aside></div>';$("#back").onclick=()=>{leaveRoom();go("home")};$("#share").onclick=()=>{const link=location.origin+location.pathname+"?room="+r.id+(r.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:"");navigator.clipboard?.writeText(link).then(()=>notice("Tautan undangan disalin.")).catch(()=>prompt("Salin link:",link))};$("#closeRoom")?.addEventListener("click",closeRoom);$("#leave")?.addEventListener("click",leaveRoom);$("#roomForm").onsubmit=sendRoom;player(r.videoId)}
 function player(videoId){
-  let readyTimer=setTimeout(()=>{if(!S.ready)showFallback("YouTube belum merespons");},15000);
+  const loadId=++S.playerLoadId;
+  clearTimeout(S.playerTimer);
+  const isCurrent=()=>loadId===S.playerLoadId;
   const showFallback=message=>{
+    if(!isCurrent())return;
     $("#syncStatus").textContent="⚠ "+message;
     const link=$("#ytFallback");
     if(link){link.href="https://www.youtube.com/watch?v="+encodeURIComponent(videoId);link.classList.remove("hidden");}
   };
+  S.playerTimer=setTimeout(()=>{if(isCurrent()&&!S.ready)showFallback("YouTube belum merespons");},15000);
   const ready=()=>{
-    if(!window.YT?.Player){clearTimeout(readyTimer);showFallback("API YouTube gagal dimuat");return;}
+    if(!isCurrent())return;
+    if(!window.YT?.Player){clearTimeout(S.playerTimer);S.playerTimer=null;showFallback("API YouTube gagal dimuat");return;}
     S.player=new YT.Player("yt-player",{videoId,playerVars:{autoplay:0,controls:1,rel:0,modestbranding:1,playsinline:1,enablejsapi:1,origin:location.origin},events:{
       onReady:()=>{
-        clearTimeout(readyTimer);
+        if(!isCurrent())return;
+        clearTimeout(S.playerTimer);S.playerTimer=null;
         S.ready=true;
         $("#videoCaption").textContent="YouTube · "+videoId;
         $("#syncStatus").textContent="● Pemutar siap · tekan play";
         $("#ytFallback").classList.add("hidden");
-        if(S.room&&S.room.ownerId!==S.me.user_id)sync({state:S.room.playbackState,seconds:S.room.playbackSeconds});
+        if(S.room&&S.room.ownerId!==S.me.user_id)sync({state:S.room.playbackState,seconds:S.room.playbackSeconds},S.room.playbackUpdatedAt);
         if(S.room&&S.room.ownerId===S.me.user_id){
           clearInterval(S.hostBeat);
           S.hostBeat=setInterval(()=>{
-            if(!S.room||!S.ready||!S.player||S.room.ownerId!==S.me.user_id)return;
+            if(!isCurrent()||!S.room||!S.ready||!S.player||S.room.ownerId!==S.me.user_id)return;
             try{
               if(S.player.getPlayerState()===YT.PlayerState.PLAYING){
                 api("/rooms/"+S.room.id+"/playback",{method:"POST",body:JSON.stringify({state:"playing",seconds:S.player.getCurrentTime()||0})}).catch(()=>{});
@@ -83,7 +89,7 @@ function player(videoId){
         }
       },
       onStateChange:e=>{
-        if(S.syncing||!S.room||S.room.ownerId!==S.me.user_id)return;
+        if(!isCurrent()||S.syncing||!S.room||S.room.ownerId!==S.me.user_id)return;
         let state="paused";
         if(e.data===YT.PlayerState.PLAYING)state="playing";
         else if(e.data===YT.PlayerState.BUFFERING)state="buffering";
@@ -91,7 +97,8 @@ function player(videoId){
         api("/rooms/"+S.room.id+"/playback",{method:"POST",body:JSON.stringify({state,seconds:S.player.getCurrentTime()||0})}).catch(()=>{});
       },
       onError:e=>{
-        clearTimeout(readyTimer);
+        if(!isCurrent())return;
+        clearTimeout(S.playerTimer);S.playerTimer=null;
         showFallback("Embed tidak tersedia (kode "+e.data+")");
         notice("YouTube tidak dapat memutar video ini. Coba buka langsung di YouTube.");
       }
@@ -105,17 +112,36 @@ function player(videoId){
       script=document.createElement("script");
       script.src="https://www.youtube.com/iframe_api";
       script.dataset.ytApi="1";
-      script.onerror=()=>{clearTimeout(readyTimer);showFallback("API YouTube gagal dimuat");};
       document.head.appendChild(script);
     }
+    script.onerror=()=>{if(!isCurrent())return;clearTimeout(S.playerTimer);S.playerTimer=null;showFallback("API YouTube gagal dimuat");};
   }
 }
 async function sendRoom(e){e.preventDefault();const x=$("#roomInput"),body=x.value.trim();if(!body||!S.room)return;x.value="";try{await api("/rooms/"+S.room.id+"/messages",{method:"POST",body:JSON.stringify({body})});roomMessages()}catch(e){notice(e.message)}}
 async function roomMessages(){if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/messages");$("#roomStream").innerHTML=r.messages.map(m=>'<div class="msg"><div class="mini">'+(m.avatar_url?'<img src="'+esc(m.avatar_url)+'">':esc(initials(m.display_name)))+'</div><div class="msg-body"><b>'+esc(m.display_name)+'</b><p>'+esc(m.body)+'</p></div></div>').join("")||'<div class="muted">Belum ada pesan. Katakan halo 👋</div>';$("#roomStream").scrollTop=$("#roomStream").scrollHeight}catch{}}
 async function members(){if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/state");$("#memberCount").textContent=(r.members||[]).length+" peserta · YouTube";$("#memberNames").textContent=(r.members||[]).map(x=>x.display_name+(x.role==="host"?" · Host":"")).join(" · ")}catch{}}
-function pollRoom(){clearInterval(S.poll);clearInterval(S.memberPoll);roomMessages();members();S.poll=setInterval(async()=>{if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/events?after="+S.cursor);for(const x of (r.events||[])){S.cursor=Math.max(S.cursor,x.id);if(x.event_type==="playback.changed"&&S.room.ownerId!==S.me.user_id)sync(JSON.parse(x.payload||"{}"));if(x.event_type==="message.created")roomMessages();if(x.event_type==="member.joined"||x.event_type==="member.left")members();if(x.event_type==="room.closed"){notice("Host menutup room.");leaveRoom()}}}catch{}},1600);S.memberPoll=setInterval(members,5000)}
-function sync(p){if(!S.ready||!S.player)return;S.syncing=true;try{if(Math.abs((S.player.getCurrentTime()||0)-(p.seconds||0))>2.5)S.player.seekTo(p.seconds||0,true);if(p.state==="playing")S.player.playVideo();else if(p.state==="paused")S.player.pauseVideo();$("#syncStatus").textContent="● Mengikuti host"}catch{}setTimeout(()=>S.syncing=false,1300)}
-function stopRoom(){clearInterval(S.poll);clearInterval(S.memberPoll);clearInterval(S.hostBeat);S.poll=null;S.memberPoll=null;S.hostBeat=null;if(S.player){try{S.player.destroy()}catch{}S.player=null;S.ready=false}}
+function pollRoom(){clearInterval(S.poll);clearInterval(S.memberPoll);roomMessages();members();S.poll=setInterval(async()=>{if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/events?after="+S.cursor);for(const x of (r.events||[])){S.cursor=Math.max(S.cursor,x.id);if(x.event_type==="playback.changed"&&S.room.ownerId!==S.me.user_id)sync(JSON.parse(x.payload||"{}"),x.created_at);if(x.event_type==="message.created")roomMessages();if(x.event_type==="member.joined"||x.event_type==="member.left")members();if(x.event_type==="room.closed"){notice("Host menutup room.");leaveRoom()}}}catch{}},1600);S.memberPoll=setInterval(members,5000)}
+function playbackTargetSeconds(seconds,state,createdAt){
+  let target=Math.max(0,Number(seconds)||0);
+  if(state!=="playing"||!createdAt)return target;
+  const value=String(createdAt).includes("T")?String(createdAt):String(createdAt).replace(" ","T")+"Z";
+  const timestamp=Date.parse(value);
+  if(Number.isFinite(timestamp))target+=Math.max(0,(Date.now()-timestamp)/1000);
+  return target;
+}
+function sync(p,createdAt=null){
+  if(!S.ready||!S.player)return;
+  const target=playbackTargetSeconds(p.seconds,p.state,createdAt);
+  S.syncing=true;
+  try{
+    if(Math.abs((S.player.getCurrentTime()||0)-target)>2.5)S.player.seekTo(target,true);
+    if(p.state==="playing")S.player.playVideo();
+    else if(p.state==="paused")S.player.pauseVideo();
+    $("#syncStatus").textContent="● Mengikuti host";
+  }catch{}
+  setTimeout(()=>S.syncing=false,1300);
+}
+function stopRoom(){S.playerLoadId++;clearTimeout(S.playerTimer);S.playerTimer=null;clearInterval(S.poll);clearInterval(S.memberPoll);clearInterval(S.hostBeat);S.poll=null;S.memberPoll=null;S.hostBeat=null;if(S.player){try{S.player.destroy()}catch{}S.player=null;}S.ready=false;S.syncing=false;}
 async function leaveRoom(){if(!S.room)return;const id=S.room.id;try{await api("/rooms/"+id+"/leave",{method:"POST",body:"{}"})}catch{}stopRoom();S.room=null;history.replaceState({},"",location.pathname)}
 async function closeRoom(){if(!confirm("Tutup room untuk semua peserta?"))return;try{await api("/rooms/"+S.room.id+"/close",{method:"POST",body:"{}"});notice("Room ditutup.");leaveRoom();go("home")}catch(e){notice(e.message)}}
 boot();
