@@ -3,14 +3,14 @@
 Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube dan siaran YouTube Live bersama teman dalam room yang sama.
 
 ## Status
-- Tahap: prototipe online + backend API awal; belum siap rilis publik.
+- Tahap: beta online; backend API dasar dan perlindungan percobaan autentikasi sudah diterapkan, tetapi belum siap rilis publik.
 - Branch kerja: `watch-together` pada repository ini.
 - Aplikasi dan API saat ini dihidangkan dari Cloudflare Worker: `https://watch-together-api.nexus-tav-online.workers.dev/`.
 - Database terpisah: Cloudflare D1 `watch-together-db` (APAC).
 - Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
 - Registrasi/login/logout, penyimpanan bio profil, permintaan teman + penerimaan, DM dua arah, pembuatan room privat, penolakan akses tanpa token, dan masuk memakai token undangan telah diuji secara berurutan dengan akun QA.
-- GitHub Actions static checks lulus pada branch `watch-together` (run #3).
-- Player YouTube belum terbukti memulai playback; sinkronisasi host-ke-tamu pada dua perangkat secara bersamaan juga belum lulus uji simultan.
+- GitHub Actions checks + 5 tes perilaku pembatas autentikasi lulus (run #13, commit `5bd5638`).
+- D1 migration `0002_auth_rate_limits.sql` sudah diterapkan; Worker versi 7 aktif pada 100% traffic. Uji browser untuk lockout autentikasi, playback YouTube dan sinkronisasi dua perangkat tetap dibutuhkan.
 
 ## Arah produk
 Antarmuka menggabungkan pola navigasi sosial ala Discord dengan pengalaman menonton sinematik ala Netflix. Prioritasnya adalah video, teman, room, dan percakapan; bukan gamifikasi.
@@ -49,3 +49,9 @@ Tidak semua video mengizinkan pemutaran melalui embed. Ketersediaan playback jug
 
 ## Prinsip keamanan
 Jangan commit API key, token, password, atau credential. OAuth, database, dan layanan real-time harus menggunakan konfigurasi server/environment yang benar. Jangan tampilkan data demo seolah-olah berasal dari pengguna nyata.
+
+## Latest security update — 2026-12-23
+- Authentication throttling is deployed in Worker version 7 (100% traffic).
+- D1 table `auth_rate_limits` and its index were created without modifying existing account or session data.
+- CI run #13 passed: 19 static/syntax checks and 5 behavior tests.
+- Remaining verification: exercise HTTP 429 and Retry-After on the live service, then run multi-device YouTube playback QA.
