@@ -320,6 +320,7 @@ async function handle(request, env) {
     const [,roomId,action] = roomMatch;
     const room = await env.DB.prepare("SELECT * FROM rooms WHERE id=?").bind(roomId).first();
     if (!room) return fail("Room tidak ditemukan.",404);
+    if (room.closed_at && action !== "leave") return fail("Room sudah ditutup.",410);
     if (!action && request.method === "GET") {
       if (!await roomMember(env,roomId,user.id) && room.visibility === "public" && !room.closed_at) {
         await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL").bind(roomId,user.id).run();
