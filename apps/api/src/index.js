@@ -285,7 +285,7 @@ async function handle(request, env) {
       WHERE user_id=? AND NOT EXISTS (
         SELECT 1 FROM sessions s WHERE s.user_id=profiles.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-75 seconds')
+          AND s.last_seen_at>=datetime('now','-120 seconds')
       )`).bind(user.id).run();
     return response({ ok:true });
   }
@@ -347,7 +347,7 @@ async function handle(request, env) {
       CASE WHEN p.presence='offline' THEN 'offline'
         WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-75 seconds')) THEN p.presence ELSE 'offline' END AS presence
+          AND s.last_seen_at>=datetime('now','-120 seconds')) THEN p.presence ELSE 'offline' END AS presence
       FROM profiles p WHERE p.friend_tag=? COLLATE NOCASE AND p.user_id<>? LIMIT 5`).bind(tag,user.id).all();
     return response({ users:rows.results || [] });
   }
@@ -356,11 +356,11 @@ async function handle(request, env) {
       CASE WHEN p.presence='offline' THEN 'offline'
            WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-75 seconds')) THEN p.presence
+             AND s.last_seen_at>=datetime('now','-120 seconds')) THEN p.presence
            ELSE 'offline' END AS presence,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-75 seconds')) THEN 1 ELSE 0 END AS is_online,
+             AND s.last_seen_at>=datetime('now','-120 seconds')) THEN 1 ELSE 0 END AS is_online,
       (SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')) AS last_seen_at
       FROM friendships f JOIN profiles p ON p.user_id=f.friend_id
@@ -369,11 +369,6 @@ async function handle(request, env) {
     return response({ friends:rows.results || [] });
   }
   if (path === "/api/room-invites" && request.method === "GET") {
-    await env.DB.prepare(`UPDATE room_invites SET status='expired'
-      WHERE invitee_id=? AND status='pending' AND expires_at<=CURRENT_TIMESTAMP`).bind(user.id).run();
-    await env.DB.prepare(`UPDATE room_invites SET status='cancelled',responded_at=CURRENT_TIMESTAMP
-      WHERE invitee_id=? AND status='pending'
-        AND EXISTS(SELECT 1 FROM rooms r WHERE r.id=room_invites.room_id AND r.closed_at IS NOT NULL)`).bind(user.id).run();
     const rows = await env.DB.prepare(`SELECT i.id,i.room_id,i.created_at,i.expires_at,
       r.title AS room_title,r.visibility,r.video_kind,
       p.user_id AS inviter_id,p.display_name AS inviter_name,p.friend_tag AS inviter_tag,p.avatar_url AS inviter_avatar
@@ -390,14 +385,16 @@ async function handle(request, env) {
     const room = await env.DB.prepare("SELECT id,owner_id FROM rooms WHERE id=?").bind(roomId).first();
     if (!room) return fail("Room tidak ditemukan.",404);
     if (room.owner_id!==user.id) return fail("Hanya host yang dapat melihat status undangan room ini.",403);
-    await env.DB.prepare(`UPDATE room_invites SET status='expired'
-      WHERE room_id=? AND inviter_id=? AND status='pending' AND expires_at<=CURRENT_TIMESTAMP`).bind(roomId,user.id).run();
-    const rows = await env.DB.prepare(`SELECT i.id,i.invitee_id,i.status,i.created_at,i.expires_at,
-      p.display_name,p.friend_tag,p.avatar_url,
+    const rows = await env.DB.prepare(`SELECT i.id,i.invitee_id,
+      CASE WHEN i.status='pending' AND r.closed_at IS NOT NULL THEN 'cancelled'
+           WHEN i.status='pending' AND i.expires_at<=CURRENT_TIMESTAMP THEN 'expired'
+           ELSE i.status END AS status,
+      i.created_at,i.expires_at,p.display_name,p.friend_tag,p.avatar_url,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')
-        AND s.last_seen_at>=datetime('now','-75 seconds')) THEN 1 ELSE 0 END AS is_online
+        AND s.last_seen_at>=datetime('now','-120 seconds')) THEN 1 ELSE 0 END AS is_online
       FROM room_invites i JOIN profiles p ON p.user_id=i.invitee_id
+      JOIN rooms r ON r.id=i.room_id
       WHERE i.room_id=? AND i.inviter_id=? ORDER BY i.created_at DESC LIMIT 50`).bind(roomId,user.id).all();
     return response({invites:rows.results || []});
   }
@@ -415,7 +412,7 @@ async function handle(request, env) {
     const online = await env.DB.prepare(`SELECT p.presence,
       EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')
-        AND s.last_seen_at>=datetime('now','-75 seconds')) AS active_session
+        AND s.last_seen_at>=datetime('now','-120 seconds')) AS active_session
       FROM profiles p WHERE p.user_id=?`).bind(inviteeId).first();
     if (!online || online.presence!=="online" || !online.active_session) return fail("Teman ini sedang tidak online.",409);
     await env.DB.prepare(`UPDATE room_invites SET status='expired'
@@ -609,6 +606,7 @@ async function handle(request, env) {
     if (action === "close" && request.method === "POST") {
       if (room.owner_id !== user.id) return fail("Hanya host yang dapat menutup room.",403);
       await env.DB.prepare("UPDATE rooms SET closed_at=CURRENT_TIMESTAMP WHERE id=?").bind(roomId).run();
+      await env.DB.prepare("UPDATE room_invites SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE room_id=? AND status='pending'").bind(roomId).run();
       await env.DB.prepare("UPDATE watch_sessions SET ended_at=CURRENT_TIMESTAMP,duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER)) WHERE room_id=? AND ended_at IS NULL").bind(roomId).run();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'room.closed','{}')").bind(roomId,user.id).run();
       return response({ok:true});
