@@ -121,3 +121,8 @@ This section records checks actually performed against `https://watch-together-a
 - [x] The D1 binding still points to the dedicated `watch-together-db` database.
 - [x] Five isolated behavior tests pass for authentication bucket limits, lockout expiry, independent buckets, status inspection, and clearing.
 - [ ] Live HTTP rate-limit behavior is not yet exercised with browser/API requests.
+
+### Live smoke CI — run #19
+- [x] Live homepage responded HTTP 200 and included the authentication/app shell.
+- [x] Live health endpoint responded HTTP 200 and reported the D1 binding as connected.
+- [x] Five rate-limit behavior tests and 19 static/syntax checks passed in the same workflow.
