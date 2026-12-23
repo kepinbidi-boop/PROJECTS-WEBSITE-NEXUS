@@ -122,14 +122,17 @@ test("room invites can be pending, accepted, declined, expired or cancelled", ()
   } finally { db.close(); }
 });
 
-test("invite API enforces friendship, host ownership, online session and recipient-only response", () => {
+test("any current room member can invite only their own online friends; responses remain recipient-only", () => {
   assert.match(apiSource, /if \(path === "\/api\/room-invites" && request\.method === "POST"\)/);
-  assert.match(apiSource, /room\.owner_id!==user\.id/);
+  assert.match(apiSource, /if \(!\(await roomMember\(env,roomId,user\.id\)\)\) return fail\("Hanya peserta room yang dapat mengundang teman\.",403\)/);
+  assert.doesNotMatch(apiSource, /room\.owner_id!==user\.id \|\| !\(await roomMember/);
   assert.match(apiSource, /isFriend\(env,user\.id,inviteeId\)/);
   assert.match(apiSource, /online\.presence!=="online" \|\| !online\.active_session/);
   assert.match(apiSource, /i\.invitee_id=\? AND i\.status='pending'/);
   assert.match(apiSource, /expires_at>CURRENT_TIMESTAMP/);
   assert.match(apiSource, /room_members\(room_id,user_id,role\)/);
+  assert.match(apiSource, /if \(!\(await roomMember\(env,roomId,user\.id\)\)\) return fail\("Hanya peserta room yang dapat melihat undangan yang dikirimnya\.",403\)/);
+  assert.match(apiSource, /WHERE i\.room_id=\? AND i\.inviter_id=\?/);
 });
 
 test("presence heartbeat runs continuously and invitation choices are shown in-app", () => {
@@ -146,4 +149,11 @@ test("presence heartbeat runs continuously and invitation choices are shown in-a
 test("developer support credit links to the provided YouTube channel", () => {
   assert.match(web, /https:\/\/www\.youtube\.com\/@narevvsky/);
   assert.match(web, /Dukung developer/);
+});
+
+test("room invite action is visible to participants; room close remains host-only", () => {
+  const room = web.slice(web.indexOf("function renderRoom(r)"), web.indexOf("function player(videoId)"));
+  assert.match(room, /id="inviteFriends"[^>]*>＋ Undang teman/);
+  assert.match(room, /host\?'<button id="closeRoom"/);
+  assert.match(room, /host\?[^:]*:"<button id="leave"/);
 });
