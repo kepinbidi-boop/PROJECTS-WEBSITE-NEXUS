@@ -10,7 +10,7 @@ Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube d
 - Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
 - Registrasi/login/logout, penyimpanan bio profil, permintaan teman + penerimaan, DM dua arah, pembuatan room privat, penolakan akses tanpa token, dan masuk memakai token undangan telah diuji secara berurutan dengan akun QA.
 - GitHub Actions checks, 5 tes perilaku pembatas autentikasi, dan 2 live HTTP smoke checks lulus (run #19, commit `4a4645c`).
-- D1 migration `0002_auth_rate_limits.sql` sudah diterapkan; Worker versi 10 aktif pada 100% traffic. Uji browser untuk lockout autentikasi, playback YouTube dan sinkronisasi dua perangkat tetap dibutuhkan.
+- D1 migration `0002_auth_rate_limits.sql` sudah diterapkan; Worker versi 12 aktif pada 100% traffic. Uji browser untuk lockout autentikasi, playback YouTube dan sinkronisasi dua perangkat tetap dibutuhkan.
 
 ## Arah produk
 Antarmuka menggabungkan pola navigasi sosial ala Discord dengan pengalaman menonton sinematik ala Netflix. Prioritasnya adalah video, teman, room, dan percakapan; bukan gamifikasi.
@@ -64,3 +64,10 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 - CI run #32: 22 static/syntax checks dan 8 behavior tests lulus; live HTTP smoke checks juga lulus sebelum deployment versi 9.
 
 - Worker versi 10 juga memuat hardening tipe parameter D1 dengan CAST eksplisit pada SQL rate-limit. Uji D1 langsung dengan bucket sementara lulus dan bucket dibersihkan setelah pengujian.
+
+## Playback synchronization update — 2026-12-23
+- Guests joining while a host is already playing now estimate the current position using the room's server playback timestamp.
+- Playback events use their server-created timestamp to compensate for polling/network delay.
+- Player load callbacks carry a generation ID; callbacks and fallback timers from a previous room are ignored after room teardown.
+- Worker version 12 is active at 100% traffic. GitHub Actions run #46 passed 22 static/syntax checks and 13 behavior tests, plus the two live HTTP smoke checks.
+- This is not yet proof of actual YouTube playback or simultaneous two-device synchronization; those still need browser-level E2E verification.
