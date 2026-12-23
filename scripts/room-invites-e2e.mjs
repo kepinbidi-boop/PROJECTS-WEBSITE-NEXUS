@@ -41,7 +41,7 @@ try{
   const request=inbox.data.requests.find(x=>x.user_id===host.id);
   assert.ok(request,"guest should receive the host's friend request");
   await api(`/api/friend-requests/${request.id}/accept`,{method:"POST",token:guest.token,body:{},expectedStatus:200});
-  console.log("PASS  two test accounts became friends");
+  console.log("PASS  host and invited guest became friends");
 
   const onlineFriends=await api("/api/friends",{token:host.token});
   const liveFriend=onlineFriends.data.friends.find(x=>x.user_id===guest.id);
