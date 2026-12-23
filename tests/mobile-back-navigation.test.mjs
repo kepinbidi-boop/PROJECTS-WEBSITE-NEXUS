@@ -48,7 +48,7 @@ test("mobile viewport uses device width, safe areas and dynamic viewport height"
 });
 
 test("small-screen navigation and room controls wrap rather than force page zoom", () => {
-  assert.match(style, /@media\\(max-width:800px\\)[\\s\\S]*?\\.topbar\\{[^}]*flex-wrap:wrap/);
+  assert.ok(style.includes("@media(max-width:800px)") && style.includes(".topbar{width:100%;max-width:100%;flex-wrap:wrap;gap:10px}"));
   assert.match(style, /@media\(max-width:560px\)[\s\S]*?\.room-head>div:last-child\{width:100%;flex-wrap:wrap\}/);
   assert.match(style, /\.watch-grid\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(style, /\.player-frame\{width:100%;aspect-ratio:16\/9/);
