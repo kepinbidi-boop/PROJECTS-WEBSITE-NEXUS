@@ -71,3 +71,11 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 - Player load callbacks carry a generation ID; callbacks and fallback timers from a previous room are ignored after room teardown.
 - Worker version 12 is active at 100% traffic. GitHub Actions run #46 passed 22 static/syntax checks and 13 behavior tests, plus the two live HTTP smoke checks.
 - This is not yet proof of actual YouTube playback or simultaneous two-device synchronization; those still need browser-level E2E verification.
+
+## Mobile watch-room update — 2026-12-23
+- Worker version 13 is active at 100% traffic.
+- At widths up to 1200px, the watch room uses a single-column layout: full-width video first, room chat below it. This prevents the chat column from being clipped on phones and small tablets.
+- Room chat now shows message timestamps, uses a polite live region, and preserves the reader's scroll position when they are browsing older messages.
+- The chat refresh cadence is approximately 1.6 seconds through the existing room-event polling.
+- GitHub Actions run #65 passed the static/syntax, behavior, and live HTTP checks before deployment.
+- The project owner manually confirmed that standard YouTube videos and YouTube Live play on their phone. Watching together with another account/device still needs a real two-person test.
