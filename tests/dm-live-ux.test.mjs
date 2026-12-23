@@ -20,7 +20,7 @@ test("authenticated /me user exposes the canonical user_id used by the browser",
 });
 test("DM bubbles distinguish self right and friend left and visibly label each sender",()=>{
   const load=section(html,"async function dmLoad()","async function dmSend(");
-  assert.match(load,/const mine=String\(m\.sender_id\)===String\(S\.me\.user_id\)/);
+  assert.match(load,/const mine=String\(m\.sender_id\)===String\(S\.me\.user_id\|\|S\.me\.id\)/);
   assert.match(load,/dm-bubble mine/);
   assert.match(load,/dm-bubble-sender/);
   assert.match(load,/S\.me\.display_name/);
