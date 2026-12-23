@@ -110,6 +110,49 @@ try{
   assert.ok(thirdRoom.data.members.some(x=>x.user_id===guestFriend.id));
   console.log("PASS  non-host room member invites their own friend directly into the private room");
 
+  // Direct messages: canonical identity, sender metadata, sticker whitelist and conversation previews.
+  const hostMe=await api("/api/me",{token:host.token});
+  const guestMe=await api("/api/me",{token:guest.token});
+  assert.equal(hostMe.data.user.user_id,host.id);
+  assert.equal(hostMe.data.user.id,host.id);
+  assert.equal(guestMe.data.user.user_id,guest.id);
+  console.log("PASS  /me exposes a stable user_id for right/left message ownership");
+
+  const textBody="E2E DM text "+nonce;
+  await api("/api/dm",{method:"POST",token:host.token,body:{to:guest.id,type:"text",body:textBody},expectedStatus:201});
+  const textInbox=await api("/api/dm?with="+encodeURIComponent(host.id),{token:guest.token});
+  const textMessage=textInbox.data.messages.find(x=>x.body===textBody);
+  assert.ok(textMessage,"guest should receive the host's DM text");
+  assert.equal(textMessage.sender_id,host.id);
+  assert.equal(textMessage.display_name,hostMe.data.user.display_name);
+  assert.equal(textMessage.message_type,"text");
+  console.log("PASS  DM text retains sender ID and display name");
+
+  await api("/api/dm",{method:"POST",token:host.token,body:{to:guest.id,type:"sticker",stickerId:"heart"},expectedStatus:201});
+  const stickerInbox=await api("/api/dm?with="+encodeURIComponent(host.id),{token:guest.token});
+  const stickerMessage=stickerInbox.data.messages.find(x=>x.message_type==="sticker"&&x.sticker_id==="heart");
+  assert.ok(stickerMessage,"guest should receive the whitelisted heart sticker");
+  assert.equal(stickerMessage.sender_id,host.id);
+  const invalidSticker=await api("/api/dm",{method:"POST",token:host.token,body:{to:guest.id,type:"sticker",stickerId:"<script>"},expectedStatus:400});
+  assert.ok(invalidSticker.data.error);
+  console.log("PASS  sticker message is stored as typed content and unknown stickers are rejected");
+
+  const guestFriends=await api("/api/friends",{token:guest.token});
+  const preview=guestFriends.data.friends.find(x=>x.user_id===host.id);
+  assert.equal(preview?.last_message_sender_id,host.id);
+  assert.equal(preview?.last_message_type,"sticker");
+  assert.equal(preview?.last_sticker_id,"heart");
+  assert.ok(preview?.last_message_at);
+  console.log("PASS  conversation list preview includes latest sender, sticker and time");
+
+  await api("/api/presence/disconnect",{method:"POST",token:host.token,body:{},expectedStatus:200});
+  const offlineFriends=await api("/api/friends",{token:guest.token});
+  assert.equal(offlineFriends.data.friends.find(x=>x.user_id===host.id)?.presence,"offline");
+  await api("/api/presence/heartbeat",{method:"POST",token:host.token,body:{},expectedStatus:200});
+  const restoredFriends=await api("/api/friends",{token:guest.token});
+  assert.equal(restoredFriends.data.friends.find(x=>x.user_id===host.id)?.presence,"online");
+  console.log("PASS  page-disconnect marks presence offline and heartbeat restores online");
+
   console.log("ROOM_INVITE_E2E_RESULT PASS");
 }catch(error){
   console.error("ROOM_INVITE_E2E_RESULT FAIL",error);
