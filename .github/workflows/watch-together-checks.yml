@@ -23,3 +23,5 @@ jobs:
           node-version: 22
       - name: Run project checks
         run: npm run check
+      - name: Smoke test live Cloudflare Worker
+        run: npm run smoke:live
