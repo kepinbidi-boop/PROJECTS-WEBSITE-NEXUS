@@ -116,3 +116,10 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - Main CI run #120 passed 47 source/static/syntax checks, 36 behavior tests, and live homepage/health smoke tests. A separate live three-account invitation E2E run passed.
 - QA users, rooms, invite rows, memberships, watch sessions, and the temporary registration rate-limit bucket were deleted and verified at zero after the E2E test.
 - Invitation delivery remains near-real-time polling (~3 seconds), not WebSocket push. Manual visual verification of the latest mobile layout on physical phones is still recommended.
+
+## Final update — 2026-12-23, Worker v18
+- Worker v18 is now the 100% production deployment, with the dedicated Watch Together D1 binding unchanged.
+- The room header has an explicit primary “Undang teman online” action for all room members; “Salin link alternatif” is secondary. Room action buttons have a responsive flex-wrap layout.
+- The member-scoped direct invite API, WhatsApp-style mobile DM list/chat navigation, and Narevv developer page are included in this deployment.
+- Final CI run #130: 48 static/source/syntax checks passed, 37 behavior tests passed, and the live homepage + health endpoint smoke tests passed.
+- Separate three-account E2E passed, including a non-host member inviting their own friend to a private room without a share URL. QA data and the test registration rate-limit bucket were removed and verified absent.
