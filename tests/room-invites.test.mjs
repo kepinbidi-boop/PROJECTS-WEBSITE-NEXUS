@@ -137,7 +137,7 @@ test("any current room member can invite only their own online friends; response
 
 test("presence heartbeat runs continuously and invitation choices are shown in-app", () => {
   assert.match(web, /presenceHeartbeat\(\)/);
-  assert.ok(web.includes("S.presenceTimer=setInterval(()=>presenceHeartbeat().catch(()=>{}),20000"));
+  assert.ok(web.includes("S.presenceTimer=setInterval(()=>presenceHeartbeat().catch(()=>{}),15000"));
   assert.match(web, /setInterval\(pollRoomInvites,3000\)/);
   assert.match(web, /renderIncomingRoomInvite/);
   assert.match(web, /Terima & masuk/);
