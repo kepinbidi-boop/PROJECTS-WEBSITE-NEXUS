@@ -112,6 +112,12 @@ This section records checks actually performed against `https://watch-together-a
 
 ### Authentication throttling — implementation status
 - [x] D1-backed atomic attempt buckets and retry-after responses are implemented in the branch source.
-- [ ] Apply migration `0002_auth_rate_limits.sql` to the dedicated D1 database.
-- [ ] Verify login lockout, recovery after expiry, and registration cap against the deployed Worker.
-- [ ] Verify successful login clears the per-account failure bucket without clearing the IP-wide bucket.
+- [x] Apply migration `0002_auth_rate_limits.sql` to the dedicated D1 database.
+- [ ] Verify login lockout, recovery after expiry, and registration cap with live HTTP requests.
+- [ ] Verify successful login clears the per-account failure bucket without clearing the IP-wide bucket against the deployed Worker.
+
+### Deployment confirmation — 2026-12-23
+- [x] Worker version 7 was uploaded from branch `watch-together` and Cloudflare reports its deployment at 100% traffic.
+- [x] The D1 binding still points to the dedicated `watch-together-db` database.
+- [x] Five isolated behavior tests pass for authentication bucket limits, lockout expiry, independent buckets, status inspection, and clearing.
+- [ ] Live HTTP rate-limit behavior is not yet exercised with browser/API requests.
