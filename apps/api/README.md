@@ -23,3 +23,14 @@ The Worker currently allowlists the first Netlify preview origin, the stable sit
 - Moderation/reporting and account email verification are not implemented.
 - YouTube embed may fail for owner restrictions, age/region restrictions, or sign-in requirements.
 - Watch duration finalizes on leave/room close. A user who force-closes the browser may leave an active session; future cleanup should expire stale sessions.
+
+## Live deployment
+The Worker is deployed at:
+- `https://watch-together-api.nexus-tav-online.workers.dev`
+- Health check: `/api/health`
+- Web app: `/`
+- API endpoints: `/api/*`
+
+The root page is served by the same Worker as the API, so normal browser requests are same-origin. The Netlify preview origin remains allowlisted for controlled integration/testing.
+
+The app UI is stored at `apps/web/index.html` and embedded into `apps/api/src/index.js` for the current Worker upload. Keep these files in sync when editing the frontend.
