@@ -102,3 +102,15 @@ Do not label the app production-ready until the authentication lifecycle, live a
   7. A second invite was accepted; the guest opened the private room successfully without using a share link.
 - Temporary QA accounts, test rooms, invite records and login-rate-limit bucket were deleted; post-cleanup queries confirmed zero remaining users/rooms/invites for the run.
 - Remaining limitations: notifications rely on polling, so mobile background suspension can delay updates; OAuth, password recovery and email verification remain unconfigured as previously documented. The broader product should not be called fully production-ready solely on this feature test.
+
+## Room member invitations and mobile messaging redesign — 2026-12-23
+- Invitation send and outgoing-status routes require current room membership, not room ownership. Outgoing rows are queried with the authenticated inviter ID, so non-host members can see only the invitations they sent.
+- Invitation authorization still requires friendship, a fresh online session, an open room, non-membership of the invitee, a pending-invite duplicate check, a two-minute expiry, and the existing per-inviter rate limit.
+- UI displays “Undang teman online” for every room participant. Host-only close behavior remains separate; link copying is a labelled fallback.
+- Mobile DM changed to contact-list mode and selected-conversation mode. A back control returns to the list and stops the selected DM polling interval. Desktop keeps its split layout.
+- A dedicated developer screen is linked in primary navigation and identifies Narevv with the supplied YouTube channel.
+- Live three-account E2E passed: a guest joined a host's private room, then invited their own friend (not the host's friend) directly into that room; acceptance granted membership without a URL. Negative friendship authorization also passed.
+- Temporary QA users, rooms, room_invites, memberships, watch_sessions and registration rate-limit bucket were removed and the post-cleanup query returned zero for every tested category.
+- Main CI run #120 passed 47 static/source/syntax checks, 36 behavior tests and homepage/health smoke checks.
+- Worker v17 is routed to 100% traffic and retains the dedicated Watch Together D1 binding.
+- Remaining risk: invitation inbox is polling-based, and the newest mobile UI still needs physical-device visual sign-off.
