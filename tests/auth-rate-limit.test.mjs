@@ -23,6 +23,8 @@ function createD1() {
     prepare(sql) {
       const statement = db.prepare(sql);
       return {
+        first(...params) { return statement.get(...params) ?? null; },
+        run(...params) { return statement.run(...params); },
         bind(...params) {
           return {
             first() { return statement.get(...params) ?? null; },
