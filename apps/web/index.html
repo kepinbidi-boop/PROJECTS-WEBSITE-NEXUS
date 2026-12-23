@@ -63,6 +63,92 @@
   .topbar>div:last-child{width:100%}
   .topbar .search{flex:1}
 }
+
+/* WhatsApp-inspired private conversation */
+.dm-page{min-width:0}
+.dm-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.dm-intro h1{margin:5px 0 4px;font:700 clamp(24px,3vw,31px) "Space Grotesk"}
+.dm-intro p{margin:0;color:var(--muted);font-size:12px}
+.dm-shell{display:grid;grid-template-columns:290px minmax(0,1fr);height:min(720px,calc(100vh - 235px));min-height:560px;max-height:780px;border:1px solid #263640;border-radius:19px;overflow:hidden;background:#0b141a;box-shadow:0 18px 50px #0002}
+.dm-sidebar{display:flex;flex-direction:column;min-width:0;background:#111b21;border-right:1px solid #263640}
+.dm-sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:17px 17px 12px}
+.dm-sidebar-head h2{margin:4px 0 0;font:700 20px "Space Grotesk"}
+.dm-sidebar-head .eyebrow{color:#86d7b1}
+.dm-count{min-width:27px;height:27px;padding:0 7px;display:grid;place-items:center;border-radius:20px;background:#20352f;color:#9ee5c1;font-size:11px;font-weight:700}
+.dm-search-wrap{height:40px;display:flex;align-items:center;gap:8px;margin:0 12px 10px;padding:0 12px;border-radius:10px;background:#202c33;color:#90a4ad}
+.dm-search-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#e9edef;font:400 12px Inter, sans-serif}
+.dm-search-wrap input::placeholder{color:#86969e}
+.dm-friend-list{flex:1;min-height:0;overflow:auto;padding:3px 7px 12px}
+.dm-friend{width:100%;display:flex;align-items:center;gap:11px;padding:11px 10px;margin:2px 0;border:0;border-radius:11px;background:transparent;color:#e9edef;text-align:left;cursor:pointer;transition:background .16s}
+.dm-friend:hover{background:#1c2a31}
+.dm-friend.active{background:#263943}
+.dm-friend-avatar,.dm-header-avatar{flex:none;width:43px;height:43px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#4a9c82,#347c72);color:#f4fff9;font-weight:700;font-size:14px}
+.dm-friend-avatar img,.dm-header-avatar img{width:100%;height:100%;object-fit:cover}
+.dm-friend-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.dm-friend-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:650}
+.dm-friend-info small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8ea1aa;font-size:10px}
+.dm-friend-state{width:7px;height:7px;flex:none;border-radius:50%;background:#61717a}
+.dm-friend-state.online{background:#36c98a;box-shadow:0 0 0 3px #36c98a20}
+.dm-list-empty{padding:22px 14px;text-align:center;color:#82949c;font-size:12px;line-height:1.6}
+.dm-window{display:flex;min-width:0;min-height:0;flex-direction:column;background:#0b141a}
+.dm-header{height:72px;flex:none;display:flex;align-items:center;gap:12px;padding:12px 18px;background:#202c33;border-bottom:1px solid #2a3942}
+.dm-header-person{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+.dm-header-avatar{width:42px;height:42px}
+.dm-header-info{display:flex;min-width:0;flex-direction:column;gap:4px}
+.dm-header-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f0f4f5;font-size:13px}
+.dm-header-info small{color:#9eafb6;font-size:10px}
+.dm-header-actions{flex:none}
+.dm-header-actions .btn{border-color:#43545c;color:#d7e2e5}
+.dm-stream{position:relative;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:22px clamp(14px,4vw,48px);background-color:#0b141a;background-image:radial-gradient(circle at 20% 18%,#20322d48 0 1px,transparent 1.6px),radial-gradient(circle at 80% 72%,#243a3540 0 1px,transparent 1.6px),linear-gradient(135deg,#0b141a,#0e191e);background-size:36px 36px,44px 44px,auto;scroll-behavior:smooth}
+.dm-day{align-self:center;margin:7px 0 10px;padding:6px 11px;border:1px solid #2c3b42;border-radius:8px;background:#18252b;color:#b8c8ce;font-size:10px;box-shadow:0 1px 3px #0003}
+.dm-bubble{position:relative;max-width:min(78%,620px);align-self:flex-start;padding:9px 11px 6px;border:1px solid #2a3a41;border-radius:10px 10px 10px 3px;background:#202c33;color:#e9edef;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
+.dm-bubble.mine{align-self:flex-end;border-color:#075e50;border-radius:10px 10px 3px 10px;background:#075e54}
+.dm-bubble-text{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-bubble-meta{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:4px;color:#b7c9c8;font-size:9px;line-height:1}
+.dm-bubble.mine .dm-bubble-meta{color:#b8d6cf}
+.dm-empty{align-self:center;max-width:340px;margin:auto;padding:20px 22px;border:1px solid #2b3d43;border-radius:14px;background:#17252a;color:#b5c5c9;text-align:center;font-size:12px;line-height:1.7}
+.dm-compose{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;background:#202c33;border-top:1px solid #2a3942}
+.dm-compose-field{display:flex;flex:1;align-items:center;gap:9px;min-width:0;padding:0 14px;border:1px solid #34464e;border-radius:22px;background:#111b21;color:#91a4ac}
+.dm-compose-field input{width:100%;min-width:0;height:42px;border:0;outline:0;background:transparent;color:#edf3f4;font:400 13px Inter,sans-serif}
+.dm-compose-field input::placeholder{color:#899ba3}
+.dm-send{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#087e68;color:white;font-size:17px;cursor:pointer;transition:filter .15s,transform .15s}
+.dm-send:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+.dm-send:disabled{opacity:.4;cursor:not-allowed}
+.dm-no-friends{padding:30px 18px;text-align:center;color:#91a2a8;font-size:12px;line-height:1.7}
+@media(max-width:800px){
+  .dm-shell{grid-template-columns:minmax(0,1fr);height:auto;min-height:0;max-height:none}
+  .dm-sidebar{border-right:0;border-bottom:1px solid #263640}
+  .dm-sidebar-head{padding:12px 14px 9px}
+  .dm-sidebar-head h2{font-size:17px}
+  .dm-search-wrap{height:36px;margin:0 10px 8px}
+  .dm-friend-list{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:2px 9px 10px}
+  .dm-friend{width:auto;min-width:174px;max-width:210px;flex:none;margin:0;padding:9px;border:1px solid #263640;background:#162229}
+  .dm-friend.active{border-color:#327863;background:#203a34}
+  .dm-friend-avatar{width:37px;height:37px}
+  .dm-window{min-height:62vh}
+  .dm-header{height:65px;padding:10px 13px}
+  .dm-stream{min-height:48vh;max-height:58vh;padding:16px 12px}
+  .dm-bubble{max-width:88%}
+  .dm-compose{padding:9px 10px}
+}
+@media(max-width:560px){
+  .dm-intro{margin-bottom:12px}
+  .dm-shell{border-radius:14px}
+  .dm-sidebar-head{padding:11px 12px 8px}
+  .dm-count{height:24px;min-width:24px}
+  .dm-friend{min-width:158px;gap:8px;padding:8px}
+  .dm-friend-info strong{font-size:11px}
+  .dm-friend-info small{font-size:9px}
+  .dm-header{gap:9px}
+  .dm-header-avatar{width:38px;height:38px}
+  .dm-header-info strong{font-size:12px}
+  .dm-stream{min-height:48vh;max-height:55vh;padding:13px 9px}
+  .dm-bubble{max-width:91%;padding:8px 10px 6px}
+  .dm-bubble-text{font-size:12px}
+  .dm-compose{gap:8px;padding:8px}
+  .dm-compose-field input{height:40px;font-size:12px}
+  .dm-send{width:40px;height:40px}
+}
 </style></head><body>
 <div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" minlength="10" required placeholder="Minimal 10 karakter"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><button class="btn" disabled style="width:100%;justify-content:center;margin-top:12px;opacity:.5">◎ Google Login — belum dikonfigurasi</button><div class="note">Gunakan password unik. Google OAuth, reset password, dan verifikasi email belum aktif.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
@@ -84,7 +170,7 @@ document.querySelectorAll("[data-screen]").forEach(b=>b.onclick=()=>go(b.dataset
 $("#quickSearch").onkeydown=e=>{if(e.key==="Enter"){go("friends");searchUser(e.target.value.trim())}};
 async function boot(){if(!S.token){showAuth();return}try{const r=await api("/me");S.me=r.user;$("#auth").classList.add("hidden");$("#sideName").textContent=S.me.display_name;$("#sideTag").textContent=S.me.friend_tag;$("#sideAvatar").innerHTML=S.me.avatar_url?'<img src="'+esc(S.me.avatar_url)+'">':esc(initials(S.me.display_name));await friends();const q=new URLSearchParams(location.search);if(q.get("room")){await joinRoom(q.get("room"),q.get("invite")||"");history.replaceState({},"",location.pathname)}else render()}catch{showAuth()}}
 async function friends(){try{S.friends=(await api("/friends")).friends||[];$("#sideFriends").innerHTML=S.friends.slice(0,10).map(p=>'<button class="friend-link" data-dm="'+esc(p.user_id)+'"><span class="mini">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'">':esc(initials(p.display_name)))+'</span>'+esc(p.display_name)+'<span class="presence" style="background:'+(p.presence==="online"?"var(--green)":"#606985")+'"></span></button>').join("")||"Belum ada teman.";$("#sideFriends").querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>{S.peer=b.dataset.dm;go("messages")})}catch{}}
-function go(screen){S.screen=screen;if(S.room&&screen!=="room")stopRoom();document.querySelectorAll("[data-screen]").forEach(b=>b.classList.toggle("active",b.dataset.screen===screen));$("#sidebar").classList.remove("open");render()}
+function go(screen){S.screen=screen;if(screen!=="messages")stopDm();if(S.room&&screen!=="room")stopRoom();document.querySelectorAll("[data-screen]").forEach(b=>b.classList.toggle("active",b.dataset.screen===screen));$("#sidebar").classList.remove("open");render()}
 function render(){if(!S.me)return showAuth();if(S.screen==="home")home();if(S.screen==="profile")profile(S.me);if(S.screen==="friends")friendPage();if(S.screen==="messages")messages()}
 function home(){const c=$("#content");c.innerHTML='<section class="welcome"><div><div class="eyebrow">YOUR NEXT WATCH PARTY STARTS HERE</div><h1>Hey, '+esc(S.me.display_name)+' ✦</h1><p>Temukan temanmu, buat room, dan nikmati tontonan bersama.</p></div><button id="myProfile" class="btn">Lihat profil ↗</button></section><section class="hero"><div><div class="eyebrow">SINKRON. SOSIAL. SERU.</div><h2>One screen. Many friends.<br>One shared moment.</h2><p>Tempel tautan YouTube, undang teman, lalu mulai menonton. Semua sesi nobar tercatat di riwayatmu.</p><button id="heroCreate" class="btn primary">＋ Mulai watch party</button></div><div class="hero-mark">▶</div></section><div class="stats" id="stats"><div class="stat"><small>Total sesi nobar</small><strong>—</strong></div><div class="stat"><small>Waktu menonton</small><strong>—</strong></div><div class="stat"><small>Teman</small><strong>'+S.friends.length+'</strong></div></div><div class="section-head"><h2>Room publik</h2><button id="refresh" class="btn ghost">↻ Segarkan</button></div><div id="rooms" class="grid"><div class="empty">Memuat room...</div></div><div class="section-head"><h2>Riwayat terbaru</h2></div><div class="panel" id="history">Memuat...</div>';$("#myProfile").onclick=()=>go("profile");$("#heroCreate").onclick=createRoomDialog;$("#refresh").onclick=roomCards;roomCards();loadStats()}
 async function roomCards(){try{const r=await api("/rooms"),all=[...(r.myRooms||[]),...(r.publicRooms||[]).filter(x=>!(r.myRooms||[]).some(y=>y.id===x.id))];$("#rooms").innerHTML=all.length?all.slice(0,9).map(x=>'<article class="card" data-room="'+esc(x.id)+'"><div class="thumb"><img src="https://i.ytimg.com/vi/'+esc(x.video_id)+'/hqdefault.jpg"><b>▶</b></div><div class="card-info"><strong>'+esc(x.title)+'</strong><div class="meta-row"><span>'+esc(x.host_name||"Host")+' · '+x.participant_count+' orang</span><span class="pill">'+x.visibility+'</span></div></div></article>').join(""):'<div class="empty">Belum ada room. Buat yang pertama!</div>';$("#rooms").querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>joinRoom(b.dataset.room))}catch(e){$("#rooms").textContent=e.message}}
@@ -101,10 +187,69 @@ async function searchUser(tag){if(!tag)return notice("Masukkan Friend Tag lengka
 async function addFriend(tag){try{await api("/friend-requests",{method:"POST",body:JSON.stringify({friendTag:tag})});notice("Permintaan pertemanan dikirim.")}catch(e){notice(e.message)}}
 async function requests(){try{const r=await api("/friend-requests");$("#requests").innerHTML=r.requests.length?r.requests.map(p=>'<div class="person-card" style="margin-bottom:8px"><div class="mini">'+esc(initials(p.display_name))+'</div><div style="flex:1"><b>'+esc(p.display_name)+'</b><small class="muted" style="display:block">'+esc(p.friend_tag)+'</small></div><button class="btn primary" data-accept="'+p.id+'">✓</button></div>').join(""):"<span class=muted>Tidak ada permintaan baru.</span>";$("#requests").querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{try{await api("/friend-requests/"+b.dataset.accept+"/accept",{method:"POST",body:"{}"});await friends();go("friends");notice("Teman ditambahkan.")}catch(e){notice(e.message)}})}catch(e){$("#requests").textContent=e.message}}
 async function viewProfile(tag){try{const r=await api("/profiles/"+encodeURIComponent(tag));S.viewData=r;S.viewTag=tag;S.screen="profile";document.querySelectorAll("[data-screen]").forEach(b=>b.classList.remove("active"));profile(r.profile);profileStats(r)}catch(e){notice(e.message)}}
-function messages(){const c=$("#content");c.innerHTML='<div class="welcome"><div><div class="eyebrow">PRIVATE CONVERSATIONS</div><h1>Pesan pribadi</h1><p>Ngobrol dengan teman di luar room.</p></div></div><div class="chat-layout"><aside class="chat-list" id="dmFriends">'+S.friends.map(p=>'<button data-peer="'+p.user_id+'" class="'+(S.peer===p.user_id?"active":"")+'"><span class="mini">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'">':esc(initials(p.display_name)))+'</span>'+esc(p.display_name)+'</button>').join("")+'</aside><section class="chat-window"><header id="dmHeader">Pilih teman untuk memulai.</header><div class="stream" id="dmStream"><div class="empty">Pesanmu akan muncul di sini.</div></div><form id="dmForm" class="compose"><input id="dmInput" class="search" placeholder="Tulis pesan..." disabled><button class="btn primary" id="dmSend" disabled>Kirim</button></form></section></div>';$("#dmFriends").querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{S.peer=b.dataset.peer;messages();dmLoad()});$("#dmForm").onsubmit=dmSend;if(S.peer)dmLoad();else stopDm()}
+function messages(){
+  stopDm();
+  const c=$("#content");
+  const selected=S.friends.find(p=>p.user_id===S.peer);
+  c.innerHTML='<div class="dm-page"><section class="dm-intro"><div><div class="eyebrow">PRIVATE CONVERSATIONS</div><h1>Pesan pribadi</h1><p>Percakapan langsung dengan temanmu.</p></div></section><div class="dm-shell"><aside class="dm-sidebar"><div class="dm-sidebar-head"><div><div class="eyebrow">CONTACTS</div><h2>Teman</h2></div><span class="dm-count">'+S.friends.length+'</span></div><label class="dm-search-wrap"><span>⌕</span><input id="dmFilter" type="search" placeholder="Cari nama atau Friend Tag..." autocomplete="off"></label><div class="dm-friend-list" id="dmFriends"></div></aside><section class="dm-window"><header id="dmHeader" class="dm-header"><div class="dm-header-person"><div class="dm-header-avatar">✉</div><div class="dm-header-info"><strong>Pilih teman</strong><small>Pilih kontak untuk memulai percakapan</small></div></div></header><div class="dm-stream" id="dmStream" role="log" aria-live="polite" aria-relevant="additions text"><div class="dm-empty">Percakapanmu akan muncul di sini. Pilih salah satu teman untuk mulai mengobrol.</div></div><form id="dmForm" class="dm-compose"><label class="dm-compose-field"><span>＋</span><input id="dmInput" placeholder="Ketik pesan..." maxlength="2000" autocomplete="off" disabled aria-label="Ketik pesan"></label><button class="dm-send" type="submit" id="dmSend" disabled aria-label="Kirim pesan">➤</button></form></section></div></div>';
+  const list=$("#dmFriends");
+  if(!S.friends.length)list.innerHTML='<div class="dm-no-friends">Belum ada teman.<br>Tambahkan teman terlebih dahulu untuk mulai mengobrol.</div>';
+  else list.innerHTML=S.friends.map(p=>'<button type="button" data-peer="'+esc(p.user_id)+'" class="dm-friend '+(S.peer===p.user_id?"active":"")+'"><span class="dm-friend-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</span><span class="dm-friend-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+'</small></span><span class="dm-friend-state '+(p.presence==="online"?"online":"")+'"></span></button>').join("");
+  list.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{S.peer=b.dataset.peer;messages()});
+  $("#dmFilter").oninput=e=>{
+    const query=e.target.value.trim().toLowerCase();
+    list.querySelectorAll("[data-peer]").forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(query)});
+  };
+  $("#dmForm").onsubmit=dmSend;
+  if(S.peer)dmLoad();
+}
 function stopDm(){clearInterval(S.dmPoll);S.dmPoll=null}
-async function dmLoad(){const p=S.friends.find(x=>x.user_id===S.peer);if(!p)return;$("#dmHeader").innerHTML='<b>'+esc(p.display_name)+'</b> <small class=muted>'+esc(p.friend_tag)+'</small> <button id="peerProfile" class="btn ghost" style="float:right">Profil</button>';$("#peerProfile").onclick=()=>viewProfile(p.friend_tag);$("#dmInput").disabled=false;$("#dmSend").disabled=false;try{const r=await api("/dm?with="+encodeURIComponent(S.peer));$("#dmStream").innerHTML=r.messages.map(m=>'<div class="bubble '+(m.sender_id===S.me.user_id?"mine":"")+'">'+esc(m.body)+'<small>'+new Date(m.created_at.replace(" ","T")+"Z").toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+'</small></div>').join("")||'<div class="empty">Mulai percakapan dengan temanmu.</div>';$("#dmStream").scrollTop=$("#dmStream").scrollHeight}catch(e){notice(e.message)}stopDm();S.dmPoll=setInterval(dmLoad,3500)}
-async function dmSend(e){e.preventDefault();const x=$("#dmInput"),body=x.value.trim();if(!body||!S.peer)return;x.value="";try{await api("/dm",{method:"POST",body:JSON.stringify({to:S.peer,body})});dmLoad()}catch(e){notice(e.message)}}
+async function dmLoad(){
+  const peerId=S.peer;
+  const p=S.friends.find(x=>x.user_id===peerId);
+  if(!p||S.screen!=="messages")return;
+  const stream=$("#dmStream");
+  const input=$("#dmInput");
+  const send=$("#dmSend");
+  if(!stream||!input||!send)return;
+  const nearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<90;
+  $("#dmHeader").innerHTML='<div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
+  $("#peerProfile").onclick=()=>{stopDm();viewProfile(p.friend_tag)};
+  input.disabled=false;
+  send.disabled=false;
+  try{
+    const r=await api("/dm?with="+encodeURIComponent(peerId));
+    if(peerId!==S.peer||S.screen!=="messages")return;
+    const rows=r.messages||[];
+    let lastDay="";
+    const content=rows.map(m=>{
+      const stamp=new Date(String(m.created_at||"").replace(" ","T")+"Z");
+      const valid=!Number.isNaN(stamp.getTime());
+      const dayKey=valid?stamp.toLocaleDateString("id-ID"):"";
+      const dayLabel=valid?(stamp.toDateString()===new Date().toDateString()?"Hari ini":stamp.toDateString()===new Date(Date.now()-86400000).toDateString()?"Kemarin":stamp.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})):"";
+      const time=valid?stamp.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"";
+      const separator=dayKey&&dayKey!==lastDay?'<div class="dm-day">'+esc(dayLabel)+'</div>':"";
+      if(dayKey)lastDay=dayKey;
+      const mine=m.sender_id===S.me.user_id;
+      return separator+'<article class="dm-bubble '+(mine?"mine":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-text">'+esc(m.body)+'</div><div class="dm-bubble-meta"><time>'+esc(time)+'</time></div></article>';
+    }).join("");
+    stream.innerHTML=content||'<div class="dm-empty">Belum ada pesan di sini.<br>Kirim pesan pertama untuk memulai percakapan. 👋</div>';
+    if(nearBottom)stream.scrollTop=stream.scrollHeight;
+  }catch(e){notice(e.message)}
+  stopDm();
+  if(peerId===S.peer&&S.screen==="messages")S.dmPoll=setInterval(dmLoad,3500);
+}
+async function dmSend(e){
+  e.preventDefault();
+  const input=$("#dmInput"),send=$("#dmSend"),body=input.value.trim(),peerId=S.peer;
+  if(!body||!peerId||send.disabled)return;
+  send.disabled=true;
+  try{
+    await api("/dm",{method:"POST",body:JSON.stringify({to:peerId,body})});
+    if(peerId===S.peer){input.value="";await dmLoad();}
+  }catch(e){notice(e.message)}
+  finally{if(send.isConnected)send.disabled=false;}
+}
 function createRoomDialog(){$("#modal").innerHTML='<div class="auth-overlay" id="createOverlay"><div class="auth-card"><div class="eyebrow">CREATE YOUR SPACE</div><h2 style="font:700 24px Space Grotesk">Buat watch party</h2><form id="createForm" class="form"><div class="field"><label>Nama room</label><input name="title" maxlength="80" placeholder="Movie night bareng teman"></div><div class="field"><label>Link YouTube / YouTube Live</label><input name="videoUrl" type="url" required placeholder="https://youtu.be/..."></div><div class="field"><label>Privasi</label><select name="visibility"><option value="public">Public — dapat ditemukan orang lain</option><option value="private">Private — hanya melalui undangan</option></select></div><button class="btn primary">Buat room ↗</button><button type="button" class="btn ghost" id="cancelCreate">Batal</button></form><div class="note">Sebagian video melarang embedding atau membutuhkan login di YouTube.</div></div></div>';$("#cancelCreate").onclick=()=>$("#modal").innerHTML="";$("#createForm").onsubmit=async e=>{e.preventDefault();try{const r=await api("/rooms",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget).entries()))});$("#modal").innerHTML="";await joinRoom(r.room.id,"",r.inviteToken)}catch(x){notice(x.message)}}}
 async function joinRoom(id,invite="",newToken=null){try{if(invite)await api("/rooms/"+id+"/join",{method:"POST",body:JSON.stringify({inviteToken:invite})});const r=await api("/rooms/"+id);stopRoom();S.room=r.room;S.room.inviteToken=newToken||invite;S.cursor=Math.max(0,...(r.events||[]).map(x=>x.id));S.screen="room";renderRoom(S.room);history.replaceState({},"",location.pathname+"?room="+id+(S.room.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:""));pollRoom()}catch(e){notice(e.message)}}
 function renderRoom(r){$("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div style="display:flex;gap:7px"><button id="share" class="btn">↗ Undang</button>'+(r.ownerId===S.me.user_id?'<button id="closeRoom" class="btn danger">Tutup</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small class="muted">Pesan diperbarui otomatis tiap ±1,6 detik.</small></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><form id="roomForm" class="compose"><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';$("#back").onclick=()=>{leaveRoom();go("home")};$("#share").onclick=()=>{const link=location.origin+location.pathname+"?room="+r.id+(r.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:"");navigator.clipboard?.writeText(link).then(()=>notice("Tautan undangan disalin.")).catch(()=>prompt("Salin link:",link))};$("#closeRoom")?.addEventListener("click",closeRoom);$("#leave")?.addEventListener("click",leaveRoom);$("#roomForm").onsubmit=sendRoom;player(r.videoId)}
