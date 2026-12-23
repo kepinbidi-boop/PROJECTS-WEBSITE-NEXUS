@@ -1,0 +1,2 @@
+One-time trigger for the first real two-browser YouTube playback test.
+This workflow is path-filtered to this file so ordinary project pushes do not create test accounts.
