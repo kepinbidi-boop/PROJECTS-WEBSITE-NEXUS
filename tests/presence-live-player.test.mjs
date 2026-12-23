@@ -44,3 +44,13 @@ test("current user API identity exposes both legacy id and canonical user_id",()
   const current=section(api,"async function currentUser(","async function issueSession(");
   assert.match(current,/u\.id AS user_id/);
 });
+
+test("host can explicitly classify a standard watch URL as a YouTube Live stream",()=>{
+  const create=section(api,'if (path === "/api/rooms" && request.method === "POST")','if (path === "/api/rooms/search" && request.method === "GET")');
+  assert.match(create,/data\?\.videoKind/);
+  assert.match(create,/videoKind==="live"\?"live"/);
+  const form=section(html,"function createRoomDialog()","async function joinRoom(");
+  assert.match(form,/name="videoKind"/);
+  assert.match(form,/value="auto"/);
+  assert.match(form,/value="live"/);
+});
