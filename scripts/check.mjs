@@ -42,7 +42,7 @@ const checks = [
   ["friend DM has WhatsApp-style incoming/outgoing bubbles", html.includes("dm-bubble") && html.includes("dm-bubble mine") && html.includes("dm-bubble-meta")],
   ["friend DM includes contact search and selected profile header", html.includes('id="dmFilter"') && html.includes("dm-header-person")],
   ["friend DM has day separators and message timestamps", html.includes("dm-day") && html.includes("toLocaleTimeString")],
-  ["friend DM mobile contacts and chat stack responsively", html.includes(".dm-friend-list{display:flex;gap:7px;overflow-x:auto") && html.includes(".dm-window{min-height:62vh}"),
+  ["friend DM mobile contacts and chat stack responsively", html.includes(".dm-friend-list{display:flex;gap:7px;overflow-x:auto") && html.includes(".dm-window{min-height:62vh}")],
   ["friend DM keeps reading position during polling", html.includes("if(nearBottom)stream.scrollTop=stream.scrollHeight")],
   ["friend DM composer has anti-double-submit protection", html.includes("send.disabled=true") && html.includes("finally{if(send.isConnected)send.disabled=false}")]
 ];
