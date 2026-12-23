@@ -15,6 +15,8 @@ let hostPage = null;
 let guestPage = null;
 let hostContext = null;
 let guestContext = null;
+const browserContexts = [];
+const browserPages = [];
 
 async function api(path, { method = "GET", token, body } = {}) {
   const headers = { "content-type": "application/json" };
@@ -44,13 +46,27 @@ async function register(role) {
 
 async function openRoom(account) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  browserContexts.push(context);
   await context.addInitScript(token => sessionStorage.setItem("wt_token", token), account.token);
   const page = await context.newPage();
+  browserPages.push(page);
   page.on("pageerror", error => console.error("BROWSER_PAGE_ERROR", error.message));
+  page.on("console", message => {
+    if (message.type() === "error") console.log("BROWSER_CONSOLE_ERROR", message.text());
+  });
+  page.on("requestfailed", request => {
+    if (/youtube\.com|ytimg\.com/i.test(request.url())) console.log("YOUTUBE_REQUEST_FAILED", request.url(), request.failure()?.errorText);
+  });
+  page.on("response", response => {
+    if (/youtube\.com|ytimg\.com/i.test(response.url()) && response.status() >= 400) console.log("YOUTUBE_HTTP_ERROR", response.status(), response.url());
+  });
   await page.goto(`${baseUrl}/?room=${roomId}`, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.locator("#syncStatus").waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() => typeof YT !== "undefined" && !!YT.Player, null, { timeout: 40000 });
-  await page.waitForFunction(() => document.querySelector("#yt-player iframe"), null, { timeout: 40000 });
+  await page.waitForFunction(() => {
+    const target = document.getElementById("yt-player");
+    return !!target && (target.tagName === "IFRAME" || !!target.querySelector("iframe"));
+  }, null, { timeout: 30000 });
   await page.waitForFunction(() => {
     const status = document.querySelector("#syncStatus")?.textContent || "";
     return status.includes("Pemutar siap") || status.includes("Embed tidak tersedia") || status.includes("API YouTube gagal");
@@ -122,11 +138,22 @@ try {
 } catch (error) {
   console.error("YOUTUBE_E2E_RESULT FAIL", error);
   await mkdir("test-results", { recursive: true }).catch(() => {});
-  await hostPage?.screenshot({ path: "test-results/host-failure.png", fullPage: true }).catch(() => {});
-  await guestPage?.screenshot({ path: "test-results/guest-failure.png", fullPage: true }).catch(() => {});
+  for (let i = 0; i < browserPages.length; i++) {
+    await browserPages[i].screenshot({ path: `test-results/browser-${i + 1}-failure.png`, fullPage: true }).catch(() => {});
+    const diagnostics = await browserPages[i].evaluate(() => ({
+      status: document.querySelector("#syncStatus")?.textContent || null,
+      ytType: typeof YT,
+      hasPlayerApi: !!window.YT?.Player,
+      playerElement: document.getElementById("yt-player")?.tagName || null,
+      playerIframeCount: document.querySelectorAll("#yt-player iframe, iframe#yt-player").length,
+      hasScript: !!document.querySelector("[data-yt-api]"),
+      scriptSrc: document.querySelector("[data-yt-api]")?.src || null
+    })).catch(error => ({ evaluateError: error.message }));
+    console.error("BROWSER_DIAGNOSTICS", JSON.stringify(diagnostics));
+  }
   process.exitCode = 1;
 } finally {
-  await Promise.allSettled([hostContext?.close(), guestContext?.close()]);
+  await Promise.allSettled(browserContexts.map(context => context.close()));
   if (roomId && hostToken) {
     await api(`/api/rooms/${roomId}/close`, { method: "POST", token: hostToken }).catch(() => {});
   }
