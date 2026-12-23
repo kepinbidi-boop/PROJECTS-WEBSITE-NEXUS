@@ -30,6 +30,18 @@ test("late playback events advance the target by server event age", () => {
   assert.match(polling, /x\.created_at/);
 });
 
+test("playback target adds elapsed time only while the host is playing", () => {
+  const estimateSource = section("function playbackTargetSeconds(", "function sync(");
+  class FixedDate extends Date {
+    static now() { return Date.parse("2026-12-23T12:00:10.000Z"); }
+  }
+  const estimate = new Function("Date", `${estimateSource}; return playbackTargetSeconds;`)(FixedDate);
+
+  assert.equal(estimate(32, "playing", "2026-12-23 12:00:00"), 42);
+  assert.equal(estimate(32, "paused", "2026-12-23 12:00:00"), 32);
+  assert.equal(estimate(32, "playing", "2026-12-23 12:00:20"), 32);
+});
+
 test("new viewers use the room playback update timestamp for initial sync", () => {
   const ready = section("onReady:()=>{", "onStateChange:e=>");
   assert.match(ready, /playbackUpdatedAt/);
