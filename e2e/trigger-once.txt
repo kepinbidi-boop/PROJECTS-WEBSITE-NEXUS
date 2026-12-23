@@ -1,2 +1,3 @@
 One-time trigger for the first real two-browser YouTube playback test.
+Selector corrected to detect the iframe that replaces #yt-player; browser diagnostics enabled.
 This workflow is path-filtered to this file so ordinary project pushes do not create test accounts.
