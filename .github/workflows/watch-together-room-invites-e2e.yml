@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  room-invite-two-account:
+  room-invite-three-account:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,7 +21,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Test online presence and room invitation flow
+      - name: Test three-account online presence and room invitation flow
         env:
           WATCH_TOGETHER_BASE_URL: https://watch-together-api.nexus-tav-online.workers.dev
         run: node scripts/room-invites-e2e.mjs
