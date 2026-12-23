@@ -117,6 +117,55 @@ async function roomMember(env, roomId, userId) {
 }
 function fail(message, status = 400) { return response({ error: message }, status); }
 
+export async function consumeAuthLimit(db, bucketKey, maxAttempts, windowSeconds, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (!bucketKey || !Number.isInteger(maxAttempts) || maxAttempts < 1 || !Number.isInteger(windowSeconds) || windowSeconds < 1) {
+    throw new TypeError("Invalid authentication rate-limit configuration.");
+  }
+  const row = await db.prepare(`
+    INSERT INTO auth_rate_limits (bucket_key, attempts, window_started_at, blocked_until)
+    VALUES (?, 1, ?, 0)
+    ON CONFLICT(bucket_key) DO UPDATE SET
+      attempts = CASE
+        WHEN auth_rate_limits.blocked_until > excluded.window_started_at THEN auth_rate_limits.attempts
+        WHEN auth_rate_limits.window_started_at + ? <= excluded.window_started_at THEN 1
+        ELSE auth_rate_limits.attempts + 1
+      END,
+      window_started_at = CASE
+        WHEN auth_rate_limits.blocked_until > excluded.window_started_at THEN auth_rate_limits.window_started_at
+        WHEN auth_rate_limits.window_started_at + ? <= excluded.window_started_at THEN excluded.window_started_at
+        ELSE auth_rate_limits.window_started_at
+      END,
+      blocked_until = CASE
+        WHEN auth_rate_limits.blocked_until > excluded.window_started_at THEN auth_rate_limits.blocked_until
+        WHEN auth_rate_limits.window_started_at + ? <= excluded.window_started_at THEN 0
+        WHEN auth_rate_limits.attempts + 1 > ? THEN excluded.window_started_at + ?
+        ELSE 0
+      END,
+      updated_at = CURRENT_TIMESTAMP
+    RETURNING attempts, window_started_at, blocked_until
+  `).bind(bucketKey, nowSeconds, windowSeconds, windowSeconds, windowSeconds, maxAttempts, windowSeconds).first();
+  const blockedUntil = Number(row?.blocked_until || 0);
+  return {
+    allowed: blockedUntil <= nowSeconds,
+    attempts: Number(row?.attempts || 0),
+    retryAfterSeconds: Math.max(0, blockedUntil - nowSeconds)
+  };
+}
+
+export async function authLimitStatus(db, bucketKey, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const row = await db.prepare("SELECT attempts, blocked_until FROM auth_rate_limits WHERE bucket_key=?").bind(bucketKey).first();
+  const blockedUntil = Number(row?.blocked_until || 0);
+  return {
+    allowed: blockedUntil <= nowSeconds,
+    attempts: Number(row?.attempts || 0),
+    retryAfterSeconds: Math.max(0, blockedUntil - nowSeconds)
+  };
+}
+
+export async function clearAuthLimit(db, bucketKey) {
+  await db.prepare("DELETE FROM auth_rate_limits WHERE bucket_key=?").bind(bucketKey).run();
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -128,6 +177,20 @@ async function handle(request, env) {
   if (path === "/api/health" && request.method === "GET") return response({ ok: true, service: "watch-together-api", database: "connected", version: 1 });
   
   if (path === "/api/auth/register" && request.method === "POST") {
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const registrationKey = await sha256("register:" + clientIp);
+    const registrationStatus = await authLimitStatus(env.DB, registrationKey);
+    if (!registrationStatus.allowed) {
+      return response({ error: "Terlalu banyak percobaan pendaftaran. Coba lagi setelah beberapa saat." }, 429, {
+        "Retry-After": String(Math.max(1, registrationStatus.retryAfterSeconds))
+      });
+    }
+    const registrationAttempt = await consumeAuthLimit(env.DB, registrationKey, 5, 3600);
+    if (!registrationAttempt.allowed) {
+      return response({ error: "Batas pendaftaran tercapai. Coba lagi satu jam lagi." }, 429, {
+        "Retry-After": String(Math.max(1, registrationAttempt.retryAfterSeconds))
+      });
+    }
     const data = await body(request);
     if (!data || !validEmail(data.email) || typeof data.password !== "string" || data.password.length < 10 || data.password.length > 128 || !validUsername(data.username)) {
       return fail("Isi email valid, username 3–24 karakter (huruf/angka/underscore), dan password 10–128 karakter.");
@@ -157,10 +220,40 @@ async function handle(request, env) {
   if (path === "/api/auth/login" && request.method === "POST") {
     const data = await body(request);
     if (!data || !validEmail(data.email) || typeof data.password !== "string") return fail("Email atau password tidak valid.");
-    const user = await env.DB.prepare("SELECT id,password_salt,password_hash FROM users WHERE email=?").bind(data.email.trim().toLowerCase()).first();
-    if (!user) return fail("Email atau password salah.",401);
+    const normalizedEmail = data.email.trim().toLowerCase();
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const ipBucket = await sha256("login-ip:" + clientIp);
+    const accountBucket = await sha256("login-account:" + clientIp + ":" + normalizedEmail);
+    const [ipStatus, accountStatus] = await Promise.all([
+      authLimitStatus(env.DB, ipBucket),
+      authLimitStatus(env.DB, accountBucket)
+    ]);
+    const locked = [ipStatus, accountStatus].filter(item => !item.allowed);
+    if (locked.length) {
+      const retryAfter = Math.max(...locked.map(item => item.retryAfterSeconds));
+      return response({ error: "Terlalu banyak percobaan login. Coba lagi setelah beberapa saat." }, 429, {
+        "Retry-After": String(Math.max(1, retryAfter))
+      });
+    }
+    const rejectLogin = async () => {
+      const [ipAttempt, accountAttempt] = await Promise.all([
+        consumeAuthLimit(env.DB, ipBucket, 30, 900),
+        consumeAuthLimit(env.DB, accountBucket, 8, 900)
+      ]);
+      const blocked = [ipAttempt, accountAttempt].filter(item => !item.allowed);
+      if (blocked.length) {
+        const retryAfter = Math.max(...blocked.map(item => item.retryAfterSeconds));
+        return response({ error: "Terlalu banyak percobaan login. Tunggu sebelum mencoba lagi." }, 429, {
+          "Retry-After": String(Math.max(1, retryAfter))
+        });
+      }
+      return fail("Email atau password salah.", 401);
+    };
+    const user = await env.DB.prepare("SELECT id,password_salt,password_hash FROM users WHERE email=?").bind(normalizedEmail).first();
+    if (!user) return rejectLogin();
     const candidate = await hashPassword(data.password,fromBase64(user.password_salt));
-    if (candidate !== user.password_hash) return fail("Email atau password salah.",401);
+    if (candidate !== user.password_hash) return rejectLogin();
+    await clearAuthLimit(env.DB, accountBucket);
     await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
     const session = await issueSession(user.id,env);
     const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
