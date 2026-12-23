@@ -215,3 +215,11 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Worker v17 is active at 100% traffic; D1 binding unchanged.
 - [ ] Physical-device visual verification of the newest DM and room action layout remains recommended.
 - [ ] Invitation delivery still uses 3-second polling; not native push/WebSocket.
+
+### Final production verification — Worker v18
+- [x] Worker v18 is deployed at 100% traffic.
+- [x] D1 binding remains the dedicated Watch Together database.
+- [x] Final CI: 48 static/source/syntax checks, 37 behavior tests, and two live HTTP smoke checks passed.
+- [x] Three-account E2E passed for member-to-own-friend invite and private-room acceptance without a link.
+- [x] QA users, rooms, invites, room memberships, watch sessions and temporary rate-limit bucket removed; zero counts verified.
+- [ ] Final visual inspection on physical Android phones is still recommended; the automated live checks do not substitute for a human layout review.
