@@ -1,2 +1,7 @@
-Run the three-account room invitation E2E against the deployed Worker version 17.
-Test: host invites guest; guest accepts and becomes a room member; guest invites a third account who is the guest's friend but not the host's friend; verify the host cannot invite that third account, guest can invite them directly, the guest sees only their own outgoing invite, the third account receives and accepts it, and enters the private room without a link.
+Run integrated three-account room invite, direct-message and presence E2E against the newly deployed Watch Together Worker.
+Validate:
+1. Host invites guest; guest accepts and enters a private room.
+2. Guest invites their own friend (not a friend of the host) into the same private room; third account accepts without a share URL.
+3. /api/me exposes matching id and user_id; text DM has sender ID/name; sticker DM is stored as a whitelisted sticker type; unknown sticker ID is rejected.
+4. Friend list displays the latest DM sender/type/sticker/time preview.
+5. Presence disconnect marks a closed browser session Offline; heartbeat restores Online.
