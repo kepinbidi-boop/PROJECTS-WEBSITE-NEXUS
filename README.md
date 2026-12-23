@@ -3,14 +3,14 @@
 Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube dan siaran YouTube Live bersama teman dalam room yang sama.
 
 ## Status
-- Tahap: beta online; backend API dasar dan perlindungan percobaan autentikasi sudah diterapkan, tetapi belum siap rilis publik.
+- Tahap: beta online; backend API dasar dan perlindungan percobaan autentikasi dan health probe D1 sudah diterapkan, tetapi belum siap rilis publik.
 - Branch kerja: `watch-together` pada repository ini.
 - Aplikasi dan API saat ini dihidangkan dari Cloudflare Worker: `https://watch-together-api.nexus-tav-online.workers.dev/`.
 - Database terpisah: Cloudflare D1 `watch-together-db` (APAC).
 - Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
 - Registrasi/login/logout, penyimpanan bio profil, permintaan teman + penerimaan, DM dua arah, pembuatan room privat, penolakan akses tanpa token, dan masuk memakai token undangan telah diuji secara berurutan dengan akun QA.
 - GitHub Actions checks, 5 tes perilaku pembatas autentikasi, dan 2 live HTTP smoke checks lulus (run #19, commit `4a4645c`).
-- D1 migration `0002_auth_rate_limits.sql` sudah diterapkan; Worker versi 7 aktif pada 100% traffic. Uji browser untuk lockout autentikasi, playback YouTube dan sinkronisasi dua perangkat tetap dibutuhkan.
+- D1 migration `0002_auth_rate_limits.sql` sudah diterapkan; Worker versi 8 aktif pada 100% traffic. Uji browser untuk lockout autentikasi, playback YouTube dan sinkronisasi dua perangkat tetap dibutuhkan.
 
 ## Arah produk
 Antarmuka menggabungkan pola navigasi sosial ala Discord dengan pengalaman menonton sinematik ala Netflix. Prioritasnya adalah video, teman, room, dan percakapan; bukan gamifikasi.
@@ -57,3 +57,5 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 - Remaining verification: exercise HTTP 429 and Retry-After on the live service, then run multi-device YouTube playback QA.
 
 - Live smoke test dari GitHub runner mengonfirmasi halaman utama HTTP 200 dan `/api/health` HTTP 200 dengan `database: connected` setelah deployment Worker versi 7.
+
+- Health endpoint versi 2 menjalankan `SELECT 1` ke D1 dan baru melaporkan `database: connected` bila query berhasil; kegagalan query menghasilkan HTTP 503.
