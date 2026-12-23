@@ -60,7 +60,7 @@ async function currentUser(request, env) {
   if (!token || token.length < 40) return null;
   const digest = await sha256(token);
   const row = await env.DB.prepare(`
-    SELECT u.id,u.email,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,p.cover_url,
+    SELECT u.id,u.id AS user_id,u.email,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,p.cover_url,
            p.presence,p.profile_visibility,p.history_visibility
     FROM sessions s
     JOIN users u ON u.id=s.user_id
@@ -109,6 +109,26 @@ function parseYouTube(value) {
     return { id, kind: url.pathname.includes("/live/") ? "live" : "video", url: `https://www.youtube.com/watch?v=${id}` };
   } catch { return null; }
 }
+const DM_STICKERS = Object.freeze({
+  wave:{emoji:"👋",label:"Halo!"},
+  laugh:{emoji:"😂",label:"Ngakak"},
+  love:{emoji:"🥰",label:"Sayang"},
+  heart:{emoji:"❤️",label:"Love"},
+  cry:{emoji:"😭",label:"Huhu"},
+  hug:{emoji:"🫂",label:"Peluk"},
+  thanks:{emoji:"🙏",label:"Terima kasih"},
+  fire:{emoji:"🔥",label:"Mantap"},
+  clap:{emoji:"👏",label:"Keren"},
+  party:{emoji:"🎉",label:"Yeay!"},
+  cool:{emoji:"😎",label:"Santai"},
+  think:{emoji:"🤔",label:"Hmm..."},
+  shy:{emoji:"🥹",label:"Terharu"},
+  sleepy:{emoji:"😴",label:"Ngantuk"},
+  cat:{emoji:"🐱",label:"Meow"},
+  popcorn:{emoji:"🍿",label:"Nonton yuk"},
+  eyes:{emoji:"👀",label:"Lihat nih"},
+  ok:{emoji:"👌",label:"Oke"}
+});
 async function isFriend(env, a, b) {
   return !!(await env.DB.prepare("SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?").bind(a,b).first());
 }
@@ -285,7 +305,7 @@ async function handle(request, env) {
       WHERE user_id=? AND NOT EXISTS (
         SELECT 1 FROM sessions s WHERE s.user_id=profiles.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-120 seconds')
+          AND s.last_seen_at>=datetime('now','-60 seconds')
       )`).bind(user.id).run();
     return response({ ok:true });
   }
@@ -295,6 +315,12 @@ async function handle(request, env) {
       WHERE token_hash=? AND user_id=? AND unixepoch(expires_at)>unixepoch('now')`).bind(tokenHash,user.id).run();
     if (!result.meta?.changes) return fail("Sesi tidak aktif. Silakan login kembali.",401);
     return response({ok:true,serverTime:new Date().toISOString()});
+  }
+  if (path === "/api/presence/disconnect" && request.method === "POST") {
+    const tokenHash = await sha256(bearer(request));
+    const result = await env.DB.prepare(`UPDATE sessions SET last_seen_at=datetime('now','-2 minutes')
+      WHERE token_hash=? AND user_id=? AND unixepoch(expires_at)>unixepoch('now')`).bind(tokenHash,user.id).run();
+    return response({ok:true,disconnected:Number(result.meta?.changes||0)>0});
   }
   if (path === "/api/me" && request.method === "GET") return response({ user });
 
@@ -347,7 +373,7 @@ async function handle(request, env) {
       CASE WHEN p.presence='offline' THEN 'offline'
         WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-120 seconds')) THEN p.presence ELSE 'offline' END AS presence
+          AND s.last_seen_at>=datetime('now','-60 seconds')) THEN p.presence ELSE 'offline' END AS presence
       FROM profiles p WHERE p.friend_tag=? COLLATE NOCASE AND p.user_id<>? LIMIT 5`).bind(tag,user.id).all();
     return response({ users:rows.results || [] });
   }
@@ -356,15 +382,36 @@ async function handle(request, env) {
       CASE WHEN p.presence='offline' THEN 'offline'
            WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-120 seconds')) THEN p.presence
+             AND s.last_seen_at>=datetime('now','-60 seconds')) THEN p.presence
            ELSE 'offline' END AS presence,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-120 seconds')) THEN 1 ELSE 0 END AS is_online,
+             AND s.last_seen_at>=datetime('now','-60 seconds')) THEN 1 ELSE 0 END AS is_online,
       (SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id=p.user_id
-        AND unixepoch(s.expires_at)>unixepoch('now')) AS last_seen_at
+        AND unixepoch(s.expires_at)>unixepoch('now')) AS last_seen_at,
+      (SELECT CASE WHEN m.message_type='sticker' THEN 'Mengirim stiker' ELSE m.body END
+        FROM dm_messages m WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)
+        ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+      (SELECT m.message_type FROM dm_messages m
+        WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)
+        ORDER BY m.created_at DESC LIMIT 1) AS last_message_type,
+      (SELECT m.sticker_id FROM dm_messages m
+        WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)
+        ORDER BY m.created_at DESC LIMIT 1) AS last_sticker_id,
+      (SELECT m.sender_id FROM dm_messages m
+        WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)
+        ORDER BY m.created_at DESC LIMIT 1) AS last_message_sender_id,
+      (SELECT MAX(m.created_at) FROM dm_messages m
+        WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)) AS last_message_at
       FROM friendships f JOIN profiles p ON p.user_id=f.friend_id
-      WHERE f.user_id=? ORDER BY CASE WHEN presence='online' THEN 0 WHEN presence='away' THEN 1 ELSE 2 END,
+      WHERE f.user_id=?
+      ORDER BY last_message_at DESC,
+        CASE WHEN presence='online' THEN 0 WHEN presence='away' THEN 1 ELSE 2 END,
         p.display_name COLLATE NOCASE`).bind(user.id).all();
     return response({ friends:rows.results || [] });
   }
@@ -392,7 +439,7 @@ async function handle(request, env) {
       i.created_at,i.expires_at,p.display_name,p.friend_tag,p.avatar_url,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')
-        AND s.last_seen_at>=datetime('now','-120 seconds')) THEN 1 ELSE 0 END AS is_online
+        AND s.last_seen_at>=datetime('now','-60 seconds')) THEN 1 ELSE 0 END AS is_online
       FROM room_invites i JOIN profiles p ON p.user_id=i.invitee_id
       JOIN rooms r ON r.id=i.room_id
       WHERE i.room_id=? AND i.inviter_id=? ORDER BY i.created_at DESC LIMIT 50`).bind(roomId,user.id).all();
@@ -412,7 +459,7 @@ async function handle(request, env) {
     const online = await env.DB.prepare(`SELECT p.presence,
       EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')
-        AND s.last_seen_at>=datetime('now','-120 seconds')) AS active_session
+        AND s.last_seen_at>=datetime('now','-60 seconds')) AS active_session
       FROM profiles p WHERE p.user_id=?`).bind(inviteeId).first();
     if (!online || online.presence!=="online" || !online.active_session) return fail("Teman ini sedang tidak online.",409);
     await env.DB.prepare(`UPDATE room_invites SET status='expired'
@@ -513,7 +560,7 @@ async function handle(request, env) {
   if (path === "/api/dm" && request.method === "GET") {
     const peerId = cleanText(url.searchParams.get("with"),80);
     if (!await isFriend(env,user.id,peerId)) return fail("Pesan privat hanya tersedia untuk teman.",403);
-    const rows = await env.DB.prepare(`SELECT m.id,m.sender_id,m.recipient_id,m.body,m.created_at,
+    const rows = await env.DB.prepare(`SELECT m.id,m.sender_id,m.recipient_id,m.body,m.message_type,m.sticker_id,m.created_at,
       p.display_name,p.friend_tag,p.avatar_url FROM dm_messages m
       JOIN profiles p ON p.user_id=m.sender_id
       WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?)
@@ -522,12 +569,24 @@ async function handle(request, env) {
   }
   if (path === "/api/dm" && request.method === "POST") {
     const data = await body(request);
-    const peerId = cleanText(data?.to,80), text = cleanText(data?.body,2000);
-    if (!text) return fail("Pesan tidak boleh kosong.");
+    const peerId = cleanText(data?.to,80);
+    const messageType = data?.type ?? "text";
+    if (!["text","sticker"].includes(messageType)) return fail("Jenis pesan tidak valid.");
     if (!await isFriend(env,user.id,peerId)) return fail("Pesan privat hanya tersedia untuk teman.",403);
+    let text="",stickerId=null;
+    if(messageType==="sticker"){
+      stickerId=cleanText(data?.stickerId,32);
+      const sticker=DM_STICKERS[stickerId];
+      if(!sticker)return fail("Stiker tidak tersedia.");
+      text=sticker.label;
+    }else{
+      text=cleanText(data?.body,2000);
+      if(!text)return fail("Pesan tidak boleh kosong.");
+    }
     const id = crypto.randomUUID();
-    await env.DB.prepare("INSERT INTO dm_messages(id,sender_id,recipient_id,body) VALUES(?,?,?,?)").bind(id,user.id,peerId,text).run();
-    const msg = await env.DB.prepare("SELECT id,sender_id,recipient_id,body,created_at FROM dm_messages WHERE id=?").bind(id).first();
+    await env.DB.prepare("INSERT INTO dm_messages(id,sender_id,recipient_id,body,message_type,sticker_id) VALUES(?,?,?,?,?,?)")
+      .bind(id,user.id,peerId,text,messageType,stickerId).run();
+    const msg = await env.DB.prepare("SELECT id,sender_id,recipient_id,body,message_type,sticker_id,created_at FROM dm_messages WHERE id=?").bind(id).first();
     return response({message:msg},201);
   }
 
@@ -629,7 +688,7 @@ async function handle(request, env) {
       if (room.owner_id !== user.id && membership.role !== "moderator") return fail("Kontrol video hanya untuk host/moderator.",403);
       const data = await body(request);
       const state = data?.state;
-      const seconds = Number(data?.seconds);
+      const seconds = room.video_kind==="live" ? 0 : Number(data?.seconds);
       if (!["playing","paused","buffering"].includes(state) || !Number.isFinite(seconds) || seconds < 0 || seconds > 86400) return fail("Status playback tidak valid.");
       await env.DB.prepare("UPDATE rooms SET playback_state=?,playback_seconds=?,playback_updated_at=CURRENT_TIMESTAMP,event_version=event_version+1 WHERE id=?").bind(state,seconds,roomId).run();
       const version = await env.DB.prepare("SELECT event_version FROM rooms WHERE id=?").bind(roomId).first();
