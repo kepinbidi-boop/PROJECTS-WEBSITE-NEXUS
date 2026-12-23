@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "check": "node scripts/check.mjs && npm test",
-    "test": "node --test"
+    "test": "node --test",
+    "smoke:live": "node scripts/live-smoke.mjs"
   },
   "engines": {
     "node": ">=22"
