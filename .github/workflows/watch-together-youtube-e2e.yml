@@ -1,0 +1,38 @@
+name: Watch Together YouTube browser E2E
+
+on:
+  push:
+    branches:
+      - watch-together
+    paths:
+      - "e2e/trigger-once.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  youtube-two-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run two-browser playback test
+        env:
+          WATCH_TOGETHER_BASE_URL: https://watch-together-api.nexus-tav-online.workers.dev
+        run: node scripts/youtube-e2e.mjs
+      - name: Upload failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-together-youtube-e2e-screenshots
+          path: test-results
+          if-no-files-found: ignore
