@@ -49,22 +49,24 @@ test("DM send retains the draft on failure and prevents duplicate submissions", 
   assert.match(send, /send\.disabled=false/);
 });
 
-test("DM layout has mobile-friendly stacked contacts and conversation panes", () => {
+test("DM keeps a desktop split view and switches to a full contact list on mobile", () => {
   assert.match(html, /\.dm-shell\{display:grid;grid-template-columns:290px minmax\(0,1fr\)/);
-  assert.match(html, /@media\(max-width:800px\)\{[\s\S]*?\.dm-shell\{grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(html, /\.dm-friend-list\{display:flex;gap:7px;overflow-x:auto/);
-  assert.match(html, /\.dm-window\{min-height:62vh\}/);
+  assert.match(html, /@media\(max-width:800px\)\{[\s\S]*?\.dm-shell\{display:flex;flex:1;flex-direction:column/);
+  assert.match(html, /\.dm-shell:not\(\.is-chat-open\) \.dm-window\{display:none\}/);
+  assert.match(html, /\.dm-shell\.is-chat-open \.dm-sidebar\{display:none\}/);
+  assert.match(html, /\.dm-friend-list\{display:flex;flex:1;flex-direction:column/);
 });
 
 test("mobile DM uses separate list and conversation screens with an explicit back control", () => {
   const render = section("function messages()", "function stopDm()");
+  const load = section("async function dmLoad()", "async function dmSend(");
   assert.match(render, /dm-shell[^']*is-chat-open/);
-  assert.match(render, /id="dmBack"/);
-  assert.match(render, /messages\(\)/);
-  assert.match(render, /S\.peer=null/);
+  assert.match(load, /id="dmBack"/);
+  assert.match(load, /S\.peer=null/);
+  assert.match(load, /stopDm\(\)/);
   assert.match(html, /\.dm-shell:not\(\.is-chat-open\) \.dm-window\{display:none\}/);
   assert.match(html, /\.dm-shell\.is-chat-open \.dm-sidebar\{display:none\}/);
-  assert.match(html, /\.dm-friend-list\{display:flex;flex-direction:column/);
+  assert.match(html, /\.dm-friend-list\{display:flex;flex:1;flex-direction:column/);
 });
 
 test("desktop DM preserves the two-pane contacts and messages layout", () => {
