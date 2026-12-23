@@ -98,8 +98,8 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Public-room join/leave/rejoin and host close workflow.
 - [ ] Room chat visibility across simultaneously connected users.
 - [ ] Host-to-viewer playback synchronization on two simultaneously connected devices. Host sends playback state changes and a 10-second playback heartbeat, but this is not yet end-to-end verified.
-- [ ] Actual YouTube player initialization and video playback. The latest QA session showed the player stuck in “Menyambungkan”; a direct YouTube fallback link and timeout/error messaging have now been added but not retested.
-- [ ] YouTube Live playback.
+- [x] Project owner manually confirmed normal YouTube video playback and YouTube Live playback on a phone (2026-12-23). This confirms playback on one device, not host-to-viewer synchronization.
+- [x] YouTube Live playback manually confirmed by the project owner on a phone (2026-12-23).
 - [ ] Invalid YouTube URL handling.
 - [ ] Avatar/cover URL updates, upload behavior, and profile/history privacy enforcement. Direct file upload is not implemented.
 - [ ] Statistics and history accuracy after real watch sessions.
@@ -108,7 +108,7 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Full production-level security review, abuse controls, and rate-limit testing.
 
 ### Current release position
-**NOT READY FOR PUBLIC RELEASE.** Email/password account flows, Friend Tag requests/acceptance, two-way DMs, room creation, private invite authorization, and a room chat send have passed sequential two-account browser QA. GitHub Actions syntax/static checks also pass. Actual YouTube playback, simultaneous host-to-viewer sync, public-room lifecycle, full privacy boundaries, mobile/cross-browser behavior, and production security hardening remain incomplete or unverified.
+**NOT READY FOR PUBLIC RELEASE.** Email/password account flows, Friend Tag requests/acceptance, two-way DMs, room creation, private invite authorization, and a room chat send have passed sequential two-account browser QA. GitHub Actions syntax/static checks also pass. Manual YouTube video and YouTube Live playback both work on the project owner's phone. Simultaneous host-to-viewer sync, public-room lifecycle, full privacy boundaries, and production security hardening remain incomplete or unverified.
 
 ### Authentication throttling — implementation status
 - [x] D1-backed atomic attempt buckets and retry-after responses are implemented in the branch source.
@@ -147,3 +147,15 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Runtime calculation tests cover playing, paused, and future timestamps.
 - [x] Worker version 12 is active at 100% traffic.
 - [ ] Actual YouTube playback and host-to-viewer synchronization across two simultaneously connected browsers remain unverified.
+
+### Mobile watch-room and chat UI — 2026-12-23
+- [x] At widths up to 1200px, video and chat stack vertically so the chat is not clipped beside the player.
+- [x] Player area expands to the full available room width.
+- [x] Room chat has a taller scrollable region on small screens.
+- [x] Messages show sender and local display time.
+- [x] Chat updates automatically through the existing 1.6-second room-event polling.
+- [x] Refreshing chat preserves the reader's position when they have scrolled up to older messages.
+- [x] The chat log uses an accessible polite live region; composer controls have labels.
+- [x] Worker version 13 is active at 100% traffic; D1 binding unchanged.
+- [ ] Two-person simultaneous playback, live chat delivery between separate devices, and host pause/play synchronization still need real-device verification.
+- [ ] Mobile visual check of the new stacked layout on the project owner's phone after deployment.
