@@ -117,7 +117,7 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Verify successful login clears the per-account failure bucket without clearing the IP-wide bucket against the deployed Worker.
 
 ### Deployment confirmation — 2026-12-23
-- [x] Worker version 10 was uploaded from branch `watch-together` and Cloudflare reports its deployment at 100% traffic.
+- [x] Worker version 12 was uploaded from branch `watch-together` and Cloudflare reports its deployment at 100% traffic.
 - [x] The D1 binding still points to the dedicated `watch-together-db` database.
 - [x] Five isolated behavior tests pass for authentication bucket limits, lockout expiry, independent buckets, status inspection, and clearing.
 - [ ] Live HTTP rate-limit behavior is not yet exercised with browser/API requests.
@@ -139,3 +139,11 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Lockout, non-extension during lockout, and expiry/reset behavior passed.
 - [x] The temporary bucket was deleted after the test.
 - [x] Worker version 10 is active at 100% traffic with explicit integer casts in the throttle SQL.
+
+### Playback catch-up and stale iframe callback protection — 2026-12-23
+- [x] Late playback events advance the viewer's target position using the server event timestamp.
+- [x] A joining viewer uses the room's playback update timestamp for its initial sync.
+- [x] Stale YouTube IFrame API callbacks and timeout handlers are ignored after the user leaves or replaces a room.
+- [x] Runtime calculation tests cover playing, paused, and future timestamps.
+- [x] Worker version 12 is active at 100% traffic.
+- [ ] Actual YouTube playback and host-to-viewer synchronization across two simultaneously connected browsers remain unverified.
