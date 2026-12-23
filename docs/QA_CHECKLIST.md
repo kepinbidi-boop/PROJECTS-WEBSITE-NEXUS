@@ -109,3 +109,9 @@ This section records checks actually performed against `https://watch-together-a
 
 ### Current release position
 **NOT READY FOR PUBLIC RELEASE.** Email/password account flows, Friend Tag requests/acceptance, two-way DMs, room creation, private invite authorization, and a room chat send have passed sequential two-account browser QA. GitHub Actions syntax/static checks also pass. Actual YouTube playback, simultaneous host-to-viewer sync, public-room lifecycle, full privacy boundaries, mobile/cross-browser behavior, and production security hardening remain incomplete or unverified.
+
+### Authentication throttling — implementation status
+- [x] D1-backed atomic attempt buckets and retry-after responses are implemented in the branch source.
+- [ ] Apply migration `0002_auth_rate_limits.sql` to the dedicated D1 database.
+- [ ] Verify login lockout, recovery after expiry, and registration cap against the deployed Worker.
+- [ ] Verify successful login clears the per-account failure bucket without clearing the IP-wide bucket.
