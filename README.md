@@ -9,7 +9,7 @@ Watch Together adalah aplikasi watch-party sosial untuk menonton video YouTube d
 - Database terpisah: Cloudflare D1 `watch-together-db` (APAC).
 - Netlify `watch-together-nl4j` masih menyimpan prototipe awal dan belum tersambung langsung ke branch GitHub ini.
 - Registrasi/login/logout, penyimpanan bio profil, permintaan teman + penerimaan, DM dua arah, pembuatan room privat, penolakan akses tanpa token, dan masuk memakai token undangan telah diuji secara berurutan dengan akun QA.
-- GitHub Actions checks + 5 tes perilaku pembatas autentikasi lulus (run #13, commit `5bd5638`).
+- GitHub Actions checks, 5 tes perilaku pembatas autentikasi, dan 2 live HTTP smoke checks lulus (run #19, commit `4a4645c`).
 - D1 migration `0002_auth_rate_limits.sql` sudah diterapkan; Worker versi 7 aktif pada 100% traffic. Uji browser untuk lockout autentikasi, playback YouTube dan sinkronisasi dua perangkat tetap dibutuhkan.
 
 ## Arah produk
@@ -55,3 +55,5 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 - D1 table `auth_rate_limits` and its index were created without modifying existing account or session data.
 - CI run #13 passed: 19 static/syntax checks and 5 behavior tests.
 - Remaining verification: exercise HTTP 429 and Retry-After on the live service, then run multi-device YouTube playback QA.
+
+- Live smoke test dari GitHub runner mengonfirmasi halaman utama HTTP 200 dan `/api/health` HTTP 200 dengan `database: connected` setelah deployment Worker versi 7.
