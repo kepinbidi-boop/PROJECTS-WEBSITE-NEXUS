@@ -159,3 +159,18 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Worker version 13 is active at 100% traffic; D1 binding unchanged.
 - [ ] Two-person simultaneous playback, live chat delivery between separate devices, and host pause/play synchronization still need real-device verification.
 - [ ] Mobile visual check of the new stacked layout on the project owner's phone after deployment.
+
+### Friend direct-message redesign — 2026-12-23
+- [x] New WhatsApp-inspired conversation surface with incoming/outgoing bubbles and dark chat background.
+- [x] Outgoing messages use a green bubble; incoming messages use a dark neutral bubble.
+- [x] Contact list shows avatar, display name and Friend Tag.
+- [x] Contact filter searches display name and Friend Tag.
+- [x] Conversation header shows selected friend's avatar, name and Friend Tag, with profile shortcut.
+- [x] Messages have date separators and local send times.
+- [x] Polling retains scroll position if the user has scrolled up to older messages.
+- [x] Send button prevents duplicate submissions while a message is pending.
+- [x] Message draft is only cleared after the API accepts the message.
+- [x] Mobile view displays a horizontal contact list and full-width conversation pane.
+- [x] Worker version 14 is active at 100% traffic; the dedicated D1 binding is unchanged.
+- [x] CI run #74: 32 source/static checks, 18 behavior tests, and live homepage/health smoke checks passed before deployment.
+- [ ] Real multi-account DM delivery/read experience still needs a two-account browser test. Existing API endpoints and D1 message schema were not changed in this UI update.
