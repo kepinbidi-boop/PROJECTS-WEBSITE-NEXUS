@@ -39,3 +39,8 @@ test("live ended event does not become a video-ended room state",()=>{
   assert.match(player,/room tetap aktif/);
   assert.match(player,/return;/);
 });
+
+test("current user API identity exposes both legacy id and canonical user_id",()=>{
+  const current=section(api,"async function currentUser(","async function issueSession(");
+  assert.match(current,/u\.id AS user_id/);
+});
