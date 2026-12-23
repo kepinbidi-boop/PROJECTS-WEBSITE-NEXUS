@@ -77,6 +77,7 @@ This section records checks actually performed against `https://watch-together-a
 - [x] User profile bio could be edited and saved.
 - [x] Profile bio persisted after page reload.
 - [x] The disposable QA account and its profile/session rows were deleted from D1 after verification.
+- [x] GitHub Actions static checks pass on branch `watch-together` (run #3, commit `8ff31b6`).
 
 ### Diagnosis fixed
 - Registration initially returned HTTP 500 because the Worker Web Crypto implementation rejects PBKDF2 iteration counts above 100,000. The code now uses 100,000 iterations and this was verified by successful registration.
@@ -107,4 +108,4 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Full production-level security review, abuse controls, and rate-limit testing.
 
 ### Current release position
-**NOT READY FOR PUBLIC RELEASE.** The initial auth/profile registration path and app delivery are verified; core social, room access, and playback integration still require multi-user verification. The browser QA runner currently supports one browser page context per run, so it could not execute the requested concurrent two-user test in a single run.
+**NOT READY FOR PUBLIC RELEASE.** Email/password account flows, Friend Tag requests/acceptance, two-way DMs, room creation, private invite authorization, and a room chat send have passed sequential two-account browser QA. GitHub Actions syntax/static checks also pass. Actual YouTube playback, simultaneous host-to-viewer sync, public-room lifecycle, full privacy boundaries, mobile/cross-browser behavior, and production security hardening remain incomplete or unverified.
