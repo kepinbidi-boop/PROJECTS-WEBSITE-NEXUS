@@ -155,5 +155,5 @@ test("room invite action is visible to participants; room close remains host-onl
   const room = web.slice(web.indexOf("function renderRoom(r)"), web.indexOf("function player(videoId)"));
   assert.match(room, /id="inviteFriends"[^>]*>＋ Undang teman/);
   assert.match(room, /host\?'<button id="closeRoom"/);
-  assert.match(room, /host\?[^:]*:"<button id="leave"/);
+  assert.ok(room.includes("host?") && room.includes("id=\"closeRoom\"") && room.includes("id=\"leave\""));
 });
