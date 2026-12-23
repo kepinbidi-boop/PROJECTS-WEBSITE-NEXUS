@@ -27,7 +27,7 @@ The dedicated D1 database contains tables for users, profiles, sessions, friend 
 - Host/moderator playback state updates.
 - Viewing history and aggregate session/friend statistics.
 
-These are source-level findings. Apart from the health endpoint, the flows have not yet been independently verified end-to-end with multiple real accounts.
+These are source-level findings. The health endpoint and homepage were verified after Worker version 7 deployment by a read-only live HTTP smoke test. Authentication, social, room, and playback flows still require end-to-end verification.
 
 ## Important gaps before production readiness
 
@@ -55,3 +55,9 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Added atomic, D1-backed throttling in Worker source and deployed Worker version 7 at 100% traffic.
 - GitHub Actions run #13 passed 19 static/syntax checks and 5 rate-limit behavior tests.
 - Browser/API verification of 429 responses and retry timing remains outstanding. The unauthenticated landing-page check does not exercise the protected room or player paths.
+
+## Live service smoke check — 2026-12-23
+- GitHub Actions run #19 reached the deployed Cloudflare Worker from an external runner.
+- Homepage: HTTP 200, HTML app shell detected.
+- Health endpoint: HTTP 200, `ok: true`, service identified, database reported connected.
+- No account creation or user-data mutation was performed by this smoke check.
