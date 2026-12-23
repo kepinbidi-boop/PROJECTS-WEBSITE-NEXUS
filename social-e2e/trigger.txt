@@ -1,2 +1,2 @@
-Rerun the two-account live room invitation E2E after Cloudflare Worker version 15 is deployed.
-Validate friend presence via heartbeat, offline invite rejection, in-app pending invite, duplicate protection, decline, accept, and joining a private room without a share URL.
+Run the three-account room invitation E2E against the deployed Worker version 17.
+Test: host invites guest; guest accepts and becomes a room member; guest invites a third account who is the guest's friend but not the host's friend; verify the host cannot invite that third account, guest can invite them directly, the guest sees only their own outgoing invite, the third account receives and accepts it, and enters the private room without a link.
