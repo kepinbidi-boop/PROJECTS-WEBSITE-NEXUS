@@ -47,7 +47,7 @@ const checks = [
   ["friend DM composer has anti-double-submit protection", html.includes("send.disabled=true;") && html.includes("finally{if(send.isConnected)send.disabled=false;")],
   ["session heartbeat and room invite migrations are present", worker.includes("last_seen_at") && worker.includes("room_invites")],
   ["presence heartbeat endpoint authenticates the current session", worker.includes("/api/presence/heartbeat") && worker.includes("token_hash=? AND user_id=?")],
-  ["friends list derives online state from a fresh heartbeat", worker.includes("last_seen_at>=datetime('now','-75 seconds')")],
+  ["friends list derives online state from a fresh heartbeat", worker.includes("last_seen_at>=datetime('now','-120 seconds')")],
   ["room invite send validates friendship, online session and room ownership", worker.includes("Hanya host room yang dapat mengundang teman.") && worker.includes("Teman ini sedang tidak online.") && worker.includes("await isFriend(env,user.id,inviteeId)")],
   ["room invite responses are private to the invited recipient", worker.includes("i.invitee_id=? AND i.status='pending'") && worker.includes("/respond$/")],
   ["room invite accept adds membership without requiring a share token", worker.includes("INSERT INTO room_members(room_id,user_id,role)") && worker.includes("via','room_invite")],
