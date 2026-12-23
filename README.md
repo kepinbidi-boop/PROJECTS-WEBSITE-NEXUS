@@ -79,3 +79,14 @@ Jangan commit API key, token, password, atau credential. OAuth, database, dan la
 - The chat refresh cadence is approximately 1.6 seconds through the existing room-event polling.
 - GitHub Actions run #65 passed the static/syntax, behavior, and live HTTP checks before deployment.
 - The project owner manually confirmed that standard YouTube videos and YouTube Live play on their phone. Watching together with another account/device still needs a real two-person test.
+
+## Direct messages redesign — 2026-12-23
+- Friend-to-friend DM now uses a WhatsApp-inspired dark conversation layout with incoming/outgoing bubbles, green outgoing messages, contact avatars, and a dedicated conversation header.
+- Contacts can be filtered by display name or Friend Tag.
+- Messages are grouped by day and show local send time.
+- The message pane preserves the reader's scroll position while polling for new messages.
+- The composer prevents duplicate submissions and keeps the draft if sending fails.
+- Mobile layout places a horizontal contact strip above a full-width conversation pane.
+- Worker version 14 is active at 100% traffic with the same dedicated D1 binding.
+- CI run #74 passed 32 static/source checks, 18 behavior tests, and live HTTP smoke checks before the Worker upload.
+- The DM UI's actual multi-account send/receive flow has not yet been independently browser-tested; the API and message storage path were left unchanged.
