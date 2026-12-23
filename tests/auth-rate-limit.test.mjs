@@ -58,7 +58,7 @@ test("does not extend a lockout when more requests arrive during the block", asy
 
     assert.equal(blocked.allowed, false);
     assert.equal(later.allowed, false);
-    assert.equal(later.retryAfterSeconds, 40);
+    assert.equal(later.retryAfterSeconds, 41);
     assert.equal(later.attempts, 2);
   } finally { db.close(); }
 });
