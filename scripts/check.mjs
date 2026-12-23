@@ -55,7 +55,11 @@ const checks = [
   ["host can open a friend picker and send invitations in-app", html.includes("openRoomInviteDialog") && html.includes('id="inviteFriends"') && html.includes("Undang teman online")],
   ["invitee has explicit accept and decline actions", html.includes("respondToRoomInvite(invite,\"accept\")") && html.includes("respondToRoomInvite(invite,\"decline\")")],
   ["online status is refreshed by the app heartbeat", html.includes("setInterval(()=>presenceHeartbeat().catch(()=>{}),20000)")],
-  ["developer credit links to Narevv YouTube channel", html.includes("https://www.youtube.com/@narevvsky")]
+  ["developer credit links to Narevv YouTube channel", html.includes("https://www.youtube.com/@narevvsky")],
+  ["room invitation control is visible in every joined room", html.includes('id="inviteFriends" class="btn primary">＋ Undang teman</button>')],
+  ["room invitation endpoints require membership rather than room ownership", worker.includes('if (!(await roomMember(env,roomId,user.id))) return fail("Hanya peserta room yang dapat mengundang teman.",403)') && worker.includes('if (!(await roomMember(env,roomId,user.id))) return fail("Hanya peserta room yang dapat melihat undangan yang dikirimnya.",403)')],
+  ["mobile message list and selected chat are separate views", html.includes('.dm-shell:not(.is-chat-open) .dm-window{display:none}') && html.includes('.dm-shell.is-chat-open .dm-sidebar{display:none}') && html.includes('id="dmBack"')],
+  ["developer page is reachable from the main navigation", html.includes('data-screen="about"') && html.includes('if(S.screen==="about")about()') && html.includes("function about()")]
 ];
 
 let failed = 0;
