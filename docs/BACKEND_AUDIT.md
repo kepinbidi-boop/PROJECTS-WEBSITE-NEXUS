@@ -128,3 +128,11 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Friend list and user search presence checks expire last_seen freshness at 30 seconds; heartbeat remains 15 seconds. Presence is still based on a session heartbeat rather than socket presence.
 - Worker version 20 is deployed at 100% traffic with D1 database binding preserved. Public homepage and health endpoint respond; health confirms database connected.
 - The latest logged-in mobile DM visual test is not yet performed; automated source assertions were added.
+
+## DM read receipts and Live recovery — 2026-12-24
+- Added read_at to dm_messages with index idx_dm_unread_recipient; migration is additive and production D1 is applied.
+- Existing 26 messages were backfilled as already read (read_at=created_at) to avoid false unread badges. Message bodies and original timestamps are unchanged.
+- DM GET marks only incoming messages from the selected friend to the authenticated user. Friends query computes per-friend directional unread counts. Message SELECT returns read_at so senders can see read receipts.
+- Browser presence refresh runs on visibility resume, focus, and network reconnection. The pagehide session disconnect and 30-second stale heartbeat threshold remain.
+- YouTube Live ENDED and embed errors provide an in-room manual reconnect path, retain a direct YouTube fallback, and host-side errors publish a buffering event to other room members.
+- Worker and frontend embedded HTML were verified byte-identical at the current branch head. Full CI snapshot is pending before production deploy.
