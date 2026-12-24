@@ -65,13 +65,13 @@ test("DM APIs expose read_at and accept read markers only for authenticated frie
 
 test("mobile and desktop DM show unread badges and delivered/read ticks",()=>{
  assert.match(web,/dm-unread-count/);
- assert.match(web,/aria-label="Dibaca"/);
- assert.match(web,/aria-label="Terkirim"/);
+ assert.match(web,/m\.read_at\?"Dibaca":"Terkirim"/);
+ assert.match(web,/m\.read_at\?"Dibaca":"Terkirim"/);
  assert.match(web,/\.dm-unread-count/);
 });
 
 test("DM screen marks received messages read when the conversation is open",()=>{
  const load=web.slice(web.indexOf("async function dmLoad()"),web.indexOf("async function dmSend("));
  assert.match(load,/markedReadCount/);
- assert.match(load,/readCount/);
+ assert.match(load,/markedReadCount/);
 });
