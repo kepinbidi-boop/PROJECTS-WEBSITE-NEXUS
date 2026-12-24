@@ -501,7 +501,6 @@ function listUnreadBadge(peerId){const row=Array.from(document.querySelectorAll(
 function stopDm(){clearInterval(S.dmPoll);S.dmPoll=null}
 async function dmLoad(){
   const aroundId=dmFocusMessageId;
-  dmFocusMessageId="";
   const peerId=S.peer;
   const p=S.friends.find(x=>x.user_id===peerId);
   if(!p||S.screen!=="messages")return;
@@ -562,7 +561,7 @@ async function dmLoad(){
     }else if(nearBottom)stream.scrollTop=stream.scrollHeight;
   }catch(e){notice(e.message)}
   stopDm();
-  if(peerId===S.peer&&S.screen==="messages"&&!aroundId)S.dmPoll=setInterval(dmLoad,3500);
+  if(peerId===S.peer&&S.screen==="messages")S.dmPoll=setInterval(dmLoad,3500);
 }
 async function dmSearchSubmit(e){
   e.preventDefault();
