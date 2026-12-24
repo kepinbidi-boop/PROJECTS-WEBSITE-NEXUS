@@ -65,7 +65,11 @@ const checks = [
   ["DM bubbles display sender names and compare IDs consistently", html.includes("dm-bubble-sender") && html.includes("dm-sender-avatar") && html.includes("String(m.sender_id)===String(S.me.user_id||S.me.id)")],
   ["DM sticker catalogue, picker and typed sticker API are wired", html.includes("const DM_STICKERS=") && html.includes("dmStickerPanel") && html.includes('type:"sticker"') && worker.includes("DM_STICKERS") && worker.includes("sticker_id")],
   ["DM list shows latest message previews and timestamps", worker.includes("last_message_at") && html.includes("dm-preview") && html.includes("last_message_sender_id")],
-  ["presence disconnect is sent on pagehide and freshness is bounded", worker.includes("/api/presence/disconnect") && html.includes('addEventListener("pagehide",disconnectPresence)') && worker.includes("-60 seconds")],
+  ["presence disconnect is sent on pagehide and freshness is bounded", worker.includes("/api/presence/disconnect") && html.includes('addEventListener("pagehide",disconnectPresence)') && worker.includes("-30 seconds")],
+  ["DM read receipt schema and endpoints are wired", worker.includes("read_at") && worker.includes("unread_count") && worker.includes("markedReadCount")],
+  ["DM renders unread badges and sent/read ticks", html.includes("dm-unread-count") && html.includes("Dibaca") && html.includes("Terkirim") && html.includes("✓✓")],
+  ["presence refreshes when a tab resumes or reconnects", html.includes('document.addEventListener("visibilitychange"') && html.includes('window.addEventListener("online",resumePresence)') && html.includes("function resumePresence()")],
+  ["Live has a manual in-room reconnect path for ended and error signals", html.includes("function retryLivePlayback()") && html.includes("showLiveReconnect") && html.includes("Coba sambungkan Live")],
   ["live playback avoids absolute seeks and false ended transitions", html.includes('S.room?.videoKind==="live"') && html.includes("if(!isLive&&Math.abs") && html.includes("Sinyal Live terhenti")],
 ];
 
