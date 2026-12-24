@@ -71,7 +71,7 @@ GET /api/friends/activity?limit=20 is authenticated and returns at most 30 recen
 
 ## Authenticated write-action throttling — implementation branch
 
-The development branch `feat/user-action-rate-limits` reuses the existing `auth_rate_limits` D1 table. It introduces no new migration and does not alter production data.
+The `watch-together` development branch reuses the existing `auth_rate_limits` D1 table. It introduces no new migration and does not alter production data.
 
 | Action | Per-account limit |
 | --- | ---: |
@@ -86,4 +86,14 @@ The development branch `feat/user-action-rate-limits` reuses the existing `auth_
 - Blocked writes return HTTP 429 and a `Retry-After` header.
 - Limits are account-scoped, not a replacement for IP/WAF/bot protections or distributed-abuse monitoring.
 - Automated SQLite tests cover threshold behavior, window reset, per-user/per-action isolation, and placement before the database write.
-- This branch has not been merged or deployed; production Worker and D1 remain unchanged.
+- This development change has not been deployed; production Worker and D1 remain unchanged.
+
+
+## Direct-message search and emoji reactions — on watch-together
+
+- `GET /api/dm/search?with=<friend-user-id>&q=<text>` searches text messages inside one accepted-friend conversation. Queries shorter than two characters are rejected; results are capped at 50 and wildcard characters are treated literally.
+- `POST /api/dm/:messageId/reactions` toggles one allowlisted emoji reaction. The caller must be a conversation participant and the pair must still be accepted friends.
+- `GET /api/dm?with=<friend-user-id>` returns grouped reaction counts and the current account's selected state. Optional `around=<message-id>` opens a bounded history window around an older message.
+- Apply `apps/api/migrations/0006_dm_message_reactions.sql` to the dedicated `watch-together-db` before deploying the updated Worker. The migration is additive and does not rewrite existing messages.
+- The DM search panel and reactions are included in `apps/web/index.html`; the Worker `APP_HTML` is kept byte-identical to this file.
+- Authenticated two-account search/reaction E2E and physical Android visual QA remain pending. The changes are on `watch-together`, not yet deployed.
