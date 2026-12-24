@@ -684,6 +684,7 @@ async function handle(request, env) {
       const active = await env.DB.prepare("SELECT id FROM watch_sessions WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).first();
       if (!active) await env.DB.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),roomId,user.id,room.video_id).run();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'member.joined','{}')").bind(roomId,user.id).run();
+      await notifyRoom(env,roomId,"member.joined",{userId:user.id});
       return response({ok:true});
     }
     const membership = await roomMember(env,roomId,user.id);
@@ -706,6 +707,7 @@ async function handle(request, env) {
       await env.DB.prepare("UPDATE room_members SET left_at=CURRENT_TIMESTAMP WHERE room_id=? AND user_id=?").bind(roomId,user.id).run();
       await env.DB.prepare("UPDATE watch_sessions SET ended_at=CURRENT_TIMESTAMP,duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER)) WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).run();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'member.left','{}')").bind(roomId,user.id).run();
+      await notifyRoom(env,roomId,"member.left",{userId:user.id});
       return response({ok:true});
     }
     if (action === "close" && request.method === "POST") {
@@ -714,6 +716,7 @@ async function handle(request, env) {
       await env.DB.prepare("UPDATE room_invites SET status='cancelled',responded_at=CURRENT_TIMESTAMP WHERE room_id=? AND status='pending'").bind(roomId).run();
       await env.DB.prepare("UPDATE watch_sessions SET ended_at=CURRENT_TIMESTAMP,duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER)) WHERE room_id=? AND ended_at IS NULL").bind(roomId).run();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'room.closed','{}')").bind(roomId,user.id).run();
+      await notifyRoom(env,roomId,"room.closed",{userId:user.id});
       return response({ok:true});
     }
     if (action === "messages" && request.method === "GET") {
@@ -728,6 +731,7 @@ async function handle(request, env) {
       const id = crypto.randomUUID();
       await env.DB.prepare("INSERT INTO room_messages(id,room_id,user_id,body) VALUES(?,?,?,?)").bind(id,roomId,user.id,text).run();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'message.created',?)").bind(roomId,user.id,JSON.stringify({id,body:text})).run();
+      await notifyRoom(env,roomId,"message.created",{id,body:text,userId:user.id});
       return response({ok:true,id},201);
     }
     if (action === "playback" && request.method === "POST") {
@@ -739,6 +743,7 @@ async function handle(request, env) {
       await env.DB.prepare("UPDATE rooms SET playback_state=?,playback_seconds=?,playback_updated_at=CURRENT_TIMESTAMP,event_version=event_version+1 WHERE id=?").bind(state,seconds,roomId).run();
       const version = await env.DB.prepare("SELECT event_version FROM rooms WHERE id=?").bind(roomId).first();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'playback.changed',?)").bind(roomId,user.id,JSON.stringify({state,seconds,version:version.event_version})).run();
+      await notifyRoom(env,roomId,"playback.changed",{state,seconds,version:version.event_version});
       return response({ok:true,version:version.event_version});
     }
     if (action === "events" && request.method === "GET") {
