@@ -37,6 +37,7 @@ function createDb(){
     addUser.run(id,email,"salt","hash");
     addProfile.run(id,username,username+"#0001",displayName,visibility);
   }
+  db.exec("UPDATE profiles SET profile_visibility='private' WHERE user_id='friend-private-history'; UPDATE profiles SET profile_visibility='friends' WHERE user_id='friend-private-room';");
   const addFriend=db.prepare("INSERT INTO friendships(user_id,friend_id) VALUES('me',?)");
   for(const id of ["friend-a","friend-b","friend-private-history","friend-private-room","friend-stale"])addFriend.run(id);
 
@@ -54,7 +55,7 @@ function createDb(){
 
   const addSession=db.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at,last_seen_at) VALUES(?,?,?,datetime('now','+1 day'),?)");
   addSession.run("session-active","friend-a","hash-active",isoOffset(0));
-  addSession.run("session-stale","friend-stale","hash-stale",isoOffset(-120000));
+  addSession.run("session-stale","friend-stale","hash-stale",isoOffset(-12*60*1000));
 
   const addWatch=db.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id,video_title,started_at,ended_at,duration_seconds) VALUES(?,?,?,?,?,?,?,?)");
   addWatch.run("watch-active","room-active","friend-a","public00001","Currently watching",isoOffset(-180000),null,0);
@@ -62,6 +63,7 @@ function createDb(){
   addWatch.run("watch-ended","room-ended","friend-b","public00002","Finished public session",isoOffset(-86400000),isoOffset(-86400000+1200000),1200);
   addWatch.run("watch-private-history","room-private-history","friend-private-history","public00003","Must remain hidden",isoOffset(-3600000),isoOffset(-1800000),1800);
   addWatch.run("watch-private-room","room-private","friend-private-room","private0001","Private movie",isoOffset(-3600000),isoOffset(-1800000),1800);
+  addWatch.run("watch-private-room-public","room-active","friend-private-room","public00001","Public movie",isoOffset(-7200000),isoOffset(-6900000),1800);
   addWatch.run("watch-stale","room-stale","friend-stale","stale000001","Stale session",isoOffset(-120000),null,0);
   addWatch.run("watch-stranger","room-stranger","stranger","strang00001","Not a friend",isoOffset(-3600000),isoOffset(-1800000),1800);
   return db;
@@ -125,4 +127,94 @@ test("Worker app HTML remains byte-identical to the editable web source",()=>{
   const match=firstLine.match(/^const APP_HTML = (.*);$/);
   assert.ok(match,"APP_HTML must be a JSON string on the first line");
   assert.equal(JSON.parse(match[1]),web);
+});
+
+
+const tagSearchMatch=api.match(/const FRIEND_TAG_SEARCH_SQL = \`([\s\S]*?)\`;/);
+const profileStatsMatch=api.match(/const PROFILE_HISTORY_STATS_SQL = \`([\s\S]*?)\`;/);
+const profileHistoryMatch=api.match(/const PROFILE_HISTORY_SQL = \`([\s\S]*?)\`;/);
+const staleFinalizeMatch=api.match(/const FINALIZE_STALE_WATCH_SESSIONS_SQL = \`([\s\S]*?)\`;/);
+assert.ok(tagSearchMatch&&profileStatsMatch&&profileHistoryMatch&&staleFinalizeMatch,"Privacy and session recovery SQL statements must be named and testable");
+const tagSearchSql=tagSearchMatch[1];
+const profileStatsSql=profileStatsMatch[1];
+const profileHistorySql=profileHistoryMatch[1];
+const staleFinalizeSql=staleFinalizeMatch[1];
+
+test("Friend Tag search does not reveal friends-only or private profiles to non-friends",()=>{
+  const db=createDb();
+  try{
+    const hiddenPrivate=db.prepare(tagSearchSql).all("private_history#0001","stranger","stranger");
+    const hiddenFriends=db.prepare(tagSearchSql).all("private_room#0001","stranger","stranger");
+    const friendPrivate=db.prepare(tagSearchSql).all("private_history#0001","me","me");
+    const friendFriends=db.prepare(tagSearchSql).all("private_room#0001","me","me");
+    assert.equal(hiddenPrivate.length,0);
+    assert.equal(hiddenFriends.length,0);
+    assert.equal(friendPrivate.length,1);
+    assert.equal(friendFriends.length,1);
+  }finally{db.close()}
+});
+
+test("shared profile history excludes private-room sessions but the owner can see their own sessions",()=>{
+  const db=createDb();
+  try{
+    const friendStats=db.prepare(profileStatsSql).get("friend-private-room",0);
+    const ownStats=db.prepare(profileStatsSql).get("friend-private-room",1);
+    const friendHistory=db.prepare(profileHistorySql).all("friend-private-room",0);
+    const ownHistory=db.prepare(profileHistorySql).all("friend-private-room",1);
+    assert.equal(friendStats.sessions,1);
+    assert.equal(ownStats.sessions,2);
+    assert.equal(friendHistory.length,1);
+    assert.equal(friendHistory[0].room_title,"Public lounge");
+    assert.equal(ownHistory.length,2);
+    assert.ok(ownHistory.some(row=>row.room_title==="Private room title"));
+  }finally{db.close()}
+});
+
+test("inactive watch sessions are finalized after ten minutes without any fresh account heartbeat",()=>{
+  const db=createDb();
+  try{
+    const before=db.prepare("SELECT ended_at FROM watch_sessions WHERE id='watch-stale'").get();
+    assert.equal(before.ended_at,null);
+    db.prepare(staleFinalizeSql).run("friend-stale","friend-stale");
+    const after=db.prepare("SELECT ended_at,duration_seconds FROM watch_sessions WHERE id='watch-stale'").get();
+    assert.ok(after.ended_at);
+    assert.ok(after.duration_seconds>=600);
+    const active=db.prepare("SELECT ended_at FROM watch_sessions WHERE id='watch-active'").get();
+    assert.equal(active.ended_at,null);
+  }finally{db.close()}
+});
+
+test("room detail reload starts a new watch session after stale sessions are finalized",()=>{
+  const start=api.indexOf('if (!action && request.method === "GET")');
+  const end=api.indexOf('if (action === "join" && request.method === "POST")',start);
+  assert.ok(start>=0&&end>start);
+  const route=api.slice(start,end);
+  assert.match(route,/await finalizeStaleWatchSessions\(env\.DB,user\.id\)/);
+  assert.match(route,/SELECT id FROM watch_sessions WHERE room_id=\? AND user_id=\? AND ended_at IS NULL/);
+  assert.match(route,/INSERT INTO watch_sessions\(id,room_id,user_id,video_id\) VALUES\(\?,\?,\?,\?\)/);
+  assert.ok(route.indexOf("if (!membership)")<route.indexOf("INSERT INTO watch_sessions"));
+});
+
+test("history and statistics endpoints finalize stale sessions before aggregation",()=>{
+  const historyStart=api.indexOf('if (path === "/api/history" && request.method === "GET")');
+  const historyEnd=api.indexOf('if (path === "/api/stats" && request.method === "GET")',historyStart);
+  const statsEnd=api.indexOf('return fail("Endpoint tidak ditemukan.",404)',historyEnd);
+  const historyRoute=api.slice(historyStart,historyEnd);
+  const statsRoute=api.slice(historyEnd,statsEnd);
+  assert.match(historyRoute,/await finalizeStaleWatchSessions\(env\.DB,user\.id\)/);
+  assert.match(statsRoute,/await finalizeStaleWatchSessions\(env\.DB,user\.id\)/);
+});
+
+test("profile endpoints use visibility-aware search and exclude private rooms from shared history",()=>{
+  const profileStart=api.indexOf('const profilePrefix = "/api/profiles/";');
+  const profileEnd=api.indexOf('if (path === "/api/profile" && request.method === "PATCH")',profileStart);
+  const profileRoute=api.slice(profileStart,profileEnd);
+  assert.match(profileRoute,/PROFILE_HISTORY_STATS_SQL/);
+  assert.match(profileRoute,/PROFILE_HISTORY_SQL/);
+  assert.match(profileRoute,/isOwnProfile\?1:0/);
+  const searchStart=api.indexOf('if (path === "/api/users/search" && request.method === "GET")');
+  const searchEnd=api.indexOf('if (path === "/api/friends" && request.method === "GET")',searchStart);
+  assert.match(api.slice(searchStart,searchEnd),/FRIEND_TAG_SEARCH_SQL/);
+  assert.match(tagSearchSql,/p\.profile_visibility='public'/);
+  assert.match(tagSearchSql,/FROM friendships f WHERE f\.user_id=\? AND f\.friend_id=p\.user_id/);
 });
