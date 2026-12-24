@@ -64,3 +64,5 @@ GET /api/friends/activity?limit=20 is authenticated and returns at most 30 recen
 - Shared profile statistics/history include public-room sessions only. The profile owner retains access to their own private-room history.
 - Opening an authorized room detail recreates a watch session if none is active.
 - Personal history/stat endpoints finalize abandoned sessions when no unexpired account session has sent a heartbeat in the previous 10 minutes. This is account-level cleanup because the current schema does not bind an individual watch session to a specific browser session.
+
+- Room detail and join flows use a conditional single-statement session insert, keeping repeated requests idempotent and avoiding duplicate active watch records.
