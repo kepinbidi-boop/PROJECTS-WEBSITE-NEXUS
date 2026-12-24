@@ -190,8 +190,8 @@ test("room detail reload starts a new watch session after stale sessions are fin
   assert.ok(start>=0&&end>start);
   const route=api.slice(start,end);
   assert.match(route,/await finalizeStaleWatchSessions\(env\.DB,user\.id\)/);
-  assert.match(route,/ensureActiveWatchSession\\(env\\.DB,roomId,user\\.id,room\\.video_id\\)/);
-  assert.match(api,/const ENSURE_ACTIVE_WATCH_SESSION_SQL = \`[\\s\\S]*?WHERE NOT EXISTS\\(/);
+  assert.ok(route.includes("await ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id)"));
+  assert.ok(api.includes("const ENSURE_ACTIVE_WATCH_SESSION_SQL = `")&&api.includes("WHERE NOT EXISTS("));
   assert.ok(route.indexOf("if (!membership)")<route.indexOf("ensureActiveWatchSession"));
 });
 
