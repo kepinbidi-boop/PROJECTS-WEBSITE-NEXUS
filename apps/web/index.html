@@ -112,7 +112,7 @@
 .dm-day{align-self:center;margin:7px 0 10px;padding:6px 11px;border:1px solid #2c3b42;border-radius:8px;background:#18252b;color:#b8c8ce;font-size:10px;box-shadow:0 1px 3px #0003}
 .dm-bubble{position:relative;max-width:min(78%,620px);align-self:flex-start;padding:9px 11px 6px;border:1px solid #2a3a41;border-radius:10px 10px 10px 3px;background:#202c33;color:#e9edef;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
 .dm-bubble.mine{align-self:flex-end;border-color:#075e50;border-radius:10px 10px 3px 10px;background:#075e54}
-.dm-bubble-text{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-sender-avatar{width:19px;height:19px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#3c6265;color:#e7f5f2;font-size:9px;font-weight:700}.dm-sender-avatar img{width:100%;height:100%;object-fit:cover}.dm-bubble-sender{display:flex;align-items:center;gap:6px;margin:0 0 5px;color:#a8d8cc;font-size:10px;font-weight:700;line-height:1.2}.dm-bubble.mine .dm-bubble-sender{justify-content:flex-end;color:#c7e9df}.dm-bubble-meta span{font-size:10px;letter-spacing:-2px;color:#c5e9df}.dm-bubble-text{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .dm-bubble-meta{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:4px;color:#b7c9c8;font-size:9px;line-height:1}
 .dm-bubble.mine .dm-bubble-meta{color:#b8d6cf}
 .dm-empty{align-self:center;max-width:340px;margin:auto;padding:20px 22px;border:1px solid #2b3d43;border-radius:14px;background:#17252a;color:#b5c5c9;text-align:center;font-size:12px;line-height:1.7}
@@ -466,10 +466,10 @@ async function dmLoad(){
       const separator=dayKey&&dayKey!==lastDay?'<div class="dm-day">'+esc(dayLabel)+'</div>':"";
       if(dayKey)lastDay=dayKey;
       const mine=String(m.sender_id)===String(S.me.user_id||S.me.id);
-      const sender=mine?(S.me.display_name||"Kamu")+" · Kamu":(m.display_name||p.display_name||"Teman");
+      const senderName=mine?(S.me.display_name||"Kamu"):(m.display_name||p.display_name||"Teman");const sender=mine?"Kamu · "+senderName:senderName;const senderAvatar=mine?(S.me.avatar_url||""):(m.avatar_url||p.avatar_url||"");
       const sticker=String(m.message_type||"text")==="sticker"?DM_STICKERS.find(x=>x.id===m.sticker_id):null;
       const body=sticker?'<div class="dm-sticker-message" role="img" aria-label="'+esc(sticker.label)+'"><span>'+sticker.emoji+'</span><small>'+esc(sticker.label)+'</small></div>':'<div class="dm-bubble-text">'+esc(m.body)+'</div>';
-      return separator+'<article class="dm-bubble '+(mine?"mine":"")+(sticker?" is-sticker":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-sender">'+esc(sender)+'</div>'+body+'<div class="dm-bubble-meta"><time>'+esc(time)+'</time></div></article>';
+      return separator+'<article class="dm-bubble '+(mine?"mine":"")+(sticker?" is-sticker":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-sender"><span class="dm-sender-avatar">'+(senderAvatar?'<img src="'+esc(senderAvatar)+'" alt="">':esc(initials(senderName)))+'</span><span>'+esc(sender)+'</span></div>'+body+'<div class="dm-bubble-meta"><time>'+esc(time)+'</time>'+(mine?'<span aria-label="Terkirim">✓</span>':'')+'</div></article>';
     }).join("");
     stream.innerHTML=content||'<div class="dm-empty">Belum ada pesan di sini.<br>Kirim pesan atau stiker pertama untuk memulai percakapan. 👋</div>';
     if(nearBottom)stream.scrollTop=stream.scrollHeight;
