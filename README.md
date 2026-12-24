@@ -159,3 +159,11 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - CI run #203 passed 63 source/static checks, 67 behavior tests and three live smoke checks: homepage HTTP 200, anonymous room-socket request HTTP 401, and health HTTP 200 with D1 connected.
 - Limitation: an authenticated, two-device browser WebSocket E2E was not run in this release. Live socket handshake and cross-client delivery still require a logged-in room test; polling fallback remains active meanwhile.
 - Next planned social upgrade: private-message search and emoji reactions, followed by a privacy-aware friend watch-activity panel.
+
+## Friend watch activity — implementation branch
+- Added a dedicated **Aktivitas teman** screen with one latest eligible activity per friend, limited to the last seven days.
+- The API only reads friends connected to the authenticated user and whose history_visibility is public or friends.
+- Activities from private rooms are excluded regardless of a user's history setting. A currently watching row also requires an unended watch session, active room membership, and a fresh session heartbeat (30 seconds).
+- The endpoint returns a bounded result set (1–30 rows) and does not expose room IDs, invite tokens, session tokens, email addresses, or private messages.
+- No database migration is required. The branch keeps the editable web source and Worker-embedded HTML byte-identical.
+- Release gate: run automated CI, authenticated multi-account privacy tests, and physical mobile QA before deployment. Production Worker and D1 were not changed by this branch.
