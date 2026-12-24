@@ -1,0 +1,27 @@
+name: Watch Together DM Read Receipts E2E
+
+on:
+  push:
+    branches:
+      - watch-together
+    paths:
+      - "dm-e2e/trigger.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  dm-read-receipts-two-account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify unread and read receipt behavior on live API
+        env:
+          WATCH_TOGETHER_BASE_URL: https://watch-together-api.nexus-tav-online.workers.dev
+        run: node scripts/dm-read-receipts-e2e.mjs
