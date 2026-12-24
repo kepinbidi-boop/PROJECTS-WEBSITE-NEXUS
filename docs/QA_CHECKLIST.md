@@ -293,3 +293,9 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Multi-account authenticated browser E2E and physical-device UI QA remain release gates.
 
 - [x] Repeated room-detail requests do not duplicate active watch sessions.
+
+### Room chat send reliability — implementation branch
+- [x] Room message draft is kept until the API accepts the message.
+- [x] Duplicate room message submissions are blocked while one send is pending.
+- [x] A new draft typed while a previous send is pending is not cleared by the previous request.
+- [ ] Live two-account chat delivery and mobile interaction remain release gates.
