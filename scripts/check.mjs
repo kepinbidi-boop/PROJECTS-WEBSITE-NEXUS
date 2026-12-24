@@ -76,6 +76,17 @@ const checks = [
   ["WebSocket upgrades pass through the Worker response wrapper", worker.includes("if (result.status === 101) return result")],
   ["room UI has reconnecting WebSocket and DB polling fallback", html.includes("function connectRoomSocket()") && html.includes("setRoomPollInterval(1600)") && html.includes("setRoomPollInterval(10000)")],
   ["live playback avoids absolute seeks and false ended transitions", html.includes('S.room?.videoKind==="live"') && html.includes("if(!isLive&&Math.abs") && html.includes("showLiveReconnect")],
+  ["friend activity is served only by an authenticated friends endpoint", worker.includes('path === "/api/friends/activity"') && worker.includes("const user = await currentUser(request,env)")],
+  ["friend activity SQL respects history privacy and excludes private rooms", worker.includes("FRIEND_ACTIVITY_SQL") && worker.includes("p.history_visibility IN ('public','friends')") && worker.includes("r.visibility='public'")],
+  ["current watch activity requires active room membership and fresh session heartbeat", worker.includes("rm.left_at IS NULL") && worker.includes("s.last_seen_at>=datetime('now','-30 seconds')")],
+  ["activity navigation, feed rendering and private-room notice are present", html.includes('data-screen="activity"') && html.includes("function friendActivity()") && html.includes("loadFriendActivity") && html.includes("room privat tidak pernah ditampilkan")],
+  ["activity video links use the validated YouTube video ID", html.includes("activity-video") && html.includes("https://www.youtube.com/watch?v=") && html.includes("^[A-Za-z0-9_-]{11}$")],
+  ["room chat retains the draft until API acceptance and prevents duplicate sends", html.includes("async function sendRoom(e)") && html.includes("send.disabled=true") && html.includes("input.value.trim()===body") && html.includes("send?.isConnected")],
+  ["public room auto-join is idempotent and broadcasts a member.joined event", worker.includes("PUBLIC_ROOM_MEMBERSHIP_UPSERT_SQL") && worker.includes("if(newlyJoined)") && worker.includes('notifyRoom(env,roomId,"member.joined"')],
+  ["Friend Tag search enforces profile visibility for non-friends", worker.includes("FRIEND_TAG_SEARCH_SQL") && worker.includes("p.profile_visibility='public'") && worker.includes("FROM friendships f WHERE f.user_id=? AND f.friend_id=p.user_id")],
+  ["shared profile stats and history never expose private-room sessions", worker.includes("PROFILE_HISTORY_STATS_SQL") && worker.includes("PROFILE_HISTORY_SQL") && worker.includes("r.visibility='public'") && worker.includes("isOwnProfile?1:0")],
+  ["stale watch sessions close only after ten minutes without any live account session", worker.includes("FINALIZE_STALE_WATCH_SESSIONS_SQL") && worker.includes("datetime('now','-10 minutes')")],
+  ["room detail reload recreates a missing active watch session for authorized members", worker.includes("await finalizeStaleWatchSessions(env.DB,user.id)") && worker.includes("ENSURE_ACTIVE_WATCH_SESSION_SQL") && worker.includes("ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id)") && worker.includes("INSERT INTO watch_sessions(id,room_id,user_id,video_id)")],
 ];
 
 let failed = 0;
