@@ -291,3 +291,5 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Stale watch sessions are finalized after ten minutes with no valid recent account heartbeat.
 - [x] Regression tests cover privacy query behavior and stale-session cleanup.
 - [ ] Multi-account authenticated browser E2E and physical-device UI QA remain release gates.
+
+- [x] Repeated room-detail requests do not duplicate active watch sessions.
