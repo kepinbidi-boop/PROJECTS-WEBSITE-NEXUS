@@ -281,3 +281,13 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Authenticated two-account live API privacy E2E remains pending.
 - [ ] Physical Android/mobile visual QA remains pending.
 - [ ] Do not deploy until the full CI run passes and the live privacy E2E is completed.
+
+### Additional privacy and session lifecycle regression fixes — implementation branch
+- [x] Friend Tag search respects public/friends/private profile visibility.
+- [x] Private/friends-only profiles remain discoverable to their accepted friends.
+- [x] Public/shared profile history and statistics exclude private-room sessions.
+- [x] Profile owner can still view their own private-room history.
+- [x] Room detail reload restores an active watch session for a current authorized member.
+- [x] Stale watch sessions are finalized after ten minutes with no valid recent account heartbeat.
+- [x] Regression tests cover privacy query behavior and stale-session cleanup.
+- [ ] Multi-account authenticated browser E2E and physical-device UI QA remain release gates.
