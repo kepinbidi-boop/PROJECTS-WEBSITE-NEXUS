@@ -63,7 +63,7 @@ function createDb(){
   addWatch.run("watch-ended","room-ended","friend-b","public00002","Finished public session",isoOffset(-86400000),isoOffset(-86400000+1200000),1200);
   addWatch.run("watch-private-history","room-private-history","friend-private-history","public00003","Must remain hidden",isoOffset(-3600000),isoOffset(-1800000),1800);
   addWatch.run("watch-private-room","room-private","friend-private-room","private0001","Private movie",isoOffset(-3600000),isoOffset(-1800000),1800);
-  addWatch.run("watch-private-room-public","room-active","friend-private-room","public00001","Public movie",isoOffset(-7200000),isoOffset(-6900000),1800);
+  addWatch.run("watch-private-room-public","room-active","friend-private-room","public00001","Public movie",isoOffset(-8*86400000),isoOffset(-8*86400000+1800000),1800);
   addWatch.run("watch-stale","room-stale","friend-stale","stale000001","Stale session",isoOffset(-15*60*1000),null,0);
   addWatch.run("watch-stranger","room-stranger","stranger","strang00001","Not a friend",isoOffset(-3600000),isoOffset(-1800000),1800);
   return db;
