@@ -270,7 +270,7 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Anonymous room socket request returns HTTP 401.
 - [ ] Authenticated two-device browser E2E has not yet been run; verify socket status changes to “Terhubung realtime” and messages/playback appear on a second logged-in device.
 
-### Privacy-aware friend watch activity — implementation branch
+### Privacy-aware friend watch activity — watch-together
 - [x] Authenticated endpoint limits the response to the current user's accepted friends.
 - [x] Friends with history_visibility=private are omitted; public and friends settings are eligible.
 - [x] Activity from private rooms is excluded even when the friend shares history with friends.
@@ -280,9 +280,9 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Automated SQLite fixtures cover visible activity, hidden history, private rooms, stale active sessions, and non-friends.
 - [ ] Authenticated two-account live API privacy E2E remains pending.
 - [ ] Physical Android/mobile visual QA remains pending.
-- [ ] Do not deploy until the full CI run passes and the live privacy E2E is completed.
+- [ ] Do not deploy until authenticated multi-account privacy E2E and physical Android QA are completed.
 
-### Additional privacy and session lifecycle regression fixes — implementation branch
+### Additional privacy and session lifecycle regression fixes — watch-together
 - [x] Friend Tag search respects public/friends/private profile visibility.
 - [x] Private/friends-only profiles remain discoverable to their accepted friends.
 - [x] Public/shared profile history and statistics exclude private-room sessions.
@@ -294,20 +294,20 @@ This section records checks actually performed against `https://watch-together-a
 
 - [x] Repeated room-detail requests do not duplicate active watch sessions.
 
-### Room chat send reliability — implementation branch
+### Room chat send reliability — watch-together
 - [x] Room message draft is kept until the API accepts the message.
 - [x] Duplicate room message submissions are blocked while one send is pending.
 - [x] A new draft typed while a previous send is pending is not cleared by the previous request.
 - [ ] Live two-account chat delivery and mobile interaction remain release gates.
 
-### Public room auto-join realtime event — implementation branch
+### Public room auto-join realtime event — watch-together
 - [x] Public room detail auto-join emits one member.joined event and broadcasts it to RoomHub.
 - [x] Repeated detail requests do not duplicate the membership event when membership is already active.
 - [x] Rejoining after leaving restores membership and emits a new event.
 - [ ] Authenticated simultaneous two-device delivery remains a live E2E release gate.
 
 
-### Authenticated write-action abuse throttling — implementation branch
+### Authenticated write-action abuse throttling — watch-together
 - [x] DM sends are limited to 30 per account per 60 seconds.
 - [x] Room chat sends are limited to 20 per account per 60 seconds.
 - [x] Friend requests are limited to 10 per account per 60 minutes.
@@ -316,7 +316,7 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Limits reuse the existing D1 rate-limit table; no new schema migration is needed.
 - [x] Rate-limit bucket keys are SHA-256 hashes and blocked actions return HTTP 429 with Retry-After.
 - [x] SQLite regression tests cover threshold, reset, account/action isolation, and write ordering.
-- [ ] Run CI on the implementation branch and confirm zero regressions.
+- [x] GitHub Actions run #241 on `watch-together` passed on 2026-12-24: project checks, JavaScript syntax, 94/94 behavior tests, and three live HTTP smoke checks.
 - [ ] Validate legitimate playback heartbeat and high-frequency room chat in an authenticated two-account browser test.
 - [ ] Physical Android/mobile QA remains pending; do not deploy based on unit tests alone.
 
