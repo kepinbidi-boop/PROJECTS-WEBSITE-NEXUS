@@ -81,6 +81,10 @@ const checks = [
   ["current watch activity requires active room membership and fresh session heartbeat", worker.includes("rm.left_at IS NULL") && worker.includes("s.last_seen_at>=datetime('now','-30 seconds')")],
   ["activity navigation, feed rendering and private-room notice are present", html.includes('data-screen="activity"') && html.includes("function friendActivity()") && html.includes("loadFriendActivity") && html.includes("room privat tidak pernah ditampilkan")],
   ["activity video links use the validated YouTube video ID", html.includes("activity-video") && html.includes("https://www.youtube.com/watch?v=") && html.includes("^[A-Za-z0-9_-]{11}$")],
+  ["Friend Tag search enforces profile visibility for non-friends", worker.includes("FRIEND_TAG_SEARCH_SQL") && worker.includes("p.profile_visibility='public'") && worker.includes("FROM friendships f WHERE f.user_id=? AND f.friend_id=p.user_id")],
+  ["shared profile stats and history never expose private-room sessions", worker.includes("PROFILE_HISTORY_STATS_SQL") && worker.includes("PROFILE_HISTORY_SQL") && worker.includes("r.visibility='public'") && worker.includes("isOwnProfile?1:0")],
+  ["stale watch sessions close only after ten minutes without any live account session", worker.includes("FINALIZE_STALE_WATCH_SESSIONS_SQL") && worker.includes("datetime('now','-10 minutes')")],
+  ["room detail reload recreates a missing active watch session for authorized members", worker.includes("await finalizeStaleWatchSessions(env.DB,user.id)") && worker.includes("SELECT id FROM watch_sessions WHERE room_id=? AND user_id=? AND ended_at IS NULL") && worker.includes("INSERT INTO watch_sessions(id,room_id,user_id,video_id)")],
 ];
 
 let failed = 0;
