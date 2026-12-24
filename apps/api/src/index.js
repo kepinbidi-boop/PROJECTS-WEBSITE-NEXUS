@@ -135,6 +135,21 @@ async function isFriend(env, a, b) {
 async function roomMember(env, roomId, userId) {
   return env.DB.prepare("SELECT role FROM room_members WHERE room_id=? AND user_id=? AND left_at IS NULL").bind(roomId,userId).first();
 }
+async function notifyRoom(env, roomId, eventType, payload = {}) {
+  if (!env.ROOM_HUB) return false;
+  try {
+    const stub = env.ROOM_HUB.get(env.ROOM_HUB.idFromName(roomId));
+    const result = await stub.fetch("https://room-hub/broadcast", {
+      method:"POST",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({eventType,payload,createdAt:new Date().toISOString()})
+    });
+    return result.ok;
+  } catch (error) {
+    console.warn("room_realtime_broadcast_failed", eventType, error instanceof Error ? error.message : "unknown");
+    return false;
+  }
+}
 function fail(message, status = 400) { return response({ error: message }, status); }
 
 export async function checkDatabase(db) {
