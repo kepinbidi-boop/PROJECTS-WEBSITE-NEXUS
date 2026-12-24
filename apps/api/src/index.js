@@ -245,6 +245,18 @@ WHERE user_id=? AND ended_at IS NULL
       AND s.last_seen_at>=datetime('now','-10 minutes')
   )
 `;
+const ENSURE_ACTIVE_WATCH_SESSION_SQL = `
+INSERT INTO watch_sessions(id,room_id,user_id,video_id)
+SELECT ?,?,?,?
+WHERE NOT EXISTS(
+  SELECT 1 FROM watch_sessions
+  WHERE room_id=? AND user_id=? AND ended_at IS NULL
+)
+`;
+async function ensureActiveWatchSession(db,roomId,userId,videoId){
+  await db.prepare(ENSURE_ACTIVE_WATCH_SESSION_SQL)
+    .bind(crypto.randomUUID(),roomId,userId,videoId,roomId,userId).run();
+}
 async function finalizeStaleWatchSessions(db,userId){
   const result=await db.prepare(FINALIZE_STALE_WATCH_SESSIONS_SQL).bind(userId,userId).run();
   return Number(result.meta?.changes||0);
@@ -773,8 +785,7 @@ async function handle(request, env) {
       }
       if (!membership) return fail("Kamu tidak memiliki akses ke room ini.",403);
       await finalizeStaleWatchSessions(env.DB,user.id);
-      const activeSession = await env.DB.prepare("SELECT id FROM watch_sessions WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).first();
-      if (!activeSession) await env.DB.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),roomId,user.id,room.video_id).run();
+      await ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id);
       const memberRows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.avatar_url,p.presence,m.role
         FROM room_members m JOIN profiles p ON p.user_id=m.user_id
         WHERE m.room_id=? AND m.left_at IS NULL`).bind(roomId).all();
@@ -791,8 +802,8 @@ async function handle(request, env) {
         }
       }
       await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL").bind(roomId,user.id).run();
-      const active = await env.DB.prepare("SELECT id FROM watch_sessions WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).first();
-      if (!active) await env.DB.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),roomId,user.id,room.video_id).run();
+      await finalizeStaleWatchSessions(env.DB,user.id);
+      await ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id);
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'member.joined','{}')").bind(roomId,user.id).run();
       await notifyRoom(env,roomId,"member.joined",{userId:user.id});
       return response({ok:true});
