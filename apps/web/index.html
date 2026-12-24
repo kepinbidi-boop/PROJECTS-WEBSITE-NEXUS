@@ -305,7 +305,7 @@ const DM_STICKERS=[
   {id:"eyes",emoji:"👀",label:"Lihat nih"},
   {id:"ok",emoji:"👌",label:"Oke"}
 ];
-const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null};
+const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 const duration=s=>{s=Math.max(0,+s||0);return s>=3600?Math.floor(s/3600)+"j "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+"m"};
@@ -696,7 +696,7 @@ async function joinRoom(id,invite="",newToken=null,historyMode="push"){
 }
 function renderRoom(r){
   const host=r.ownerId===S.me.user_id;
-  $("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div class="room-actions"><button id="inviteFriends" class="btn primary">＋ Undang teman online</button><button id="share" class="btn ghost">↗ Salin link alternatif</button>'+(host?'<button id="closeRoom" class="btn danger">Tutup room</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small class="muted">Pesan diperbarui otomatis tiap ±1,6 detik.</small></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><form id="roomForm" class="compose"><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';
+  $("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div class="room-actions"><button id="inviteFriends" class="btn primary">＋ Undang teman online</button><button id="share" class="btn ghost">↗ Salin link alternatif</button>'+(host?'<button id="closeRoom" class="btn danger">Tutup room</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small id="roomRealtimeStatus" class="muted">Menghubungkan realtime · cadangan polling aktif</small></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><form id="roomForm" class="compose"><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';
   $("#back").onclick=()=>{if(history.state?.watchTogether&&history.state.screen==="room")history.back();else void leaveRoom()};
   $("#inviteFriends")?.addEventListener("click",()=>openRoomInviteDialog(r.id));
   $("#share").onclick=()=>{const link=location.origin+location.pathname+"?room="+r.id+(r.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:"");navigator.clipboard?.writeText(link).then(()=>notice("Tautan room disalin.")).catch(()=>prompt("Salin link:",link))};
@@ -819,7 +819,76 @@ async function roomMessages(){
   }catch{}
 }
 async function members(){if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/state");$("#memberCount").textContent=(r.members||[]).length+" peserta · YouTube";$("#memberNames").textContent=(r.members||[]).map(x=>x.display_name+(x.role==="host"?" · Host":"")).join(" · ")}catch{}}
-function pollRoom(){clearInterval(S.poll);clearInterval(S.memberPoll);roomMessages();members();S.poll=setInterval(async()=>{if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/events?after="+S.cursor);for(const x of (r.events||[])){S.cursor=Math.max(S.cursor,x.id);if(x.event_type==="playback.changed"&&S.room.ownerId!==S.me.user_id)sync(JSON.parse(x.payload||"{}"),x.created_at);if(x.event_type==="message.created")roomMessages();if(x.event_type==="member.joined"||x.event_type==="member.left")members();if(x.event_type==="room.closed"){notice("Host menutup room.");leaveRoom()}}}catch{}},1600);S.memberPoll=setInterval(members,5000)}
+function applyRoomEvent(event){
+  if(!S.room)return;
+  const type=event.eventType||event.event_type;
+  let payload=event.payload||{};
+  if(typeof payload==="string"){try{payload=JSON.parse(payload)}catch{payload={}}}
+  const createdAt=event.createdAt||event.created_at||null;
+  if(type==="playback.changed"&&S.room.ownerId!==S.me.user_id)sync(payload,createdAt);
+  if(type==="message.created")roomMessages();
+  if(type==="member.joined"||type==="member.left")members();
+  if(type==="room.closed"){notice("Host menutup room.");void leaveRoom();}
+}
+async function pollRoomEvents(){
+  if(!S.room)return;
+  try{
+    const r=await api("/rooms/"+S.room.id+"/events?after="+S.cursor);
+    for(const event of r.events||[]){S.cursor=Math.max(S.cursor,event.id);applyRoomEvent(event);}
+  }catch{}
+}
+function setRoomPollInterval(ms){
+  clearInterval(S.poll);S.poll=null;
+  if(S.room)S.poll=setInterval(pollRoomEvents,ms);
+}
+function setMemberPollInterval(ms){
+  clearInterval(S.memberPoll);S.memberPoll=null;
+  if(S.room)S.memberPoll=setInterval(members,ms);
+}
+function connectRoomSocket(){
+  if(!S.room||!S.token||typeof WebSocket==="undefined")return;
+  clearTimeout(S.roomSocketRetry);S.roomSocketRetry=null;
+  const roomId=S.room.id;
+  if(S.roomSocket&&(S.roomSocket.readyState===WebSocket.OPEN||S.roomSocket.readyState===WebSocket.CONNECTING))return;
+  const endpoint=new URL(API+"/rooms/"+encodeURIComponent(roomId)+"/socket");
+  endpoint.protocol=endpoint.protocol==="https:"?"wss:":"ws:";
+  let socket;
+  try{socket=new WebSocket(endpoint.toString(),["wt.v1","bearer."+S.token]);}
+  catch{setRoomPollInterval(1600);setMemberPollInterval(5000);return;}
+  S.roomSocket=socket;
+  socket.onopen=()=>{
+    if(S.room?.id!==roomId||S.roomSocket!==socket){socket.close();return;}
+    if(socket.protocol!=="wt.v1"){socket.close(1002,"Protokol realtime tidak cocok");return;}
+    S.roomSocketAttempts=0;
+    const status=$("#roomRealtimeStatus");if(status)status.textContent="● Terhubung realtime · polling cadangan aktif";
+    setRoomPollInterval(10000);
+    setMemberPollInterval(15000);
+    void pollRoomEvents();
+    clearInterval(S.roomSocketPing);
+    S.roomSocketPing=setInterval(()=>{if(socket.readyState===WebSocket.OPEN)try{socket.send(JSON.stringify({type:"ping",at:Date.now()}))}catch{}},25000);
+  };
+  socket.onmessage=event=>{
+    if(S.room?.id!==roomId||S.roomSocket!==socket)return;
+    try{const data=JSON.parse(event.data);if(data.eventType!=="pong")applyRoomEvent(data)}catch{}
+  };
+  socket.onerror=()=>{try{socket.close()}catch{}};
+  socket.onclose=()=>{
+    if(S.roomSocket===socket)S.roomSocket=null;
+    clearInterval(S.roomSocketPing);S.roomSocketPing=null;
+    if(S.room?.id!==roomId)return;
+    const status=$("#roomRealtimeStatus");if(status)status.textContent="○ Realtime terputus · polling otomatis mengambil alih";
+    setRoomPollInterval(1600);
+    setMemberPollInterval(5000);
+    const delay=Math.min(15000,1000*Math.pow(2,Math.min(S.roomSocketAttempts++,4)));
+    S.roomSocketRetry=setTimeout(()=>connectRoomSocket(),delay);
+  };
+}
+function pollRoom(){
+  clearInterval(S.poll);clearInterval(S.memberPoll);
+  roomMessages();members();
+  setRoomPollInterval(1600);setMemberPollInterval(5000);
+  connectRoomSocket();
+}
 function playbackTargetSeconds(seconds,state,createdAt){
   let target=Math.max(0,Number(seconds)||0);
   if(state!=="playing"||!createdAt)return target;
@@ -842,7 +911,7 @@ function sync(p,createdAt=null){
   }catch{}
   setTimeout(()=>S.syncing=false,1300);
 }
-function stopRoom(){S.playerLoadId++;clearTimeout(S.playerTimer);S.playerTimer=null;clearInterval(S.poll);clearInterval(S.memberPoll);clearInterval(S.hostBeat);S.poll=null;S.memberPoll=null;S.hostBeat=null;if(S.player){try{S.player.destroy()}catch{}S.player=null;}S.ready=false;S.syncing=false;}
+function stopRoom(){S.playerLoadId++;clearTimeout(S.playerTimer);S.playerTimer=null;clearInterval(S.poll);clearInterval(S.memberPoll);clearInterval(S.hostBeat);clearTimeout(S.roomSocketRetry);clearInterval(S.roomSocketPing);S.poll=null;S.memberPoll=null;S.hostBeat=null;S.roomSocketRetry=null;S.roomSocketPing=null;if(S.roomSocket){try{S.roomSocket.close(1000,"Keluar dari room")}catch{}S.roomSocket=null;}if(S.player){try{S.player.destroy()}catch{}S.player=null;}S.ready=false;S.syncing=false;}
 async function leaveRoom({updateHistory=true}={}){
   if(!S.room)return;
   const id=S.room.id;
