@@ -54,3 +54,7 @@ Migration `0002_auth_rate_limits.sql` adds an additive D1 table for server-side 
 - Bucket identifiers are SHA-256 hashes; raw IP addresses and email addresses are not written to this table.
 
 This is baseline abuse protection, not a substitute for Cloudflare WAF/bot controls or monitoring under distributed attacks.
+
+## Friend watch activity
+GET /api/friends/activity?limit=20 is authenticated and returns at most 30 recent activity rows from accepted friends over the last seven days. The query respects each friend's history_visibility setting and always excludes private-room sessions. A session is labelled as currently watching only when it is still unended, the room membership is active, and at least one unexpired account session has a heartbeat within 30 seconds. The response deliberately omits room IDs and all invitation/session credentials.
+
