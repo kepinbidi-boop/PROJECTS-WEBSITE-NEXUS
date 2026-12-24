@@ -243,3 +243,16 @@ This section records checks actually performed against `https://watch-together-a
 - [x] YouTube Live ended/error state shows an in-room reconnect action and YouTube fallback link; host errors broadcast buffering state.
 - [x] Production D1 migration verified; final Worker deployment waits for full CI on a byte-identical web/Worker source snapshot.
 - [ ] Live two-account read-receipt interaction has not yet been exercised with dedicated temporary accounts; schema and query behavior are covered by local automated tests.
+
+### Production release — Worker v21 — 2026-12-24
+- [x] D1 migration 0005 applied; read_at column and unread index verified.
+- [x] Existing 26 messages backfilled as read using original created_at; no message rows were deleted.
+- [x] Unread counts are directional and visible per friend.
+- [x] Opening a DM marks only messages received from the selected friend as read.
+- [x] Sender ticks are ✓ while unread and ✓✓ after read_at is set.
+- [x] Presence refreshes on tab visibility resume, focus and network-online events.
+- [x] Live ended/embed errors offer reconnect and YouTube fallback; host errors broadcast buffering.
+- [x] CI #186: 58 source/static checks, 61 behavior tests, 2 live HTTP smoke checks passed.
+- [x] Worker v21 active at 100% traffic; dedicated D1 binding unchanged.
+- [x] Public homepage and health verified; health reports database connected.
+- [ ] Dedicated authenticated two-user live read-receipt E2E remains unrun; physical-device UI inspection remains recommended.
