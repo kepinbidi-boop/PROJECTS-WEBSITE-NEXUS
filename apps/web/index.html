@@ -864,7 +864,7 @@ function retryLivePlayback(){
 }
 async function sendRoom(e){
   e.preventDefault();
-  const input=$("#roomInput"),send=$("#roomForm button[type='submit']"),body=input?.value.trim();
+  const input=$("#roomInput"),send=$("#roomForm button"),body=input?.value.trim();
   if(!body||!S.room||send?.disabled)return;
   send.disabled=true;
   try{
