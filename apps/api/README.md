@@ -58,3 +58,9 @@ This is baseline abuse protection, not a substitute for Cloudflare WAF/bot contr
 ## Friend watch activity
 GET /api/friends/activity?limit=20 is authenticated and returns at most 30 recent activity rows from accepted friends over the last seven days. The query respects each friend's history_visibility setting and always excludes private-room sessions. A session is labelled as currently watching only when it is still unended, the room membership is active, and at least one unexpired account session has a heartbeat within 30 seconds. The response deliberately omits room IDs and all invitation/session credentials.
 
+
+## Privacy and session lifecycle hardening
+- Friend Tag search returns public profiles to non-friends; friends-only/private profiles are only returned to accepted friends.
+- Shared profile statistics/history include public-room sessions only. The profile owner retains access to their own private-room history.
+- Opening an authorized room detail recreates a watch session if none is active.
+- Personal history/stat endpoints finalize abandoned sessions when no unexpired account session has sent a heartbeat in the previous 10 minutes. This is account-level cleanup because the current schema does not bind an individual watch session to a specific browser session.
