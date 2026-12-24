@@ -131,3 +131,10 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - Cloudflare Worker version 20 is active at 100% traffic with the dedicated D1 binding unchanged.
 - Public homepage and health endpoint were fetched successfully; health reports database connected. A browser-authenticated visual check of DM bubbles on a logged-in account is still pending.
 - Existing built-in sticker picker and YouTube Live ENDED guard remain in source.
+
+## Messaging reliability and Live recovery — 2026-12-24
+- Added nullable `dm_messages.read_at` plus an unread lookup index. Existing messages were backfilled with `read_at=created_at` so historical chat does not appear as new/unread; all 26 existing messages were preserved.
+- Opening a DM marks only incoming messages from that selected friend as read. Sender sees ✓ while sent and ✓✓ once the recipient opens that conversation. Friend list shows unread message counts.
+- Presence is refreshed immediately when the browser tab becomes visible, regains focus, or network connectivity returns; the existing pagehide disconnect and 30-second freshness window remain.
+- YouTube Live errors/ENDED signals offer an in-room reconnect control and a YouTube fallback link. Host-side Live embed errors publish buffering state to all room participants; the room itself remains active.
+- D1 migration 0005 has been applied and verified. The updated Worker bundle includes the matching web HTML; production deployment is being held for the final passing CI snapshot.
