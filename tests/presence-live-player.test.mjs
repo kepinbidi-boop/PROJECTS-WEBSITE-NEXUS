@@ -42,6 +42,10 @@ test("live ended event is treated as a temporary signal interruption, not an end
   assert.ok(liveEnded.includes("showLiveReconnect") && liveEnded.includes("Sinyal Live terputus sementara. Room tetap aktif."));
   assert.ok(liveEnded.includes('state:"buffering"'));
   assert.ok(liveEnded.includes("return;"));
+  const liveError=section(player,"onError:e=>","\n    }});");
+  assert.ok(liveError.includes("showLiveReconnect"));
+  assert.ok(liveError.includes("S.room.ownerId===S.me.user_id"));
+  assert.ok(liveError.includes('state:"buffering"'));
 });
 test("current user API identity exposes both legacy id and canonical user_id",()=>{
   const current=section(api,"async function currentUser(","async function issueSession(");
