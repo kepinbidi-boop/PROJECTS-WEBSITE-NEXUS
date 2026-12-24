@@ -52,6 +52,7 @@ Migration `0002_auth_rate_limits.sql` adds an additive D1 table for server-side 
 - Successful login clears the matching IP/email failure bucket. IP-wide failures remain until their window expires.
 - Blocked responses return HTTP 429 with a `Retry-After` header.
 - Bucket identifiers are SHA-256 hashes; raw IP addresses and email addresses are not written to this table.
+- Authenticated action throttling uses one stable hash bucket per account/action pair, so the limiter updates one row per action instead of inserting a row for every message.
 
 This is baseline abuse protection, not a substitute for Cloudflare WAF/bot controls or monitoring under distributed attacks.
 
