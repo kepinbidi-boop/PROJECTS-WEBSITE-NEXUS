@@ -23,7 +23,7 @@ test("browser close marks only the current session stale without logging the use
   assert.ok(html.includes('addEventListener("pagehide",disconnectPresence)'));
 });
 test("presence has a bounded freshness window and heartbeats refresh it frequently",()=>{
-  assert.ok(api.includes("last_seen_at>=datetime('now','-60 seconds')"));
+  assert.ok(api.includes("last_seen_at>=datetime('now','-30 seconds')"));
   assert.ok(html.includes("S.presenceTimer=setInterval(()=>presenceHeartbeat().catch(()=>{}),15000)"));
 });
 test("live playback synchronization never seeks the live stream timeline",()=>{
@@ -33,13 +33,13 @@ test("live playback synchronization never seeks the live stream timeline",()=>{
   assert.ok(!sync.includes("if(Math.abs((S.player.getCurrentTime()||0)-target)>2.5)S.player.seekTo"));
   const player=section(html,"function player(videoId)","async function sendRoom(");
   assert.ok(player.includes('const seconds=S.room.videoKind==="live"?0:(S.player.getCurrentTime()||0)'));
-  assert.ok(player.includes("Sinyal Live terhenti"));
+  assert.ok(player.includes("showLiveReconnect") && player.includes("Coba sambungkan Live"));
 });
 test("live ended event is treated as a temporary signal interruption, not an ended VOD",()=>{
   const player=section(html,"function player(videoId)","async function sendRoom(");
   assert.ok(player.includes("if(isLive&&e.data===YT.PlayerState.ENDED)"));
   const liveEnded=section(player,"if(isLive&&e.data===YT.PlayerState.ENDED){","if(S.room.ownerId!==S.me.user_id)return;");
-  assert.ok(liveEnded.includes("room tetap aktif"));
+  assert.ok(liveEnded.includes("showLiveReconnect") && liveEnded.includes("Sinyal Live terputus sementara. Room tetap aktif."));
   assert.ok(liveEnded.includes('state:"buffering"'));
   assert.ok(liveEnded.includes("return;"));
 });
