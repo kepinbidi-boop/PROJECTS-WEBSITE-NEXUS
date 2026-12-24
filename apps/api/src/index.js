@@ -407,7 +407,14 @@ async function handle(request, env) {
         ORDER BY m.created_at DESC LIMIT 1) AS last_message_sender_id,
       (SELECT MAX(m.created_at) FROM dm_messages m
         WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
-          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)) AS last_message_at
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)) AS last_message_at,
+      (SELECT m.read_at FROM dm_messages m
+        WHERE (m.sender_id=f.user_id AND m.recipient_id=f.friend_id)
+          OR (m.sender_id=f.friend_id AND m.recipient_id=f.user_id)
+        ORDER BY m.created_at DESC LIMIT 1) AS last_message_read_at,
+      (SELECT COUNT(*) FROM dm_messages unread
+        WHERE unread.sender_id=f.friend_id AND unread.recipient_id=f.user_id
+          AND unread.read_at IS NULL) AS unread_count
       FROM friendships f JOIN profiles p ON p.user_id=f.friend_id
       WHERE f.user_id=?
       ORDER BY last_message_at DESC,
@@ -560,12 +567,14 @@ async function handle(request, env) {
   if (path === "/api/dm" && request.method === "GET") {
     const peerId = cleanText(url.searchParams.get("with"),80);
     if (!await isFriend(env,user.id,peerId)) return fail("Pesan privat hanya tersedia untuk teman.",403);
-    const rows = await env.DB.prepare(`SELECT m.id,m.sender_id,m.recipient_id,m.body,m.message_type,m.sticker_id,m.created_at,
+    const marked = await env.DB.prepare(`UPDATE dm_messages SET read_at=CURRENT_TIMESTAMP
+      WHERE sender_id=? AND recipient_id=? AND read_at IS NULL`).bind(peerId,user.id).run();
+    const rows = await env.DB.prepare(`SELECT m.id,m.sender_id,m.recipient_id,m.body,m.message_type,m.sticker_id,m.created_at,m.read_at,
       p.display_name,p.friend_tag,p.avatar_url FROM dm_messages m
       JOIN profiles p ON p.user_id=m.sender_id
       WHERE (m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?)
       ORDER BY m.created_at DESC LIMIT 100`).bind(user.id,peerId,peerId,user.id).all();
-    return response({messages:(rows.results || []).reverse()});
+    return response({messages:(rows.results || []).reverse(),markedReadCount:Number(marked.meta?.changes||0)});
   }
   if (path === "/api/dm" && request.method === "POST") {
     const data = await body(request);
@@ -586,7 +595,7 @@ async function handle(request, env) {
     const id = crypto.randomUUID();
     await env.DB.prepare("INSERT INTO dm_messages(id,sender_id,recipient_id,body,message_type,sticker_id) VALUES(?,?,?,?,?,?)")
       .bind(id,user.id,peerId,text,messageType,stickerId).run();
-    const msg = await env.DB.prepare("SELECT id,sender_id,recipient_id,body,message_type,sticker_id,created_at FROM dm_messages WHERE id=?").bind(id).first();
+    const msg = await env.DB.prepare("SELECT id,sender_id,recipient_id,body,message_type,sticker_id,created_at,read_at FROM dm_messages WHERE id=?").bind(id).first();
     return response({message:msg},201);
   }
 
