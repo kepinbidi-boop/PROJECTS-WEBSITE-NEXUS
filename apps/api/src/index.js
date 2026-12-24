@@ -777,6 +777,58 @@ async function handle(request, env) {
   return fail("Endpoint tidak ditemukan.",404);
 }
 
+export class RoomHub {
+  constructor(ctx,env) {
+    this.ctx=ctx;
+    this.env=env;
+  }
+  async fetch(request) {
+    const url=new URL(request.url);
+    if(url.pathname==="/connect") {
+      if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket") return new Response("WebSocket upgrade required",{status:426});
+      const pair=new WebSocketPair();
+      const client=pair[0],server=pair[1];
+      this.ctx.acceptWebSocket(server);
+      return new Response(null,{status:101,webSocket:client,headers:{"Sec-WebSocket-Protocol":"wt.v1"}});
+    }
+    if(url.pathname==="/broadcast"&&request.method==="POST") {
+      let event;
+      try { event=await request.json(); } catch { return new Response("Invalid event",{status:400}); }
+      const allowed=new Set(["message.created","playback.changed","member.joined","member.left","room.closed"]);
+      if(!allowed.has(event?.eventType)) return new Response("Unsupported room event",{status:400});
+      const payload=JSON.stringify({eventType:event.eventType,payload:event.payload||{},createdAt:event.createdAt||new Date().toISOString()});
+      let delivered=0;
+      for(const socket of this.ctx.getWebSockets()) {
+        try { socket.send(payload); delivered++; }
+        catch { try { socket.close(1011,"Realtime delivery failed"); } catch {} }
+      }
+      return Response.json({ok:true,delivered});
+    }
+    return new Response("Not found",{status:404});
+  }
+  webSocketMessage(socket,message) {
+    if(message==="ping") {
+      try { socket.send(JSON.stringify({eventType:"pong"})); } catch {}
+      return;
+    }
+    try {
+      const data=JSON.parse(String(message));
+      if(data?.type==="ping") socket.send(JSON.stringify({eventType:"pong",at:data.at||null}));
+      else socket.close(1008,"Read-only room event channel");
+    } catch {
+      try { socket.close(1008,"Invalid realtime message"); } catch {}
+    }
+  }
+  webSocketClose(socket,code,reason) {
+    if(code>=1000&&code<5000&&![1004,1005,1006,1015].includes(code)) {
+      try { socket.close(code,reason); } catch {}
+    }
+  }
+  webSocketError(socket) {
+    try { socket.close(1011,"Room realtime error"); } catch {}
+  }
+}
+
 export default {
   async fetch(request, env) {
     const corsHeaders = cors(request);
@@ -797,6 +849,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:corsHeaders});
     try {
       const result = await handle(request,env);
+      if (result.status === 101) return result;
       const headers = new Headers(result.headers);
       for (const [key,value] of Object.entries(corsHeaders)) headers.set(key,value);
       return new Response(result.body,{status:result.status,headers});
