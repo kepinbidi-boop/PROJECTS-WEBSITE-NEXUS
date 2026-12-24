@@ -499,7 +499,9 @@ function messages(){
 }
 function listUnreadBadge(peerId){const row=Array.from(document.querySelectorAll("#dmFriends [data-peer]")).find(x=>x.dataset.peer===peerId);return row?.querySelector(".dm-unread-count")||null}
 function stopDm(){clearInterval(S.dmPoll);S.dmPoll=null}
-async function dmLoad(aroundId=dmFocusMessageId){
+async function dmLoad(){
+  const aroundId=dmFocusMessageId;
+  dmFocusMessageId="";
   const peerId=S.peer;
   const p=S.friends.find(x=>x.user_id===peerId);
   if(!p||S.screen!=="messages")return;
@@ -560,7 +562,7 @@ async function dmLoad(aroundId=dmFocusMessageId){
     }else if(nearBottom)stream.scrollTop=stream.scrollHeight;
   }catch(e){notice(e.message)}
   stopDm();
-  if(peerId===S.peer&&S.screen==="messages")S.dmPoll=setInterval(dmLoad,3500);
+  if(peerId===S.peer&&S.screen==="messages"&&!aroundId)S.dmPoll=setInterval(dmLoad,3500);
 }
 async function dmSearchSubmit(e){
   e.preventDefault();
@@ -584,7 +586,7 @@ async function dmSearchSubmit(e){
       dmSearchOpen=false;
       $("#dmSearchPanel").classList.add("hidden");
       $("#dmSearchToggle").setAttribute("aria-expanded","false");
-      dmLoad(dmFocusMessageId);
+      dmLoad();
     });
   }catch(error){results.innerHTML='<div class="dm-search-empty">'+esc(error.message)+'</div>'}
 }

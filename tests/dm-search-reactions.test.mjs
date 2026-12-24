@@ -44,8 +44,8 @@ test("reaction aggregation returns counts and whether the current user reacted",
     d.exec("INSERT INTO dm_message_reactions(message_id,user_id,emoji) VALUES('message-1','alice','❤️'),('message-1','bob','❤️'),('message-1','bob','😂')");
     const rows=d.prepare("SELECT emoji,COUNT(*) AS count,MAX(CASE WHEN user_id='alice' THEN 1 ELSE 0 END) AS reacted FROM dm_message_reactions WHERE message_id='message-1' GROUP BY emoji ORDER BY emoji").all();
     assert.deepEqual(rows.map(x=>({emoji:x.emoji,count:x.count,reacted:x.reacted===1})),[
-      {emoji:"😂",count:1,reacted:false},
-      {emoji:"❤️",count:2,reacted:true}
+      {emoji:"❤️",count:2,reacted:true},
+      {emoji:"😂",count:1,reacted:false}
     ]);
   }finally{d.close()}
 });
@@ -92,7 +92,10 @@ test("DM UI includes message search, selected-result navigation and reaction con
   assert.match(web,/async function dmSearchSubmit\(/);
   assert.match(web,/\/dm\/search\?with=/);
   assert.match(web,/data-dm-search-result/);
-  assert.match(web,/dmLoad\(aroundId=dmFocusMessageId\)/);
+  assert.match(web,/async function dmLoad\(\)/);
+  assert.match(web,/dmFocusMessageId=button\.dataset\.dmSearchResult/);
+  assert.match(web,/const aroundId=dmFocusMessageId/);
+  assert.match(web,/!aroundId\)S\.dmPoll=setInterval\(dmLoad,3500\)/);
   assert.match(web,/data-reaction-toggle/);
   assert.match(web,/data-react-message/);
   assert.match(web,/DM_REACTIONS/);
