@@ -14,6 +14,9 @@ const sqlMatch=api.match(/const FRIEND_ACTIVITY_SQL = \`([\s\S]*?)\`;/);
 assert.ok(sqlMatch,"Friend activity SQL must be a named, testable query");
 const activitySql=sqlMatch[1];
 
+function isoOffset(milliseconds){
+  return new Date(Date.now()+milliseconds).toISOString().replace("T"," ").replace("Z","");
+}
 function createDb(){
   const db=new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys=ON;");
@@ -43,24 +46,24 @@ function createDb(){
   addRoom.run("room-private-history","Public history","friend-private-history","public","public00003","https://youtu.be/public00003");
   addRoom.run("room-private","Private room title","friend-private-room","private","private0001","https://youtu.be/private0001");
   addRoom.run("room-stale","Stale public room","friend-stale","public","stale000001","https://youtu.be/stale000001");
-  addRoom.run("room-stranger","Stranger public room","stranger","public","stranger0001","https://youtu.be/stranger0001");
+  addRoom.run("room-stranger","Stranger public room","stranger","public","strang00001","https://youtu.be/strang00001");
 
   const addMember=db.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer')");
   addMember.run("room-active","friend-a");
   addMember.run("room-stale","friend-stale");
 
   const addSession=db.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at,last_seen_at) VALUES(?,?,?,datetime('now','+1 day'),?)");
-  addSession.run("session-active","friend-a","hash-active", "CURRENT_TIMESTAMP");
-  addSession.run("session-stale","friend-stale","hash-stale", "datetime('now','-2 minutes')");
+  addSession.run("session-active","friend-a","hash-active",isoOffset(0));
+  addSession.run("session-stale","friend-stale","hash-stale",isoOffset(-120000));
 
   const addWatch=db.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id,video_title,started_at,ended_at,duration_seconds) VALUES(?,?,?,?,?,?,?,?)");
-  addWatch.run("watch-active","room-active","friend-a","public00001","Currently watching", "datetime('now','-3 minutes')", null, 0);
-  addWatch.run("watch-old","room-active","friend-a","public00001","Earlier public session", "datetime('now','-2 days')", "datetime('now','-2 days','+15 minutes')", 900);
-  addWatch.run("watch-ended","room-ended","friend-b","public00002","Finished public session", "datetime('now','-1 day')", "datetime('now','-1 day','+20 minutes')", 1200);
-  addWatch.run("watch-private-history","room-private-history","friend-private-history","public00003","Must remain hidden", "datetime('now','-1 hour')", "datetime('now','-30 minutes')", 1800);
-  addWatch.run("watch-private-room","room-private","friend-private-room","private0001","Private movie", "datetime('now','-1 hour')", "datetime('now','-30 minutes')", 1800);
-  addWatch.run("watch-stale","room-stale","friend-stale","stale000001","Stale session", "datetime('now','-2 minutes')", null, 0);
-  addWatch.run("watch-stranger","room-stranger","stranger","stranger0001","Not a friend", "datetime('now','-1 hour')", "datetime('now','-30 minutes')", 1800);
+  addWatch.run("watch-active","room-active","friend-a","public00001","Currently watching",isoOffset(-180000),null,0);
+  addWatch.run("watch-old","room-active","friend-a","public00001","Earlier public session",isoOffset(-2*86400000),isoOffset(-2*86400000+900000),900);
+  addWatch.run("watch-ended","room-ended","friend-b","public00002","Finished public session",isoOffset(-86400000),isoOffset(-86400000+1200000),1200);
+  addWatch.run("watch-private-history","room-private-history","friend-private-history","public00003","Must remain hidden",isoOffset(-3600000),isoOffset(-1800000),1800);
+  addWatch.run("watch-private-room","room-private","friend-private-room","private0001","Private movie",isoOffset(-3600000),isoOffset(-1800000),1800);
+  addWatch.run("watch-stale","room-stale","friend-stale","stale000001","Stale session",isoOffset(-120000),null,0);
+  addWatch.run("watch-stranger","room-stranger","stranger","strang00001","Not a friend",isoOffset(-3600000),isoOffset(-1800000),1800);
   return db;
 }
 
@@ -112,7 +115,7 @@ test("activity navigation and UI explain the privacy boundary",()=>{
   assert.match(web,/S\.screen==="activity"\)friendActivity\(\)/);
   assert.match(web,/async function loadFriendActivity\(/);
   assert.match(web,/\/friends\/activity\?limit=24/);
-  assert.match(web,/Room private tidak pernah ditampilkan di panel ini/);
+  assert.match(web,/room privat tidak pernah ditampilkan di panel ini/i);
   assert.match(web,/target="_blank" rel="noopener noreferrer"/);
   assert.match(web,/data-activity-profile/);
 });
