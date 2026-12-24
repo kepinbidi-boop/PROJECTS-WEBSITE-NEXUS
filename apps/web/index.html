@@ -783,6 +783,8 @@ function showLiveReconnect(message){
   const status=$("#syncStatus");
   if(!status)return;
   status.innerHTML='<span>⚠ '+esc(message)+'</span> <button type="button" id="retryLivePlayback" class="btn ghost" style="padding:5px 9px;font-size:10px">↻ Coba sambungkan Live</button>';
+  const link=$("#ytFallback");
+  if(link&&S.room){link.href="https://www.youtube.com/watch?v="+encodeURIComponent(S.room.videoId);link.classList.remove("hidden");}
   $("#retryLivePlayback").onclick=retryLivePlayback;
 }
 function retryLivePlayback(){
