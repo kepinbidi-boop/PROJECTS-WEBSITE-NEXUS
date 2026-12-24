@@ -145,3 +145,12 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - CI #186 passed 58 static/source checks, 61 behavior tests and both live HTTP smoke checks. Public homepage and health endpoint are reachable; health shows D1 connected.
 - Worker v21 is routed to 100% traffic and retains the dedicated D1 binding. Frontend and Worker APP_HTML were byte-identical before deployment.
 - Remaining verification: authenticated two-account read-receipt E2E and physical Android screen review were not performed in this release.
+
+## Room WebSocket hub — production v23 — 2026-12-24
+- Cloudflare Worker now exports RoomHub and binds ROOM_HUB to a new SQLite-backed Durable Object namespace via migration v1. This is separate from D1.
+- Authenticated room socket routing occurs after currentUser and roomMember checks. bearer() accepts a bearer.<hex> protocol only on Upgrade: websocket requests; no token query parameter is accepted or generated. The Worker returns the Durable Object's 101 response without reconstructing it, preserving the WebSocket endpoint.
+- Internal notifyRoom sends only a small allowlisted set of persisted room events to the per-room Durable Object. RoomHub accepts WebSockets using the hibernation API and broadcasts to connected viewers. Client messages allow ping only; other commands close with 1008.
+- Frontend event handler is shared by WebSocket and D1 polling. With socket open, polling backs off to 10 seconds (members 15 seconds); without it, polling returns to 1.6 seconds (members 5 seconds). Reconnect uses capped exponential backoff and room teardown closes socket/timers.
+- D1 remains source of truth; Durable Object stores no message or user history. Existing user, message and room rows were not migrated or deleted for this feature.
+- Worker v23 is deployed at 100% traffic. Binding diagram confirms both DB and ROOM_HUB. CI #203 passed 63 source/static checks, 67 behavior tests and 3 live smoke tests; anonymous socket access returns 401 and health confirms D1 connected.
+- Remaining risk: no logged-in, two-device live WebSocket integration test yet. The client has a polling fallback to preserve room functionality if a browser/network cannot establish a socket.
