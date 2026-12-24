@@ -53,7 +53,13 @@ async function newPasswordHash(password) {
 }
 function bearer(request) {
   const value = request.headers.get("Authorization") || "";
-  return value.startsWith("Bearer ") ? value.slice(7).trim() : "";
+  if (value.startsWith("Bearer ")) return value.slice(7).trim();
+  if (request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
+    const protocols = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map(item => item.trim());
+    const credential = protocols.find(item => item.startsWith("bearer."));
+    if (credential) return credential.slice(7);
+  }
+  return "";
 }
 async function currentUser(request, env) {
   const token = bearer(request);
@@ -646,7 +652,7 @@ async function handle(request, env) {
     const rows = await env.DB.prepare(`SELECT id,title,video_id,video_kind FROM rooms WHERE visibility='public' AND closed_at IS NULL AND title LIKE ? ORDER BY created_at DESC LIMIT 20`).bind(`%${q.replace(/[%_]/g,"")}%`).all();
     return response({rooms:rows.results || []});
   }
-  const roomMatch = path.match(/^\/api\/rooms\/([0-9a-f-]+)(?:\/(join|leave|close|messages|events|playback|state))?$/);
+  const roomMatch = path.match(/^\/api\/rooms\/([0-9a-f-]+)(?:\/(join|leave|close|messages|events|playback|state|socket))?$/);
   if (roomMatch) {
     const [,roomId,action] = roomMatch;
     const room = await env.DB.prepare("SELECT * FROM rooms WHERE id=?").bind(roomId).first();
@@ -682,6 +688,20 @@ async function handle(request, env) {
     }
     const membership = await roomMember(env,roomId,user.id);
     if (!membership) return fail("Kamu tidak memiliki akses ke room ini.",403);
+    if (action === "socket" && request.method === "GET") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail("Endpoint ini membutuhkan koneksi WebSocket.",426);
+      if (!env.ROOM_HUB) return fail("Koneksi realtime belum tersedia. Polling otomatis tetap digunakan.",503);
+      const protocols = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map(item=>item.trim());
+      if (!protocols.includes("wt.v1")) return fail("Protokol koneksi realtime tidak valid.",400);
+      const stub = env.ROOM_HUB.get(env.ROOM_HUB.idFromName(roomId));
+      return stub.fetch(new Request("https://room-hub/connect",{
+        headers:{
+          "Upgrade":"websocket",
+          "Sec-WebSocket-Protocol":"wt.v1",
+          "X-WT-User":user.id
+        }
+      }));
+    }
     if (action === "leave" && request.method === "POST") {
       await env.DB.prepare("UPDATE room_members SET left_at=CURRENT_TIMESTAMP WHERE room_id=? AND user_id=?").bind(roomId,user.id).run();
       await env.DB.prepare("UPDATE watch_sessions SET ended_at=CURRENT_TIMESTAMP,duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER)) WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).run();
