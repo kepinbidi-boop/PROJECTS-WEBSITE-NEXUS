@@ -244,3 +244,27 @@ test("room chat keeps the draft until the server accepts and prevents duplicate 
   assert.match(route,/finally\{/);
   assert.match(route,/send\?\.isConnected/);
 });
+
+test("public room membership upsert emits one join transition and is idempotent",()=>{
+  const db=createDb();
+  try{
+    const match=api.match(/const PUBLIC_ROOM_MEMBERSHIP_UPSERT_SQL = \`([\s\S]*?)\`;/);
+    assert.ok(match);
+    const upsert=db.prepare(match[1]);
+    const first=upsert.run("room-active","stranger");
+    const duplicate=upsert.run("room-active","stranger");
+    assert.equal(first.changes,1);
+    assert.equal(duplicate.changes,0);
+    db.prepare("UPDATE room_members SET left_at=CURRENT_TIMESTAMP WHERE room_id='room-active' AND user_id='stranger'").run();
+    const rejoin=upsert.run("room-active","stranger");
+    assert.equal(rejoin.changes,1);
+    const active=db.prepare("SELECT COUNT(*) AS n FROM room_members WHERE room_id='room-active' AND user_id='stranger' AND left_at IS NULL").get();
+    assert.equal(active.n,1);
+    const start=api.indexOf('if (!action && request.method === "GET")');
+    const end=api.indexOf('if (action === "join" && request.method === "POST")',start);
+    const route=api.slice(start,end);
+    assert.match(route,/if\\(newlyJoined\\)/);
+    assert.match(route,/room_events\\(room_id,user_id,event_type,payload\\).*member\\.joined/s);
+    assert.match(route,/notifyRoom\\(env,roomId,"member\\.joined"/);
+  }finally{db.close()}
+});
