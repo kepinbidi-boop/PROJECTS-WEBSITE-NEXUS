@@ -41,7 +41,7 @@ The app UI is stored at `apps/web/index.html` and embedded into `apps/api/src/in
 - The room UI bug caused by passing the outer API response instead of its nested `room` property has been fixed.
 - The YouTube player did not reach its ready state in the browser QA environment. The UI now has a 15-second API/player timeout and a direct YouTube fallback link; actual playback and YouTube Live remain unverified.
 - QA accounts and their dependent room/message/session data were removed from D1 after testing.
-- No production readiness claim: simultaneous realtime delivery, playback synchronization, full privacy checks, abuse/rate limiting, password recovery, email verification, and Google OAuth remain unverified or unimplemented.
+- No production readiness claim: simultaneous realtime delivery, playback synchronization, live multi-account privacy checks, broader WAF/bot protection and abuse monitoring, password recovery, email verification, and Google OAuth remain unverified or unimplemented. Authenticated write-action throttling is implemented on the dedicated development branch and still requires CI plus controlled release verification.
 
 ## Authentication throttling
 
@@ -66,3 +66,23 @@ GET /api/friends/activity?limit=20 is authenticated and returns at most 30 recen
 - Personal history/stat endpoints finalize abandoned sessions when no unexpired account session has sent a heartbeat in the previous 10 minutes. This is account-level cleanup because the current schema does not bind an individual watch session to a specific browser session.
 
 - Room detail and join flows use a conditional single-statement session insert, keeping repeated requests idempotent and avoiding duplicate active watch records.
+
+
+## Authenticated write-action throttling — implementation branch
+
+The development branch `feat/user-action-rate-limits` reuses the existing `auth_rate_limits` D1 table. It introduces no new migration and does not alter production data.
+
+| Action | Per-account limit |
+| --- | ---: |
+| Direct messages | 30 per 60 seconds |
+| Room chat messages | 20 per 60 seconds |
+| Friend requests | 10 per 60 minutes |
+| Room creation | 5 per 60 minutes |
+| Playback updates | 60 per 60 seconds |
+
+- Buckets use a SHA-256 hash of the user ID and server-defined action key; raw identifiers are not stored in the rate-limit table.
+- Invalid or unauthorized requests are rejected before consuming the write-action allowance.
+- Blocked writes return HTTP 429 and a `Retry-After` header.
+- Limits are account-scoped, not a replacement for IP/WAF/bot protections or distributed-abuse monitoring.
+- Automated SQLite tests cover threshold behavior, window reset, per-user/per-action isolation, and placement before the database write.
+- This branch has not been merged or deployed; production Worker and D1 remain unchanged.
