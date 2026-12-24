@@ -223,3 +223,13 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Three-account E2E passed for member-to-own-friend invite and private-room acceptance without a link.
 - [x] QA users, rooms, invites, room memberships, watch sessions and temporary rate-limit bucket removed; zero counts verified.
 - [ ] Final visual inspection on physical Android phones is still recommended; the automated live checks do not substitute for a human layout review.
+
+### 2026-12-24 follow-up
+- [x] Sender avatar and name markup added to every DM bubble.
+- [x] Own messages labeled “Kamu · display name” and right aligned; peer messages left aligned.
+- [x] Sent tick shown with message time.
+- [x] Presence freshness window reduced to 30 seconds, heartbeat remains 15 seconds.
+- [x] Worker v20 is active at 100% traffic; dedicated D1 binding unchanged.
+- [x] Frontend source and Worker embedded HTML are byte-identical.
+- [x] Public homepage and health fetched; health reports DB connected.
+- [ ] Logged-in mobile DM visual smoke test is still pending.
