@@ -104,9 +104,9 @@ test("DM UI includes message search, selected-result navigation and reaction con
 
 test("DM search history keeps polling its anchored message window",()=>{
   assert.match(web,/const aroundId=dmFocusMessageId/);
-  assert.doesNotMatch(web,/const aroundId=dmFocusMessageId;\\s*dmFocusMessageId=""/);
-  assert.match(web,/if\\(peerId===S\\.peer&&S\\.screen==="messages"\\)S\\.dmPoll=setInterval\\(dmLoad,3500\\)/);
-  assert.doesNotMatch(web,/if\\(peerId===S\\.peer&&S\\.screen==="messages"&&!aroundId\\)S\\.dmPoll/);
+  assert.ok(!web.includes('const aroundId=dmFocusMessageId;\n  dmFocusMessageId=""'));
+  assert.ok(web.includes('if(peerId===S.peer&&S.screen==="messages")S.dmPoll=setInterval(dmLoad,3500);'));
+  assert.ok(!web.includes('if(peerId===S.peer&&S.screen==="messages"&&!aroundId)'));
 });
 
 test("Worker app HTML remains byte-identical to the editable web source",()=>{
