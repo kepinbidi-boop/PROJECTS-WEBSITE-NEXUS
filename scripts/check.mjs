@@ -38,7 +38,7 @@ const checks = [
   ["watch room uses a single column below 1200px", html.includes("@media(max-width:1200px){\n  .watch-grid{grid-template-columns:minmax(0,1fr)}")],
   ["room chat has a larger scrollable mobile area", html.includes(".room-chat{min-height:440px}") && html.includes(".room-chat .stream{max-height:360px;min-height:260px}")],
   ["room messages display timestamps and preserve reading position", html.includes("msg-meta") && html.includes("nearBottom") && html.includes('aria-live="polite"')],
-  ["room chat advertises automatic refresh cadence", html.includes("otomatis tiap ±1,6 detik")],
+  ["room chat advertises automatic refresh cadence", html.includes("Menghubungkan realtime") && html.includes("cadangan polling aktif")],
   ["friend DM has WhatsApp-style incoming/outgoing bubbles", html.includes("dm-bubble") && html.includes(".dm-bubble.mine") && html.includes("dm-bubble-meta")],
   ["friend DM includes contact search and selected profile header", html.includes('id="dmFilter"') && html.includes("dm-header-person")],
   ["friend DM has day separators and message timestamps", html.includes("dm-day") && html.includes("toLocaleTimeString")],
