@@ -319,3 +319,16 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Run CI on the implementation branch and confirm zero regressions.
 - [ ] Validate legitimate playback heartbeat and high-frequency room chat in an authenticated two-account browser test.
 - [ ] Physical Android/mobile QA remains pending; do not deploy based on unit tests alone.
+
+
+### DM message search and persistent emoji reactions — watch-together
+- [x] Authenticated search is limited to the selected accepted-friend conversation.
+- [x] Search uses literal substring matching; wildcard characters are not interpreted as SQL patterns.
+- [x] Search results are capped at 50 and open a bounded history window around the selected message.
+- [x] The anchored older-message window continues the normal DM refresh cycle.
+- [x] Reactions are allowlisted, persistent, unique per message/user/emoji and cascade with deleted messages.
+- [x] Conversation responses return reaction counts and the current user's selection state.
+- [x] UI includes message search, result navigation, reaction picker and selected-state styling.
+- [ ] Apply migration 0006 to the dedicated D1 database during controlled release before deploying the Worker.
+- [ ] Run authenticated two-account E2E for search, reactions, read receipts and continued message polling.
+- [ ] Physical Android/mobile visual QA remains a release gate.
