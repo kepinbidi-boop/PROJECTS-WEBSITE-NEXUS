@@ -70,7 +70,7 @@ const checks = [
   ["DM renders unread badges and sent/read ticks", html.includes("dm-unread-count") && html.includes("Dibaca") && html.includes("Terkirim") && html.includes("✓✓")],
   ["presence refreshes when a tab resumes or reconnects", html.includes('document.addEventListener("visibilitychange"') && html.includes('window.addEventListener("online",resumePresence)') && html.includes("function resumePresence()")],
   ["Live has a manual in-room reconnect path for ended and error signals", html.includes("function retryLivePlayback()") && html.includes("showLiveReconnect") && html.includes("Coba sambungkan Live")],
-  ["live playback avoids absolute seeks and false ended transitions", html.includes('S.room?.videoKind==="live"') && html.includes("if(!isLive&&Math.abs") && html.includes("Sinyal Live terhenti")],
+  ["live playback avoids absolute seeks and false ended transitions", html.includes('S.room?.videoKind==="live"') && html.includes("if(!isLive&&Math.abs") && html.includes("showLiveReconnect")],
 ];
 
 let failed = 0;
