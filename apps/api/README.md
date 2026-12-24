@@ -12,7 +12,7 @@ Cloudflare Worker API backed by the dedicated D1 database `watch-together-db`.
 Email/password with PBKDF2-HMAC-SHA-256 (100,000 iterations). Cloudflare Workers Web Crypto rejects iteration counts above 100,000; this value follows the runtime's current supported ceiling. The API returns a random opaque bearer token; store it only in session storage in the frontend, never localStorage. Tokens are hashed before storage in D1 and expire after 30 days. Password reset and Google OAuth are not implemented.
 
 ## Realtime model
-Room chat and playback updates are persisted as ordered room events. Clients poll `GET /api/rooms/:id/events?after=<id>` about every 1.6 seconds while viewing a room. The host sends a playback-position heartbeat every 10 seconds while playing. This is near-real-time polling, not a WebSocket connection, and synchronized playback has not yet been verified on two simultaneously connected devices. It must not be labelled WebSocket/instant realtime.
+Room chat and playback updates are persisted as ordered room events. The Worker supports a RoomHub WebSocket connection for active members and retains database polling as a fallback. The host sends a playback-position heartbeat every 10 seconds while playing. Delivery is near-real-time when the socket is healthy, but synchronized playback across two simultaneously connected devices still requires authenticated E2E verification.
 
 ## CORS
 The Worker currently allowlists the first Netlify preview origin, the stable site origin, and localhost for development. Add any new preview origin deliberately before testing it.
@@ -69,7 +69,7 @@ GET /api/friends/activity?limit=20 is authenticated and returns at most 30 recen
 - Room detail and join flows use a conditional single-statement session insert, keeping repeated requests idempotent and avoiding duplicate active watch records.
 
 
-## Authenticated write-action throttling — implementation branch
+## Authenticated write-action throttling — watch-together
 
 The `watch-together` development branch reuses the existing `auth_rate_limits` D1 table. It introduces no new migration and does not alter production data.
 
