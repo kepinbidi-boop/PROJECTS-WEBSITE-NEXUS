@@ -305,3 +305,17 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Repeated detail requests do not duplicate the membership event when membership is already active.
 - [x] Rejoining after leaving restores membership and emits a new event.
 - [ ] Authenticated simultaneous two-device delivery remains a live E2E release gate.
+
+
+### Authenticated write-action abuse throttling — implementation branch
+- [x] DM sends are limited to 30 per account per 60 seconds.
+- [x] Room chat sends are limited to 20 per account per 60 seconds.
+- [x] Friend requests are limited to 10 per account per 60 minutes.
+- [x] Room creation is limited to 5 per account per 60 minutes.
+- [x] Playback updates are limited to 60 per account per 60 seconds.
+- [x] Limits reuse the existing D1 rate-limit table; no new schema migration is needed.
+- [x] Rate-limit bucket keys are SHA-256 hashes and blocked actions return HTTP 429 with Retry-After.
+- [x] SQLite regression tests cover threshold, reset, account/action isolation, and write ordering.
+- [ ] Run CI on the implementation branch and confirm zero regressions.
+- [ ] Validate legitimate playback heartbeat and high-frequency room chat in an authenticated two-account browser test.
+- [ ] Physical Android/mobile QA remains pending; do not deploy based on unit tests alone.
