@@ -269,3 +269,15 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Worker v23 active at 100% traffic; D1 health connected.
 - [x] Anonymous room socket request returns HTTP 401.
 - [ ] Authenticated two-device browser E2E has not yet been run; verify socket status changes to “Terhubung realtime” and messages/playback appear on a second logged-in device.
+
+### Privacy-aware friend watch activity — implementation branch
+- [x] Authenticated endpoint limits the response to the current user's accepted friends.
+- [x] Friends with history_visibility=private are omitted; public and friends settings are eligible.
+- [x] Activity from private rooms is excluded even when the friend shares history with friends.
+- [x] Current activity requires an unended watch session, active room membership, and a heartbeat no older than 30 seconds.
+- [x] The feed is limited to one latest eligible activity per friend and a seven-day window.
+- [x] API response omits room IDs, tokens, emails, and private message content.
+- [x] Automated SQLite fixtures cover visible activity, hidden history, private rooms, stale active sessions, and non-friends.
+- [ ] Authenticated two-account live API privacy E2E remains pending.
+- [ ] Physical Android/mobile visual QA remains pending.
+- [ ] Do not deploy until the full CI run passes and the live privacy E2E is completed.
