@@ -138,3 +138,13 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - Presence is refreshed immediately when the browser tab becomes visible, regains focus, or network connectivity returns; the existing pagehide disconnect and 30-second freshness window remain.
 - YouTube Live errors/ENDED signals offer an in-room reconnect control and a YouTube fallback link. Host-side Live embed errors publish buffering state to all room participants; the room itself remains active.
 - D1 migration 0005 has been applied and verified. The updated Worker bundle includes the matching web HTML; production deployment is being held for the final passing CI snapshot.
+
+## Production release — Worker v21 — 2026-12-24
+- DM read receipts are live: opening a conversation marks only received messages from that friend as read; outgoing messages display ✓ until read and ✓✓ after the recipient opens the conversation.
+- Friend conversations display per-friend unread counts. The count is directional (messages from that friend to the current user), and clears on opening the conversation.
+- Read receipt migration 0005 is deployed. Existing 26 messages were marked as historical/read using their original created_at timestamp; no body or original timestamp was changed. Production query confirms 26 messages remain and zero pre-existing unread rows were created.
+- Presence heartbeat is refreshed on tab visibility resume, focus and network reconnection; the 30-second freshness rule remains.
+- YouTube Live ended/embed errors keep the room open, show an in-room reconnect button and preserve a YouTube fallback. Host-side Live errors publish buffering to the room.
+- CI run #186 passed 58 static/source checks, 61 behavior tests, and both live HTTP smoke checks. The public homepage returns HTTP 200; health returns HTTP 200 with database connected.
+- Worker v21 is deployed at 100% traffic with the dedicated Watch Together D1 binding unchanged. Frontend and embedded Worker HTML were verified byte-identical before upload.
+- A dedicated authenticated two-user live read-receipt test was not run; interaction coverage is from the isolated SQLite/API source tests plus production health verification.
