@@ -95,7 +95,7 @@ test("DM UI includes message search, selected-result navigation and reaction con
   assert.match(web,/async function dmLoad\(\)/);
   assert.match(web,/dmFocusMessageId=button\.dataset\.dmSearchResult/);
   assert.match(web,/const aroundId=dmFocusMessageId/);
-  assert.match(web,/S\\.dmPoll=setInterval\\(dmLoad,3500\\)/);
+  assert.ok(web.includes("S.dmPoll=setInterval(dmLoad,3500)"));
   assert.match(web,/data-reaction-toggle/);
   assert.match(web,/data-react-message/);
   assert.match(web,/DM_REACTIONS/);
