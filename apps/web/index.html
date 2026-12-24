@@ -862,7 +862,21 @@ function retryLivePlayback(){
   $("#ytFallback")?.classList.add("hidden");
   player(videoId);
 }
-async function sendRoom(e){e.preventDefault();const x=$("#roomInput"),body=x.value.trim();if(!body||!S.room)return;x.value="";try{await api("/rooms/"+S.room.id+"/messages",{method:"POST",body:JSON.stringify({body})});roomMessages()}catch(e){notice(e.message)}}
+async function sendRoom(e){
+  e.preventDefault();
+  const input=$("#roomInput"),send=$("#roomForm button[type="submit"]"),body=input?.value.trim();
+  if(!body||!S.room||send?.disabled)return;
+  send.disabled=true;
+  try{
+    await api("/rooms/"+S.room.id+"/messages",{method:"POST",body:JSON.stringify({body})});
+    if(input.value.trim()===body)input.value="";
+    await roomMessages();
+  }catch(error){
+    notice(error.message);
+  }finally{
+    if(send?.isConnected)send.disabled=false;
+  }
+}
 async function roomMessages(){
   if(!S.room)return;
   try{
