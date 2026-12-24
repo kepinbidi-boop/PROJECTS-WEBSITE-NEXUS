@@ -256,3 +256,16 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Worker v21 active at 100% traffic; dedicated D1 binding unchanged.
 - [x] Public homepage and health verified; health reports database connected.
 - [ ] Dedicated authenticated two-user live read-receipt E2E remains unrun; physical-device UI inspection remains recommended.
+
+### Room realtime release — Worker v23 — 2026-12-24
+- [x] Durable Object RoomHub exported and provisioned with SQLite migration tag v1.
+- [x] ROOM_HUB binding present on active Worker; D1 binding unchanged.
+- [x] Room socket endpoint requires session authentication and active membership.
+- [x] WebSocket subprotocol uses wt.v1 plus bearer token; token is not embedded in URL.
+- [x] RoomHub allowlists message, playback, member and room-close events; client commands are read-only ping/pong.
+- [x] Client backs off polling while socket is open and restores fast polling on disconnect.
+- [x] Bounded reconnect with cleanup when leaving a room.
+- [x] CI #203: 63 source/static checks, 67 behavior tests, 3 live HTTP smoke checks passed.
+- [x] Worker v23 active at 100% traffic; D1 health connected.
+- [x] Anonymous room socket request returns HTTP 401.
+- [ ] Authenticated two-device browser E2E has not yet been run; verify socket status changes to “Terhubung realtime” and messages/playback appear on a second logged-in device.
