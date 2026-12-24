@@ -296,6 +296,199 @@
 .dm-sticker-option span{font-size:29px;line-height:1.1}
 .dm-sticker-option small{font-size:9px;color:#b6c7c8;white-space:nowrap}
 .dm-compose{gap:8px}
+.dm-header-actions{flex:none}
+.dm-header-actions .btn{border-color:#43545c;color:#d7e2e5}
+.dm-stream{position:relative;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:22px clamp(14px,4vw,48px);background-color:#0b141a;background-image:radial-gradient(circle at 20% 18%,#20322d48 0 1px,transparent 1.6px),radial-gradient(circle at 80% 72%,#243a3540 0 1px,transparent 1.6px),linear-gradient(135deg,#0b141a,#0e191e);background-size:36px 36px,44px 44px,auto;scroll-behavior:smooth}
+.dm-day{align-self:center;margin:7px 0 10px;padding:6px 11px;border:1px solid #2c3b42;border-radius:8px;background:#18252b;color:#b8c8ce;font-size:10px;box-shadow:0 1px 3px #0003}
+.dm-bubble{position:relative;max-width:min(78%,620px);align-self:flex-start;padding:9px 11px 6px;border:1px solid #2a3a41;border-radius:10px 10px 10px 3px;background:#202c33;color:#e9edef;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere}
+.dm-bubble.mine{align-self:flex-end;border-color:#075e50;border-radius:10px 10px 3px 10px;background:#075e54}
+.dm-sender-avatar{width:19px;height:19px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#3c6265;color:#e7f5f2;font-size:9px;font-weight:700}.dm-sender-avatar img{width:100%;height:100%;object-fit:cover}.dm-bubble-sender{display:flex;align-items:center;gap:6px;margin:0 0 5px;color:#a8d8cc;font-size:10px;font-weight:700;line-height:1.2}.dm-bubble.mine .dm-bubble-sender{justify-content:flex-end;color:#c7e9df}.dm-bubble-meta span{font-size:10px;letter-spacing:-2px;color:#c5e9df}.dm-bubble-text{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-bubble-meta{display:flex;justify-content:flex-end;align-items:center;gap:5px;margin-top:4px;color:#b7c9c8;font-size:9px;line-height:1}
+.dm-bubble.mine .dm-bubble-meta{color:#b8d6cf}
+.dm-empty{align-self:center;max-width:340px;margin:auto;padding:20px 22px;border:1px solid #2b3d43;border-radius:14px;background:#17252a;color:#b5c5c9;text-align:center;font-size:12px;line-height:1.7}
+.dm-compose{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;background:#202c33;border-top:1px solid #2a3942}
+.dm-compose-field{display:flex;flex:1;align-items:center;gap:9px;min-width:0;padding:0 14px;border:1px solid #34464e;border-radius:22px;background:#111b21;color:#91a4ac}
+.dm-compose-field input{width:100%;min-width:0;height:42px;border:0;outline:0;background:transparent;color:#edf3f4;font:400 13px Inter,sans-serif}
+.dm-compose-field input::placeholder{color:#899ba3}
+.dm-send{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#087e68;color:white;font-size:17px;cursor:pointer;transition:filter .15s,transform .15s}
+.dm-send:hover:not(:disabled){filter:brightness(1.12);transform:translateY(-1px)}
+.dm-send:disabled{opacity:.4;cursor:not-allowed}
+.dm-no-friends{padding:30px 18px;text-align:center;color:#91a2a8;font-size:12px;line-height:1.7}
+@media(max-width:800px){
+  .dm-page{display:flex;flex-direction:column;min-height:calc(100dvh - 185px)}
+  .dm-shell{display:flex;flex:1;flex-direction:column;height:auto;min-height:58dvh;max-height:none;border-radius:16px}
+  .dm-sidebar{display:flex;flex:1;min-height:58dvh;border-right:0;border-bottom:0}
+  .dm-sidebar-head{padding:16px 15px 10px}
+  .dm-sidebar-head h2{font-size:18px}
+  .dm-search-wrap{height:42px;margin:0 12px 9px}
+  .dm-search-wrap input{font-size:15px}
+  .dm-friend-list{display:flex;flex:1;flex-direction:column;gap:2px;overflow-x:hidden;overflow-y:auto;padding:4px 9px 12px}
+  .dm-friend{width:100%;min-width:0;max-width:none;flex:none;margin:0;padding:12px 10px;border:0;border-bottom:1px solid #25333b;border-radius:10px;background:transparent}
+  .dm-friend.active{border-color:#25333b;background:#1d302e}
+  .dm-friend-avatar{width:46px;height:46px}
+  .dm-friend-info strong{font-size:13px}
+  .dm-friend-info small{font-size:10px}
+  .dm-window{display:none;min-height:0}
+  .dm-shell:not(.is-chat-open) .dm-window{display:none}
+  .dm-shell.is-chat-open .dm-sidebar{display:none}
+  .dm-shell.is-chat-open .dm-window{display:flex;flex:1;height:min(70dvh,760px);min-height:62dvh}
+  .dm-header{height:66px;padding:9px 11px}
+  .dm-stream{flex:1;min-height:0;max-height:none;padding:15px 12px}
+  .dm-bubble{max-width:88%}
+  .dm-compose{padding:9px 10px}
+  .dm-back{display:grid;width:38px;height:38px;flex:none;place-items:center;border:0;border-radius:50%;background:#31434a;color:#f2f7f8;font-size:21px;cursor:pointer}
+  .dm-header-person{gap:9px}
+}
+@media(min-width:801px){
+  .dm-back{display:none}
+  .dm-shell:not(.is-chat-open) .dm-window{display:flex}
+}
+@media(max-width:560px){
+  .dm-intro{margin-bottom:12px}
+  .dm-shell{border-radius:14px}
+  .dm-sidebar-head{padding:11px 12px 8px}
+  .dm-count{height:24px;min-width:24px}
+  .dm-friend{min-width:158px;gap:8px;padding:8px}
+  .dm-friend-info strong{font-size:11px}
+  .dm-friend-info small{font-size:9px}
+  .dm-header{gap:9px}
+  .dm-header-avatar{width:38px;height:38px}
+  .dm-header-info strong{font-size:12px}
+  .dm-stream{min-height:48vh;max-height:55vh;padding:13px 9px}
+  .dm-bubble{max-width:91%;padding:8px 10px 6px}
+  .dm-bubble-text{font-size:12px}
+  .dm-compose{gap:8px;padding:8px}
+  .dm-compose-field input{height:40px;font-size:12px}
+  .dm-send{width:40px;height:40px}
+}
+
+/* Live friend presence and in-app room invitations */
+.invite-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:3px;border-radius:20px;background:#f06487;color:#fff;font-size:10px;font-weight:800}
+.developer-credit{display:flex;align-items:center;justify-content:center;gap:5px 12px;flex-wrap:wrap;padding:13px 8px 20px;color:var(--muted);font-size:10px;text-align:center;line-height:1.5}
+.developer-credit strong{color:#d8d0ff}
+.developer-credit a{color:#bba8ff;text-decoration:none;font-weight:700}
+.developer-credit a:hover{text-decoration:underline}
+.invite-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:#050711c9;backdrop-filter:blur(8px)}
+.invite-card{width:min(540px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #34415e;border-radius:20px;background:linear-gradient(155deg,#171f36,#101625 65%);box-shadow:0 28px 90px #0009}
+.invite-card-head{padding:20px 20px 15px;border-bottom:1px solid #2d3853}
+.invite-card-head .eyebrow{color:#b9a4ff}
+.invite-card-head h2{margin:5px 0;font:700 22px "Space Grotesk"}
+.invite-card-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.invite-card-tools{padding:12px 16px 8px}
+.invite-card-tools input{width:100%;height:42px}
+.invite-online-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 18px 9px;color:var(--muted);font-size:11px}
+.invite-friend-list{flex:1;min-height:100px;overflow:auto;padding:0 12px 12px}
+.invite-friend{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid transparent;border-radius:13px}
+.invite-friend+.invite-friend{margin-top:4px}
+.invite-friend:hover{background:#202b45}
+.invite-avatar{width:40px;height:40px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#8067d9,#3985c4);font-weight:800;color:white}
+.invite-avatar img{width:100%;height:100%;object-fit:cover}
+.invite-friend-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.invite-friend-info strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.invite-friend-info small{font-size:10px;color:var(--muted)}
+.invite-online-dot{width:7px;height:7px;display:inline-block;margin-right:5px;border-radius:50%;background:#5d6a80}
+.invite-online-dot.online{background:#47d49a;box-shadow:0 0 0 3px #47d49a20}
+.invite-action{min-width:102px;justify-content:center}
+.invite-action.sent{border-color:#3d816c;color:#8be0ba;background:#17352f}
+.invite-action.accepted{border-color:#3d816c;color:#8be0ba}
+.invite-action:disabled{opacity:.55;cursor:not-allowed}
+.invite-card-foot{padding:12px 16px;border-top:1px solid #2d3853;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.invite-inbox-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:#050711c9;backdrop-filter:blur(8px)}
+.invite-inbox-card{width:min(430px,100%);border:1px solid #4e4779;border-radius:20px;padding:22px;background:linear-gradient(145deg,#211d3f,#11182a 74%);box-shadow:0 28px 90px #000a}
+.invite-inbox-icon{width:58px;height:58px;display:grid;place-items:center;margin-bottom:13px;border-radius:18px;background:#40336f;color:#d6caff;font-size:26px}
+.invite-inbox-card h2{margin:0 0 5px;font:700 21px "Space Grotesk"}
+.invite-inbox-card p{color:#b8c0d5;font-size:12px;line-height:1.7}
+.invite-inbox-detail{display:flex;flex-direction:column;gap:5px;margin:14px 0;padding:13px;border:1px solid #3a3a5c;border-radius:13px;background:#141a2c}
+.invite-inbox-detail strong{font-size:13px}
+.invite-inbox-detail small{font-size:11px;color:var(--muted)}
+.invite-inbox-actions{display:flex;gap:9px;margin-top:16px}
+.invite-inbox-actions button{flex:1;justify-content:center;min-height:43px}
+.invite-accept{background:linear-gradient(120deg,#28ae7b,#278c82);border:0;color:#fff}
+.invite-decline{background:#2a3045;border:1px solid #424d66;color:#e1e5f3}
+.invite-note{margin-top:10px;color:#8994ad;font-size:10px;text-align:center}
+@media(max-width:560px){
+  .developer-credit{font-size:9px;gap:4px 9px}
+  .invite-card{border-radius:16px;max-height:88vh}
+  .invite-card-head{padding:16px 16px 12px}
+  .invite-card-head h2{font-size:19px}
+  .invite-friend-list{padding:0 9px 10px}
+  .invite-friend{gap:8px;padding:9px 7px}
+  .invite-action{min-width:88px;padding:8px 9px;font-size:10px}
+  .invite-inbox-card{padding:18px}
+}
+
+/* First-class developer information */
+.about-page{max-width:840px;margin:0 auto;padding:clamp(8px,3vw,28px) 0 32px}
+.about-card{position:relative;overflow:hidden;margin-top:18px;padding:clamp(22px,5vw,48px);border:1px solid #4d4b82;border-radius:25px;background:radial-gradient(ellipse at 90% 0%,#5940a850,transparent 45%),linear-gradient(145deg,#171d35,#101827);box-shadow:0 20px 60px #0003}
+.about-mark{width:76px;height:76px;display:grid;place-items:center;margin-bottom:23px;border:1px solid #aa9aff66;border-radius:24px;background:linear-gradient(145deg,#9b7aff,#427fdb);color:white;font:700 34px "Space Grotesk";box-shadow:0 12px 35px #6f5bd744}
+.about-card h1{margin:7px 0 10px;font:700 clamp(34px,7vw,50px) "Space Grotesk";letter-spacing:-.05em}
+.about-lead{max-width:610px;margin:0;color:#dce2f4;font:600 clamp(16px,2vw,19px)/1.6 "DM Sans",sans-serif}
+.about-divider{width:64px;height:3px;margin:24px 0;border-radius:9px;background:linear-gradient(90deg,#9b7aff,#50b5d5)}
+.about-copy{max-width:650px;color:#aab5cb;font-size:14px;line-height:1.9}
+.about-youtube{margin-top:10px;text-decoration:none}
+.about-channel{margin-top:11px;color:#8795b4;font-size:11px}
+.about-footnote{margin:14px 4px 0;color:var(--muted);font-size:11px;line-height:1.7;text-align:center}
+
+/* Sender identity, sticker pack and conversation previews */
+.dm-bubble-sender{margin:0 0 4px;color:#9fd8c7;font-size:10px;font-weight:750;letter-spacing:.01em}
+.dm-bubble.mine .dm-bubble-sender{color:#b8eadb;text-align:right}
+.dm-bubble-text{white-space:pre-wrap}
+.dm-sticker-message{display:flex;align-items:center;flex-direction:column;gap:2px;padding:2px 5px 1px}
+.dm-sticker-message span{font-size:clamp(44px,7vw,68px);line-height:1.13;filter:drop-shadow(0 5px 7px #0004)}
+.dm-sticker-message small{color:#bcd7d1;font-size:10px;font-weight:650}
+.dm-bubble.is-sticker{min-width:110px;background:transparent;border-color:transparent;box-shadow:none;padding:3px 6px}
+.dm-bubble.mine.is-sticker{background:transparent;border-color:transparent}
+.dm-bubble.is-sticker .dm-bubble-meta{color:#9bb0b2}
+.dm-friend-tag{color:#8ea1aa!important}
+.dm-friend-info .dm-preview{max-width:100%;color:#bdcbd0;font-size:10px}
+
+.dm-unread-count{min-width:19px;height:19px;display:inline-grid;place-items:center;padding:0 5px;border-radius:50px;background:#19a878;color:#fff;font-size:10px;font-weight:800;line-height:1}
+.dm-read-tick{font-size:11px;letter-spacing:-2px;color:#9ad8cd}
+.dm-bubble.mine .dm-read-tick{color:#bcece0}
+.dm-friend-side{display:flex;align-self:stretch;flex:none;flex-direction:column;align-items:flex-end;justify-content:space-between;padding:3px 0}
+.dm-friend-side time{color:#7f969d;font-size:9px;white-space:nowrap}
+.dm-sticker-toggle{width:40px;height:40px;flex:none;display:grid;place-items:center;border:1px solid #40545d;border-radius:50%;background:#26353c;color:#d5e9e4;font-size:22px;cursor:pointer}
+.dm-sticker-toggle[aria-expanded="true"]{border-color:#50b895;background:#183d34;color:#a8f2d5}
+.dm-sticker-panel{flex:none;max-height:270px;overflow:auto;padding:11px 13px 13px;border-top:1px solid #33464d;background:#16252b}
+.dm-sticker-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 9px}
+.dm-sticker-heading strong{color:#e6f1ef;font-size:12px}
+.dm-sticker-heading small{color:#8fa7a9;font-size:10px}
+.dm-sticker-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.dm-sticker-option{min-width:0;min-height:74px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:7px 3px;border:1px solid #34474e;border-radius:12px;background:#202f35;color:#e7f2f0;cursor:pointer;transition:transform .14s,border-color .14s,background .14s}
+.dm-sticker-option:hover{transform:translateY(-2px);border-color:#56b89a;background:#28433e}
+.dm-sticker-option:disabled{opacity:.45;cursor:wait}
+.dm-sticker-option span{font-size:29px;line-height:1.1}
+.dm-sticker-option small{font-size:9px;color:#b6c7c8;white-space:nowrap}
+.dm-compose{gap:8px}
+.dm-header-actions{display:flex;align-items:center;gap:6px}
+.dm-search-panel{flex:none;padding:10px 13px;border-bottom:1px solid #2a3942;background:#16242a}
+.dm-search-form{display:flex;align-items:center;gap:7px}
+.dm-search-form input{flex:1;min-width:0;height:39px;padding:0 12px;border:1px solid #405159;border-radius:10px;background:#0c171c;color:#eef5f4;font-size:12px;outline:none}
+.dm-search-form input:focus{border-color:#65b99c;box-shadow:0 0 0 3px #65b99c22}
+.dm-search-form .btn{min-height:39px;padding:8px 11px}
+.dm-search-results{display:grid;gap:5px;max-height:190px;overflow:auto;margin-top:8px}
+.dm-search-result{display:flex;flex-direction:column;gap:4px;width:100%;padding:9px 11px;border:1px solid #30434a;border-radius:10px;background:#1c2d33;color:#e8f1f1;text-align:left}
+.dm-search-result:hover{border-color:#5baf92;background:#223b38}
+.dm-search-result strong{font-size:10px;color:#a9d8c8}
+.dm-search-result small{font-size:11px;color:#d7e1e1;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-search-empty{padding:8px 3px;color:#91a5aa;font-size:11px}
+.dm-search-hit{outline:2px solid #e6c86b;outline-offset:3px;box-shadow:0 0 0 6px #e6c86b20}
+.dm-reactions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.dm-reaction,.dm-reaction-add{min-width:30px;min-height:27px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 7px;border:1px solid #3a5057;border-radius:20px;background:#17272d;color:#e7f2ef;font-size:12px}
+.dm-reaction small{font-size:10px;color:#b9ccca}
+.dm-reaction.mine{border-color:#4caa8b;background:#194438;color:#b8f0da}
+.dm-reaction-add{min-width:27px;color:#a6bebc;background:#1a292e}
+.dm-reaction-picker{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px 5px;border:1px solid #344a50;border-radius:18px;background:#152329}
+.dm-reaction-picker button{width:29px;height:27px;min-height:27px;padding:0;border:0;border-radius:14px;background:transparent;color:#f2f6f5;font-size:15px}
+.dm-reaction-picker button:hover{background:#34534c}
+.dm-reaction:disabled,.dm-reaction-add:disabled,.dm-reaction-picker button:disabled{opacity:.45}
+@media(max-width:800px){
+  .dm-search-panel{padding:8px}
+  .dm-search-form{gap:5px}
+  .dm-search-form .btn{padding:7px 9px;font-size:11px}
+  .dm-search-results{max-height:160px}
+  .dm-reaction-picker{max-width:100%}
+}
 @media(max-width:800px){
   .dm-sticker-panel{max-height:220px;padding:9px}
   .dm-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -331,6 +524,8 @@ const DM_STICKERS=[
   {id:"eyes",emoji:"👀",label:"Lihat nih"},
   {id:"ok",emoji:"👌",label:"Oke"}
 ];
+const DM_REACTIONS=["👍","❤️","😂","🔥","😮","😢","🎉","👏"];
+let dmFocusMessageId="",dmSearchOpen=false;
 const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
@@ -499,10 +694,10 @@ async function addFriend(tag){try{await api("/friend-requests",{method:"POST",bo
 async function requests(){try{const r=await api("/friend-requests");$("#requests").innerHTML=r.requests.length?r.requests.map(p=>'<div class="person-card" style="margin-bottom:8px"><div class="mini">'+esc(initials(p.display_name))+'</div><div style="flex:1"><b>'+esc(p.display_name)+'</b><small class="muted" style="display:block">'+esc(p.friend_tag)+'</small></div><button class="btn primary" data-accept="'+p.id+'">✓</button></div>').join(""):"<span class=muted>Tidak ada permintaan baru.</span>";$("#requests").querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{try{await api("/friend-requests/"+b.dataset.accept+"/accept",{method:"POST",body:"{}"});await friends();go("friends");notice("Teman ditambahkan.")}catch(e){notice(e.message)}})}catch(e){$("#requests").textContent=e.message}}
 async function viewProfile(tag){try{const r=await api("/profiles/"+encodeURIComponent(tag));S.viewData=r;S.viewTag=tag;S.screen="profile";document.querySelectorAll("[data-screen]").forEach(b=>b.classList.remove("active"));profile(r.profile);profileStats(r)}catch(e){notice(e.message)}}
 function messages(){
-  stopDm();
+  stopDm();dmFocusMessageId="";dmSearchOpen=false;
   const c=$("#content");
   const selected=S.friends.find(p=>p.user_id===S.peer);
-  c.innerHTML='<div class="dm-page"><section class="dm-intro"><div><div class="eyebrow">PRIVATE CONVERSATIONS</div><h1>Pesan</h1><p>Chat pribadi dengan teman-temanmu.</p></div></section><div class="dm-shell '+(selected?"is-chat-open":"")+'"><aside class="dm-sidebar"><div class="dm-sidebar-head"><div><div class="eyebrow">YOUR CONTACTS</div><h2>Semua percakapan</h2></div><span class="dm-count">'+S.friends.length+'</span></div><label class="dm-search-wrap"><span>⌕</span><input id="dmFilter" type="search" placeholder="Cari teman..." autocomplete="off" aria-label="Cari teman untuk mengirim pesan"></label><div class="dm-friend-list" id="dmFriends"></div></aside><section class="dm-window"><header id="dmHeader" class="dm-header"><div class="dm-header-person"><div class="dm-header-avatar">✉</div><div class="dm-header-info"><strong>Pilih teman</strong><small>Pilih kontak untuk memulai percakapan</small></div></div></header><div class="dm-stream" id="dmStream" role="log" aria-live="polite" aria-relevant="additions text"><div class="dm-empty">Pilih teman dari daftar untuk membuka percakapan.</div></div><div class="dm-sticker-panel hidden" id="dmStickerPanel" aria-label="Pilih stiker"><div class="dm-sticker-heading"><strong>Stiker</strong><small>Paket ekspresi · siap dikirim</small></div><div class="dm-sticker-grid">'+DM_STICKERS.map(s=>'<button type="button" class="dm-sticker-option" data-sticker="'+esc(s.id)+'" aria-label="'+esc(s.label)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="dmForm" class="dm-compose"><button type="button" class="dm-sticker-toggle" id="dmStickerToggle" aria-label="Buka stiker" aria-expanded="false">☺</button><label class="dm-compose-field"><input id="dmInput" placeholder="Ketik pesan..." maxlength="2000" autocomplete="off" disabled aria-label="Ketik pesan"></label><button class="dm-send" type="submit" id="dmSend" disabled aria-label="Kirim pesan">➤</button></form></section></div></div>';
+  c.innerHTML='<div class="dm-page"><section class="dm-intro"><div><div class="eyebrow">PRIVATE CONVERSATIONS</div><h1>Pesan</h1><p>Chat pribadi dengan teman-temanmu.</p></div></section><div class="dm-shell '+(selected?"is-chat-open":"")+'"><aside class="dm-sidebar"><div class="dm-sidebar-head"><div><div class="eyebrow">YOUR CONTACTS</div><h2>Semua percakapan</h2></div><span class="dm-count">'+S.friends.length+'</span></div><label class="dm-search-wrap"><span>⌕</span><input id="dmFilter" type="search" placeholder="Cari teman..." autocomplete="off" aria-label="Cari teman untuk mengirim pesan"></label><div class="dm-friend-list" id="dmFriends"></div></aside><section class="dm-window"><header id="dmHeader" class="dm-header"><div class="dm-header-person"><div class="dm-header-avatar">✉</div><div class="dm-header-info"><strong>Pilih teman</strong><small>Pilih kontak untuk memulai percakapan</small></div></div></header><section id="dmSearchPanel" class="dm-search-panel hidden"><form id="dmSearchForm" class="dm-search-form"><input id="dmMessageSearch" type="search" minlength="2" maxlength="80" autocomplete="off" placeholder="Cari isi pesan (min. 2 karakter)..." aria-label="Cari pesan dalam percakapan"><button class="btn primary" type="submit">Cari</button><button class="btn ghost" type="button" id="dmSearchClose" aria-label="Tutup pencarian">×</button></form><div id="dmSearchResults" class="dm-search-results" aria-live="polite"></div></section><div class="dm-stream" id="dmStream" role="log" aria-live="polite" aria-relevant="additions text"><div class="dm-empty">Pilih teman dari daftar untuk membuka percakapan.</div></div><div class="dm-sticker-panel hidden" id="dmStickerPanel" aria-label="Pilih stiker"><div class="dm-sticker-heading"><strong>Stiker</strong><small>Paket ekspresi · siap dikirim</small></div><div class="dm-sticker-grid">'+DM_STICKERS.map(s=>'<button type="button" class="dm-sticker-option" data-sticker="'+esc(s.id)+'" aria-label="'+esc(s.label)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="dmForm" class="dm-compose"><button type="button" class="dm-sticker-toggle" id="dmStickerToggle" aria-label="Buka stiker" aria-expanded="false">☺</button><label class="dm-compose-field"><input id="dmInput" placeholder="Ketik pesan..." maxlength="2000" autocomplete="off" disabled aria-label="Ketik pesan"></label><button class="dm-send" type="submit" id="dmSend" disabled aria-label="Kirim pesan">➤</button></form></section></div></div>';
   const list=$("#dmFriends");
   if(!S.friends.length)list.innerHTML='<div class="dm-no-friends">Belum ada teman.<br>Tambahkan teman terlebih dahulu untuk mulai mengobrol.</div>';
   else list.innerHTML=S.friends.map(p=>{
@@ -512,7 +707,7 @@ function messages(){
     const unread=Math.max(0,Number(p.unread_count)||0);
     return '<button type="button" data-peer="'+esc(p.user_id)+'" class="dm-friend '+(S.peer===p.user_id?"active":"")+'"><span class="dm-friend-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</span><span class="dm-friend-info"><strong>'+esc(p.display_name)+'</strong><small class="dm-friend-tag">'+esc(p.friend_tag)+'</small><small class="dm-preview">'+esc(last)+'</small></span><span class="dm-friend-side"><time>'+esc(time)+'</time>'+(unread?'<span class="dm-unread-count" aria-label="'+unread+' pesan belum dibaca">'+(unread>99?"99+":unread)+'</span>':'')+'<i class="dm-friend-state '+(p.presence==="online"?"online":"")+'" title="'+esc(p.presence)+'"></i></span></button>';
   }).join("");
-  list.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{S.peer=b.dataset.peer;messages()});
+  list.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{dmFocusMessageId="";dmSearchOpen=false;S.peer=b.dataset.peer;messages()});
   $("#dmFilter").oninput=e=>{
     const query=e.target.value.trim().toLowerCase();
     list.querySelectorAll("[data-peer]").forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(query)});
@@ -529,6 +724,7 @@ function messages(){
 function listUnreadBadge(peerId){const row=Array.from(document.querySelectorAll("#dmFriends [data-peer]")).find(x=>x.dataset.peer===peerId);return row?.querySelector(".dm-unread-count")||null}
 function stopDm(){clearInterval(S.dmPoll);S.dmPoll=null}
 async function dmLoad(){
+  const aroundId=dmFocusMessageId;
   const peerId=S.peer;
   const p=S.friends.find(x=>x.user_id===peerId);
   if(!p||S.screen!=="messages")return;
@@ -537,13 +733,17 @@ async function dmLoad(){
   const send=$("#dmSend");
   if(!stream||!input||!send)return;
   const nearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<90;
-  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
+  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button type="button" id="dmSearchToggle" class="btn ghost" aria-expanded="false">⌕ Cari</button><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
   $("#dmBack").onclick=()=>{stopDm();S.peer=null;messages()};
   $("#peerProfile").onclick=()=>{stopDm();viewProfile(p.friend_tag)};
+  $("#dmSearchToggle").setAttribute("aria-expanded",String(dmSearchOpen));
+  $("#dmSearchToggle").onclick=()=>{dmSearchOpen=!dmSearchOpen;const panel=$("#dmSearchPanel"),button=$("#dmSearchToggle");panel.classList.toggle("hidden",!dmSearchOpen);button.setAttribute("aria-expanded",String(dmSearchOpen));if(dmSearchOpen){$("#dmSearchResults").textContent="Cari isi pesan dalam percakapan ini. Maksimal 50 hasil." ;$("#dmMessageSearch").focus()}};
+  $("#dmSearchForm").onsubmit=dmSearchSubmit;
+  $("#dmSearchClose").onclick=()=>{dmSearchOpen=false;$("#dmSearchPanel").classList.add("hidden");$("#dmSearchToggle").setAttribute("aria-expanded","false")};
   input.disabled=false;
   send.disabled=false;
   try{
-    const r=await api("/dm?with="+encodeURIComponent(peerId));
+    const r=await api("/dm?with="+encodeURIComponent(peerId)+(aroundId?"&around="+encodeURIComponent(aroundId):""));
     if(peerId!==S.peer||S.screen!=="messages")return;
     const rows=r.messages||[];
     if(Number(r.markedReadCount)>0){
@@ -564,13 +764,63 @@ async function dmLoad(){
       const senderName=mine?(S.me.display_name||"Kamu"):(m.display_name||p.display_name||"Teman");const sender=mine?"Kamu · "+senderName:senderName;const senderAvatar=mine?(S.me.avatar_url||""):(m.avatar_url||p.avatar_url||"");
       const sticker=String(m.message_type||"text")==="sticker"?DM_STICKERS.find(x=>x.id===m.sticker_id):null;
       const body=sticker?'<div class="dm-sticker-message" role="img" aria-label="'+esc(sticker.label)+'"><span>'+sticker.emoji+'</span><small>'+esc(sticker.label)+'</small></div>':'<div class="dm-bubble-text">'+esc(m.body)+'</div>';
-      return separator+'<article class="dm-bubble '+(mine?"mine":"")+(sticker?" is-sticker":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-sender"><span class="dm-sender-avatar">'+(senderAvatar?'<img src="'+esc(senderAvatar)+'" alt="">':esc(initials(senderName)))+'</span><span>'+esc(sender)+'</span></div>'+body+'<div class="dm-bubble-meta"><time>'+esc(time)+'</time>'+(mine?'<span class="dm-read-tick" aria-label="'+(m.read_at?"Dibaca":"Terkirim")+'" title="'+(m.read_at?"Sudah dibaca":"Terkirim")+'">'+(m.read_at?"✓✓":"✓")+'</span>':'')+'</div></article>';
+      const reactions=(Array.isArray(m.reactions)?m.reactions:[]).filter(r=>DM_REACTIONS.includes(r.emoji));
+      const reactionChips=reactions.map(r=>'<button type="button" class="dm-reaction '+(r.reacted?"mine":"")+'" data-react-message="'+esc(m.id)+'" data-react-emoji="'+esc(r.emoji)+'" aria-pressed="'+(r.reacted?"true":"false")+'"><span>'+esc(r.emoji)+'</span><small>'+Math.max(0,Number(r.count)||0)+'</small></button>').join("");
+      const reactionChoices=DM_REACTIONS.map(emoji=>'<button type="button" data-react-message="'+esc(m.id)+'" data-react-emoji="'+esc(emoji)+'" aria-label="Reaksi '+esc(emoji)+'">'+esc(emoji)+'</button>').join("");
+      const reactionBar='<div class="dm-reactions">'+reactionChips+'<button type="button" class="dm-reaction-add" data-reaction-toggle="'+esc(m.id)+'" aria-expanded="false" aria-label="Tambahkan reaksi">＋</button><span class="dm-reaction-picker hidden" data-reaction-picker="'+esc(m.id)+'">'+reactionChoices+'</span></div>';
+      return separator+'<article class="dm-bubble '+(mine?"mine":"")+(sticker?" is-sticker":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-sender"><span class="dm-sender-avatar">'+(senderAvatar?'<img src="'+esc(senderAvatar)+'" alt="">':esc(initials(senderName)))+'</span><span>'+esc(sender)+'</span></div>'+body+'<div class="dm-bubble-meta"><time>'+esc(time)+'</time>'+(mine?'<span class="dm-read-tick" aria-label="'+(m.read_at?"Dibaca":"Terkirim")+'" title="'+(m.read_at?"Sudah dibaca":"Terkirim")+'">'+(m.read_at?"✓✓":"✓")+'</span>':'')+'</div>'+reactionBar+'</article>';
     }).join("");
     stream.innerHTML=content||'<div class="dm-empty">Belum ada pesan di sini.<br>Kirim pesan atau stiker pertama untuk memulai percakapan. 👋</div>';
-    if(nearBottom)stream.scrollTop=stream.scrollHeight;
+    stream.querySelectorAll("[data-reaction-toggle]").forEach(button=>button.onclick=()=>{
+      const messageId=button.dataset.reactionToggle;
+      const picker=Array.from(stream.querySelectorAll("[data-reaction-picker]")).find(x=>x.dataset.reactionPicker===messageId);
+      if(!picker)return;
+      picker.classList.toggle("hidden");
+      button.setAttribute("aria-expanded",String(!picker.classList.contains("hidden")));
+    });
+    stream.querySelectorAll("[data-react-message]").forEach(button=>button.onclick=()=>dmReact(button.dataset.reactMessage,button.dataset.reactEmoji,button));
+    if(aroundId){
+      const target=Array.from(stream.querySelectorAll("[data-message-id]")).find(x=>x.dataset.messageId===aroundId);
+      if(target){target.classList.add("dm-search-hit");target.scrollIntoView({block:"center",behavior:"smooth"});}
+    }else if(nearBottom)stream.scrollTop=stream.scrollHeight;
   }catch(e){notice(e.message)}
   stopDm();
   if(peerId===S.peer&&S.screen==="messages")S.dmPoll=setInterval(dmLoad,3500);
+}
+async function dmSearchSubmit(e){
+  e.preventDefault();
+  const peerId=S.peer,query=$("#dmMessageSearch").value.trim(),results=$("#dmSearchResults");
+  if(!peerId)return;
+  if(query.length<2){results.innerHTML='<div class="dm-search-empty">Masukkan minimal 2 karakter untuk mencari pesan.</div>';return;}
+  results.textContent="Mencari pesan...";
+  try{
+    const r=await api("/dm/search?with="+encodeURIComponent(peerId)+"&q="+encodeURIComponent(query));
+    if(peerId!==S.peer||S.screen!=="messages")return;
+    const rows=r.messages||[];
+    const peer=S.friends.find(x=>x.user_id===peerId);
+    results.innerHTML=rows.length?rows.map(m=>{
+      const stamp=new Date(String(m.created_at||"").replace(" ","T")+"Z");
+      const time=Number.isNaN(stamp.getTime())?"":stamp.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+      const sender=String(m.sender_id)===String(S.me.user_id||S.me.id)?"Kamu":(m.display_name||peer?.display_name||"Teman");
+      return '<button type="button" class="dm-search-result" data-dm-search-result="'+esc(m.id)+'"><strong>'+esc(sender)+' · '+esc(time)+'</strong><small>'+esc(m.body)+'</small></button>';
+    }).join(""):'<div class="dm-search-empty">Tidak ada pesan yang cocok dalam percakapan ini.</div>';
+    results.querySelectorAll("[data-dm-search-result]").forEach(button=>button.onclick=()=>{
+      dmFocusMessageId=button.dataset.dmSearchResult;
+      dmSearchOpen=false;
+      $("#dmSearchPanel").classList.add("hidden");
+      $("#dmSearchToggle").setAttribute("aria-expanded","false");
+      dmLoad();
+    });
+  }catch(error){results.innerHTML='<div class="dm-search-empty">'+esc(error.message)+'</div>'}
+}
+async function dmReact(messageId,emoji,button){
+  if(!messageId||!DM_REACTIONS.includes(emoji)||button?.disabled)return;
+  if(button)button.disabled=true;
+  try{
+    await api("/dm/"+encodeURIComponent(messageId)+"/reactions",{method:"POST",body:JSON.stringify({emoji})});
+    await dmLoad();
+  }catch(error){notice(error.message)}
+  finally{if(button?.isConnected)button.disabled=false;}
 }
 async function dmSend(e){
   e.preventDefault();
@@ -579,7 +829,7 @@ async function dmSend(e){
   send.disabled=true;
   try{
     await api("/dm",{method:"POST",body:JSON.stringify({to:peerId,type:"text",body})});
-    if(peerId===S.peer){input.value="";await dmLoad();friends();}
+    if(peerId===S.peer){input.value="";dmFocusMessageId="";await dmLoad();friends();}
   }catch(e){notice(e.message)}
   finally{if(send.isConnected)send.disabled=false;}
 }
@@ -590,6 +840,7 @@ async function dmSendSticker(stickerId,button){
   try{
     await api("/dm",{method:"POST",body:JSON.stringify({to:peerId,type:"sticker",stickerId})});
     if(peerId===S.peer){
+      dmFocusMessageId="";
       $("#dmStickerPanel")?.classList.add("hidden");
       $("#dmStickerToggle")?.setAttribute("aria-expanded","false");
       await dmLoad();
