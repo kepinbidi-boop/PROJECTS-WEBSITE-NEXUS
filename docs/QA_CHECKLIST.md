@@ -282,3 +282,5 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Authenticated two-account search/reaction E2E is pending.
 - [ ] Physical Android/mobile and desktop visual QA is pending.
 - [ ] Do not deploy the Worker until migration 0006 is applied to the dedicated D1 database and the updated APP_HTML is verified byte-identical.
+
+- [x] Searching to an older DM message preserves the anchored history window while polling continues; switching contacts or sending a message resets to the latest window.
