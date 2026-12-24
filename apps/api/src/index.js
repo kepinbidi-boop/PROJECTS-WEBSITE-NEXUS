@@ -142,6 +142,12 @@ async function roomMember(env, roomId, userId) {
   return env.DB.prepare("SELECT role FROM room_members WHERE room_id=? AND user_id=? AND left_at IS NULL").bind(roomId,userId).first();
 }
 
+const PUBLIC_ROOM_MEMBERSHIP_UPSERT_SQL = `
+INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer')
+ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL
+WHERE room_members.left_at IS NOT NULL
+`;
+
 const FRIEND_ACTIVITY_SQL = `
 WITH candidate_activity AS (
   SELECT
@@ -781,7 +787,7 @@ async function handle(request, env) {
       let membership=await roomMember(env,roomId,user.id);
       let newlyJoined=false;
       if (!membership && room.visibility === "public" && !room.closed_at) {
-        const joined=await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL WHERE room_members.left_at IS NOT NULL").bind(roomId,user.id).run();
+        const joined=await env.DB.prepare(PUBLIC_ROOM_MEMBERSHIP_UPSERT_SQL).bind(roomId,user.id).run();
         newlyJoined=Number(joined.meta?.changes||0)>0;
         membership=await roomMember(env,roomId,user.id);
       }
