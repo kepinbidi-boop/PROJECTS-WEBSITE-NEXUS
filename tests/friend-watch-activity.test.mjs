@@ -231,3 +231,16 @@ test("room session creation is idempotent under repeated detail and join request
     assert.equal(active.n,1);
   }finally{db.close()}
 });
+
+test("room chat keeps the draft until the server accepts and prevents duplicate submits",()=>{
+  const start=web.indexOf("async function sendRoom(e)");
+  const end=web.indexOf("async function roomMessages()",start);
+  assert.ok(start>=0&&end>start);
+  const route=web.slice(start,end);
+  assert.match(route,/if\(!body\|\|!S\.room\|\|send\?\.disabled\)return/);
+  assert.match(route,/send\.disabled=true/);
+  assert.match(route,/await api\("\/rooms\/"\+S\.room\.id\+"\/messages"/);
+  assert.ok(route.indexOf("await api(")<route.indexOf("input.value.trim()===body"));
+  assert.match(route,/finally\{/);
+  assert.match(route,/send\?\.isConnected/);
+});
