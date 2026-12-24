@@ -264,7 +264,7 @@ test("public room membership upsert emits one join transition and is idempotent"
     const end=api.indexOf('if (action === "join" && request.method === "POST")',start);
     const route=api.slice(start,end);
     assert.match(route,/if\\(newlyJoined\\)/);
-    assert.match(route,/room_events\\(room_id,user_id,event_type,payload\\).*member\\.joined/s);
-    assert.match(route,/notifyRoom\\(env,roomId,"member\\.joined"/);
+    assert.ok(route.includes("room_events(room_id,user_id,event_type,payload)")&&route.includes("member.joined"));
+    assert.ok(route.includes('notifyRoom(env,roomId,"member.joined"'));
   }finally{db.close()}
 });
