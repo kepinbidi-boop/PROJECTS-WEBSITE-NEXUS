@@ -136,3 +136,12 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Browser presence refresh runs on visibility resume, focus, and network reconnection. The pagehide session disconnect and 30-second stale heartbeat threshold remain.
 - YouTube Live ENDED and embed errors provide an in-room manual reconnect path, retain a direct YouTube fallback, and host-side errors publish a buffering event to other room members.
 - Worker and frontend embedded HTML were verified byte-identical at the current branch head. Full CI snapshot is pending before production deploy.
+
+## Production release — Worker v21 — 2026-12-24
+- D1 migration 0005 adds read_at and idx_dm_unread_recipient. The 26 pre-existing messages were backfilled with their own created_at value so historical messages start in read state.
+- GET /api/dm validates friendship, marks only sender=peer and recipient=current-user rows read, then returns read_at. Friends query returns a directional unread_count. The UI reflects ✓/✓✓ read status and per-friend unread badges.
+- Browser focus/visibility/network-online hooks refresh the session heartbeat after mobile background timer throttling. Presence remains heartbeat-based with 30-second freshness.
+- Live ended and embed error callbacks do not close the room. They show a manual reconnect control; host errors update shared playback to buffering and retain the direct YouTube fallback.
+- CI #186 passed 58 static/source checks, 61 behavior tests and both live HTTP smoke checks. Public homepage and health endpoint are reachable; health shows D1 connected.
+- Worker v21 is routed to 100% traffic and retains the dedicated D1 binding. Frontend and Worker APP_HTML were byte-identical before deployment.
+- Remaining verification: authenticated two-account read-receipt E2E and physical Android screen review were not performed in this release.
