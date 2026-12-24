@@ -148,3 +148,14 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - CI run #186 passed 58 static/source checks, 61 behavior tests, and both live HTTP smoke checks. The public homepage returns HTTP 200; health returns HTTP 200 with database connected.
 - Worker v21 is deployed at 100% traffic with the dedicated Watch Together D1 binding unchanged. Frontend and embedded Worker HTML were verified byte-identical before upload.
 - A dedicated authenticated two-user live read-receipt test was not run; interaction coverage is from the isolated SQLite/API source tests plus production health verification.
+
+## Room realtime release — Worker v23 — 2026-12-24
+- Added a SQLite-backed Durable Object class RoomHub with the ROOM_HUB binding and migration tag v1. The binding is dedicated to Watch Together and leaves the existing D1 database binding unchanged.
+- Authenticated room members can open /api/rooms/:id/socket. Session bearer tokens are passed only via the WebSocket subprotocol; the token is never placed in the URL. The API validates the current session and active room membership before proxying the upgrade.
+- RoomHub broadcasts persisted room events to connected viewers: message.created, playback.changed, member.joined, member.left and room.closed. Client-to-server messages are limited to ping/pong; arbitrary client commands close with policy code 1008.
+- When WebSocket is open, event polling becomes a slower safety check (10 seconds) and member polling backs off to 15 seconds. When disconnected, the client restores 1.6-second event polling and 5-second member polling, then retries the socket with bounded exponential backoff.
+- D1 remains the source of truth for messages, playback state, room membership and event history. Durable Object state is used for live connections only.
+- Worker v23 is deployed at 100% traffic with D1 and ROOM_HUB bindings. The latest web HTML was verified byte-identical to the APP_HTML embedded in the Worker.
+- CI run #203 passed 63 source/static checks, 67 behavior tests and three live smoke checks: homepage HTTP 200, anonymous room-socket request HTTP 401, and health HTTP 200 with D1 connected.
+- Limitation: an authenticated, two-device browser WebSocket E2E was not run in this release. Live socket handshake and cross-client delivery still require a logged-in room test; polling fallback remains active meanwhile.
+- Next planned social upgrade: private-message search and emoji reactions, followed by a privacy-aware friend watch-activity panel.
