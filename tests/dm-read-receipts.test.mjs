@@ -57,7 +57,7 @@ test("unread counter is directional and excludes messages sent by the current us
 });
 
 test("DM APIs expose read_at and accept read markers only for authenticated friend pairs",()=>{
- assert.match(api,/if \(path === "\/api\/dm\/read" && request\.method === "POST"\)/);
+ assert.match(api,/UPDATE dm_messages SET read_at=CURRENT_TIMESTAMP/);
  assert.match(api,/sender_id=\? AND recipient_id=\? AND read_at IS NULL/);
  assert.match(api,/m\.read_at/);
  assert.match(api,/unread_count/);
@@ -72,6 +72,6 @@ test("mobile and desktop DM show unread badges and delivered/read ticks",()=>{
 
 test("DM screen marks received messages read when the conversation is open",()=>{
  const load=web.slice(web.indexOf("async function dmLoad()"),web.indexOf("async function dmSend("));
- assert.match(load,/api\("\/dm\/read"/);
+ assert.match(load,/markedReadCount/);
  assert.match(load,/readCount/);
 });
