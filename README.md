@@ -167,3 +167,9 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - The endpoint returns a bounded result set (1–30 rows) and does not expose room IDs, invite tokens, session tokens, email addresses, or private messages.
 - No database migration is required. The branch keeps the editable web source and Worker-embedded HTML byte-identical.
 - Release gate: run automated CI, authenticated multi-account privacy tests, and physical mobile QA before deployment. Production Worker and D1 were not changed by this branch.
+
+## Additional audit fixes — implementation branch
+- Friend Tag lookup now follows profile visibility: non-friends cannot retrieve bio/avatar from friends-only or private profiles.
+- Shared profile statistics and history now exclude sessions from private rooms; account owners still see their complete personal history.
+- Room detail reloads create a fresh watch session for an existing authorized member when no active session remains.
+- Stale open watch sessions are finalized before personal history/stat queries after ten minutes without any valid recent account-session heartbeat. This prevents abandoned sessions from increasing watch-time indefinitely while allowing multi-session accounts to remain active.
