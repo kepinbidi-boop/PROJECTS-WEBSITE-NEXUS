@@ -173,3 +173,5 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - Shared profile statistics and history now exclude sessions from private rooms; account owners still see their complete personal history.
 - Room detail reloads create a fresh watch session for an existing authorized member when no active session remains.
 - Stale open watch sessions are finalized before personal history/stat queries after ten minutes without any valid recent account-session heartbeat. This prevents abandoned sessions from increasing watch-time indefinitely while allowing multi-session accounts to remain active.
+
+- Room-session restoration uses a single conditional INSERT so repeated room-detail requests do not create duplicate active watch sessions.
