@@ -25,9 +25,15 @@ test("late playback events advance the target by server event age", () => {
   const sync = section("function sync(", "function stopRoom(");
   assert.match(sync, /playbackTargetSeconds/);
 
-  const polling = section("function pollRoom()", "function playbackTargetSeconds(");
-  assert.match(polling, /sync\(JSON\.parse\(x\.payload/);
-  assert.match(polling, /x\.created_at/);
+  const eventHandler = section("function applyRoomEvent(", "async function pollRoomEvents(");
+  assert.match(eventHandler, /playback\.changed/);
+  assert.match(eventHandler, /sync\(payload,createdAt\)/);
+  assert.match(eventHandler, /event\.createdAt\|\|event\.created_at/);
+
+  const polling = section("async function pollRoomEvents()", "function setRoomPollInterval(");
+  assert.match(polling, /\/events\?after=/);
+  assert.match(polling, /applyRoomEvent\(event\)/);
+  assert.match(polling, /S\.cursor=Math\.max/);
 });
 
 test("playback target adds elapsed time only while the host is playing", () => {
