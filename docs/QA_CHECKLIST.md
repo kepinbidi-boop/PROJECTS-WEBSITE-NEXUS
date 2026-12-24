@@ -299,3 +299,9 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Duplicate room message submissions are blocked while one send is pending.
 - [x] A new draft typed while a previous send is pending is not cleared by the previous request.
 - [ ] Live two-account chat delivery and mobile interaction remain release gates.
+
+### Public room auto-join realtime event — implementation branch
+- [x] Public room detail auto-join emits one member.joined event and broadcasts it to RoomHub.
+- [x] Repeated detail requests do not duplicate the membership event when membership is already active.
+- [x] Rejoining after leaving restores membership and emits a new event.
+- [ ] Authenticated simultaneous two-device delivery remains a live E2E release gate.
