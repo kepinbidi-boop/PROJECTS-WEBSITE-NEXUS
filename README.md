@@ -123,3 +123,11 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - The member-scoped direct invite API, WhatsApp-style mobile DM list/chat navigation, and Narevv developer page are included in this deployment.
 - Final CI run #130: 48 static/source/syntax checks passed, 37 behavior tests passed, and the live homepage + health endpoint smoke tests passed.
 - Separate three-account E2E passed, including a non-host member inviting their own friend to a private room without a share URL. QA data and the test registration rate-limit bucket were removed and verified absent.
+
+## Follow-up UX and presence — 2026-12-24
+- DM bubble sender identity is now stronger: avatar + sender label on every message, current-user label “Kamu · [display name]”, other participant display name, sent tick, and WhatsApp-like right/left alignment.
+- Presence online freshness was tightened from 60 to 30 seconds in friend search/list queries; heartbeat remains 15 seconds. This shortens stale-online display after a tab is closed or connection drops.
+- The updated web HTML is verified byte-for-byte identical to the Worker APP_HTML bundle.
+- Cloudflare Worker version 20 is active at 100% traffic with the dedicated D1 binding unchanged.
+- Public homepage and health endpoint were fetched successfully; health reports database connected. A browser-authenticated visual check of DM bubbles on a logged-in account is still pending.
+- Existing built-in sticker picker and YouTube Live ENDED guard remain in source.
