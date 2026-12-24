@@ -233,3 +233,13 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Frontend source and Worker embedded HTML are byte-identical.
 - [x] Public homepage and health fetched; health reports DB connected.
 - [ ] Logged-in mobile DM visual smoke test is still pending.
+
+### DM read receipts, presence resume and Live recovery — 2026-12-24
+- [x] Additive migration 0005 adds dm_messages.read_at and unread lookup index.
+- [x] Historical messages are backfilled as read using their original created_at; 26 existing messages were retained.
+- [x] Opening a conversation marks only messages from that friend to the current account as read.
+- [x] DM friend list displays directional unread count; sent messages show ✓ and read messages show ✓✓.
+- [x] Presence refreshes on visibility resume, browser focus and network online events; existing pagehide disconnect remains.
+- [x] YouTube Live ended/error state shows an in-room reconnect action and YouTube fallback link; host errors broadcast buffering state.
+- [x] Production D1 migration verified; final Worker deployment waits for full CI on a byte-identical web/Worker source snapshot.
+- [ ] Live two-account read-receipt interaction has not yet been exercised with dedicated temporary accounts; schema and query behavior are covered by local automated tests.
