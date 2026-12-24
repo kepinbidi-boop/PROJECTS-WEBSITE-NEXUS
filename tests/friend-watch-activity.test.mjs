@@ -190,9 +190,9 @@ test("room detail reload starts a new watch session after stale sessions are fin
   assert.ok(start>=0&&end>start);
   const route=api.slice(start,end);
   assert.match(route,/await finalizeStaleWatchSessions\(env\.DB,user\.id\)/);
-  assert.match(route,/SELECT id FROM watch_sessions WHERE room_id=\? AND user_id=\? AND ended_at IS NULL/);
-  assert.match(route,/INSERT INTO watch_sessions\(id,room_id,user_id,video_id\) VALUES\(\?,\?,\?,\?\)/);
-  assert.ok(route.indexOf("if (!membership)")<route.indexOf("INSERT INTO watch_sessions"));
+  assert.match(route,/ensureActiveWatchSession\\(env\\.DB,roomId,user\\.id,room\\.video_id\\)/);
+  assert.match(api,/const ENSURE_ACTIVE_WATCH_SESSION_SQL = \`[\\s\\S]*?WHERE NOT EXISTS\\(/);
+  assert.ok(route.indexOf("if (!membership)")<route.indexOf("ensureActiveWatchSession"));
 });
 
 test("history and statistics endpoints finalize stale sessions before aggregation",()=>{
