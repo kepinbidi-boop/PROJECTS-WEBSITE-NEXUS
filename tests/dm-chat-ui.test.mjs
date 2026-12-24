@@ -109,7 +109,7 @@ test("DM bubbles include sender avatar, clear names, right/left alignment and se
   assert.match(load,/senderName/);
   assert.match(load,/mine\?"Kamu · "/);
   assert.match(load,/dm-bubble \\?/);
-  assert.match(load,/aria-label="Terkirim"/);
+  assert.match(load,/m\.read_at\?"Dibaca":"Terkirim"/);
   assert.match(html,/\.dm-bubble\.mine\{align-self:flex-end/);
   assert.match(html,/\.dm-bubble\{position:relative;max-width:min\(78%,620px\);align-self:flex-start/);
 });
