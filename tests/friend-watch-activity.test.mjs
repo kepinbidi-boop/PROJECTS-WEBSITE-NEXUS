@@ -64,7 +64,7 @@ function createDb(){
   addWatch.run("watch-private-history","room-private-history","friend-private-history","public00003","Must remain hidden",isoOffset(-3600000),isoOffset(-1800000),1800);
   addWatch.run("watch-private-room","room-private","friend-private-room","private0001","Private movie",isoOffset(-3600000),isoOffset(-1800000),1800);
   addWatch.run("watch-private-room-public","room-active","friend-private-room","public00001","Public movie",isoOffset(-7200000),isoOffset(-6900000),1800);
-  addWatch.run("watch-stale","room-stale","friend-stale","stale000001","Stale session",isoOffset(-120000),null,0);
+  addWatch.run("watch-stale","room-stale","friend-stale","stale000001","Stale session",isoOffset(-15*60*1000),null,0);
   addWatch.run("watch-stranger","room-stranger","stranger","strang00001","Not a friend",isoOffset(-3600000),isoOffset(-1800000),1800);
   return db;
 }
@@ -217,4 +217,17 @@ test("profile endpoints use visibility-aware search and exclude private rooms fr
   assert.match(api.slice(searchStart,searchEnd),/FRIEND_TAG_SEARCH_SQL/);
   assert.match(tagSearchSql,/p\.profile_visibility='public'/);
   assert.match(tagSearchSql,/FROM friendships f WHERE f\.user_id=\? AND f\.friend_id=p\.user_id/);
+});
+
+test("room session creation is idempotent under repeated detail and join requests",()=>{
+  const db=createDb();
+  try{
+    const ensureMatch=api.match(/const ENSURE_ACTIVE_WATCH_SESSION_SQL = \`([\s\S]*?)\`;/);
+    assert.ok(ensureMatch);
+    const ensureSql=ensureMatch[1];
+    db.prepare(ensureSql).run("new-watch-1","room-active","friend-a","public00001","room-active","friend-a");
+    db.prepare(ensureSql).run("new-watch-2","room-active","friend-a","public00001","room-active","friend-a");
+    const active=db.prepare("SELECT COUNT(*) AS n FROM watch_sessions WHERE room_id='room-active' AND user_id='friend-a' AND ended_at IS NULL").get();
+    assert.equal(active.n,1);
+  }finally{db.close()}
 });
