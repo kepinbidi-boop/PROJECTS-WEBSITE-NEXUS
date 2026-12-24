@@ -850,7 +850,7 @@ function connectRoomSocket(){
   clearTimeout(S.roomSocketRetry);S.roomSocketRetry=null;
   const roomId=S.room.id;
   if(S.roomSocket&&(S.roomSocket.readyState===WebSocket.OPEN||S.roomSocket.readyState===WebSocket.CONNECTING))return;
-  const endpoint=new URL(API+"/rooms/"+encodeURIComponent(roomId)+"/socket");
+  const endpoint=new URL(API+"/rooms/"+encodeURIComponent(roomId)+"/socket",location.origin);
   endpoint.protocol=endpoint.protocol==="https:"?"wss:":"ws:";
   let socket;
   try{socket=new WebSocket(endpoint.toString(),["wt.v1","bearer."+S.token]);}
