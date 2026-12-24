@@ -760,8 +760,10 @@ function player(videoId){
       onError:e=>{
         if(!isCurrent())return;
         clearTimeout(S.playerTimer);S.playerTimer=null;
-        if(S.room?.videoKind==="live")showLiveReconnect("Sinyal Live perlu disambungkan ulang (kode "+e.data+").");
-        else showFallback("Embed tidak tersedia (kode "+e.data+")");
+        if(S.room?.videoKind==="live"){
+          showLiveReconnect("Sinyal Live perlu disambungkan ulang (kode "+e.data+").");
+          if(S.room.ownerId===S.me.user_id)api("/rooms/"+S.room.id+"/playback",{method:"POST",body:JSON.stringify({state:"buffering",seconds:0})}).catch(()=>{});
+        }else showFallback("Embed tidak tersedia (kode "+e.data+")");
         notice(S.room?.videoKind==="live"?"Koneksi Live terputus. Coba sambungkan ulang tanpa keluar dari room.":"YouTube tidak dapat memutar video ini. Coba buka langsung di YouTube.");
       }
     }});
