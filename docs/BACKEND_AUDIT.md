@@ -122,3 +122,9 @@ Do not label the app production-ready until the authentication lifecycle, live a
 - Final CI run #130: 48 source/static/syntax checks, 37 behavior tests and two live HTTP smoke checks passed.
 - Three-account E2E passed for non-host member direct invitation into a private room without a share URL. Temporary QA accounts, rooms and related data were removed and verified absent.
 - Remaining risks: invitation notification delivery is polling-based (~3 seconds), and latest screen geometry still deserves human visual inspection on target Android devices.
+
+## 2026-12-24 UI and presence patch
+- DM rendering now includes sender avatar, visible sender label, “Kamu · display name” for the current user, a sent tick and existing right/left bubble alignment. The web source was bundled byte-for-byte into the Worker.
+- Friend list and user search presence checks expire last_seen freshness at 30 seconds; heartbeat remains 15 seconds. Presence is still based on a session heartbeat rather than socket presence.
+- Worker version 20 is deployed at 100% traffic with D1 database binding preserved. Public homepage and health endpoint respond; health confirms database connected.
+- The latest logged-in mobile DM visual test is not yet performed; automated source assertions were added.
