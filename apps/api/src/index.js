@@ -342,6 +342,20 @@ export async function clearAuthLimit(db, bucketKey) {
   await db.prepare("DELETE FROM auth_rate_limits WHERE bucket_key=?").bind(bucketKey).run();
 }
 
+export async function consumeUserActionLimit(db,userId,action,maxAttempts,windowSeconds,nowSeconds=Math.floor(Date.now()/1000)) {
+  if (typeof userId !== "string" || !userId.trim() || typeof action !== "string" || !/^[a-z][a-z0-9-]{1,39}$/.test(action)) {
+    throw new TypeError("Invalid user action rate-limit identity.");
+  }
+  const bucketKey=await sha256("user-action:"+userId+":"+action);
+  return consumeAuthLimit(db,bucketKey,maxAttempts,windowSeconds,nowSeconds);
+}
+
+async function enforceUserActionLimit(db,userId,action,maxAttempts,windowSeconds,message) {
+  const status=await consumeUserActionLimit(db,userId,action,maxAttempts,windowSeconds);
+  if(status.allowed)return null;
+  return response({error:message},429,{"Retry-After":String(Math.max(1,status.retryAfterSeconds))});
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -691,6 +705,8 @@ async function handle(request, env) {
     if (await isFriend(env,user.id,target.user_id)) return fail("Kalian sudah berteman.",409);
     const existing = await env.DB.prepare("SELECT id,status FROM friend_requests WHERE requester_id=? AND addressee_id=?").bind(user.id,target.user_id).first();
     if (existing?.status === "pending") return fail("Permintaan sudah dikirim.",409);
+    const rateLimitResponse=await enforceUserActionLimit(env.DB,user.id,"friend-request",10,3600,"Terlalu banyak permintaan pertemanan. Coba lagi setelah satu jam.");
+    if(rateLimitResponse)return rateLimitResponse;
     if (existing) await env.DB.prepare("UPDATE friend_requests SET status='pending',created_at=CURRENT_TIMESTAMP WHERE id=?").bind(existing.id).run();
     else await env.DB.prepare("INSERT INTO friend_requests(id,requester_id,addressee_id) VALUES(?,?,?)").bind(crypto.randomUUID(),user.id,target.user_id).run();
     return response({ ok:true },201);
@@ -738,6 +754,8 @@ async function handle(request, env) {
       text=cleanText(data?.body,2000);
       if(!text)return fail("Pesan tidak boleh kosong.");
     }
+    const rateLimitResponse=await enforceUserActionLimit(env.DB,user.id,"dm-message",30,60,"Kamu mengirim pesan terlalu cepat. Coba lagi sebentar.");
+    if(rateLimitResponse)return rateLimitResponse;
     const id = crypto.randomUUID();
     await env.DB.prepare("INSERT INTO dm_messages(id,sender_id,recipient_id,body,message_type,sticker_id) VALUES(?,?,?,?,?,?)")
       .bind(id,user.id,peerId,text,messageType,stickerId).run();
@@ -764,6 +782,8 @@ async function handle(request, env) {
     if (!parsed) return fail("Masukkan tautan YouTube atau YouTube Live yang valid.");
     const requestedKind=data?.videoKind;
     const videoKind=requestedKind==="live"?"live":requestedKind==="video"?"video":parsed.kind;
+    const rateLimitResponse=await enforceUserActionLimit(env.DB,user.id,"room-create",5,3600,"Batas pembuatan room tercapai. Coba lagi setelah satu jam.");
+    if(rateLimitResponse)return rateLimitResponse;
     const id = crypto.randomUUID(), inviteToken = visibility === "private" ? randomHex(24) : "";
     await env.DB.prepare(`INSERT INTO rooms(id,title,owner_id,visibility,invite_token_hash,video_id,video_url,video_kind)
       VALUES(?,?,?,?,?,?,?,?)`).bind(id,title,user.id,visibility,inviteToken ? await sha256(inviteToken) : null,parsed.id,parsed.url,videoKind).run();
@@ -861,6 +881,8 @@ async function handle(request, env) {
       const data = await body(request);
       const text = cleanText(data?.body,1000);
       if (!text) return fail("Pesan tidak boleh kosong.");
+      const rateLimitResponse=await enforceUserActionLimit(env.DB,user.id,"room-message",20,60,"Pesan room terlalu cepat. Tunggu sebentar sebelum mengirim lagi.");
+      if(rateLimitResponse)return rateLimitResponse;
       const id = crypto.randomUUID();
       await env.DB.prepare("INSERT INTO room_messages(id,room_id,user_id,body) VALUES(?,?,?,?)").bind(id,roomId,user.id,text).run();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'message.created',?)").bind(roomId,user.id,JSON.stringify({id,body:text})).run();
@@ -873,6 +895,8 @@ async function handle(request, env) {
       const state = data?.state;
       const seconds = room.video_kind==="live" ? 0 : Number(data?.seconds);
       if (!["playing","paused","buffering"].includes(state) || !Number.isFinite(seconds) || seconds < 0 || seconds > 86400) return fail("Status playback tidak valid.");
+      const rateLimitResponse=await enforceUserActionLimit(env.DB,user.id,"playback-update",60,60,"Perubahan playback terlalu sering. Coba lagi sebentar.");
+      if(rateLimitResponse)return rateLimitResponse;
       await env.DB.prepare("UPDATE rooms SET playback_state=?,playback_seconds=?,playback_updated_at=CURRENT_TIMESTAMP,event_version=event_version+1 WHERE id=?").bind(state,seconds,roomId).run();
       const version = await env.DB.prepare("SELECT event_version FROM rooms WHERE id=?").bind(roomId).first();
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'playback.changed',?)").bind(roomId,user.id,JSON.stringify({state,seconds,version:version.event_version})).run();
