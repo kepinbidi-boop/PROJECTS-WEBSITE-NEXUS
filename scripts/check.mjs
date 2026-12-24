@@ -76,6 +76,11 @@ const checks = [
   ["WebSocket upgrades pass through the Worker response wrapper", worker.includes("if (result.status === 101) return result")],
   ["room UI has reconnecting WebSocket and DB polling fallback", html.includes("function connectRoomSocket()") && html.includes("setRoomPollInterval(1600)") && html.includes("setRoomPollInterval(10000)")],
   ["live playback avoids absolute seeks and false ended transitions", html.includes('S.room?.videoKind==="live"') && html.includes("if(!isLive&&Math.abs") && html.includes("showLiveReconnect")],
+  ["friend activity is served only by an authenticated friends endpoint", worker.includes('path === "/api/friends/activity"') && worker.includes("const user = await currentUser(request,env)")],
+  ["friend activity SQL respects history privacy and excludes private rooms", worker.includes("FRIEND_ACTIVITY_SQL") && worker.includes("p.history_visibility IN ('public','friends')") && worker.includes("r.visibility='public'")],
+  ["current watch activity requires active room membership and fresh session heartbeat", worker.includes("rm.left_at IS NULL") && worker.includes("s.last_seen_at>=datetime('now','-30 seconds')")],
+  ["activity navigation, feed rendering and private-room notice are present", html.includes('data-screen="activity"') && html.includes("function friendActivity()") && html.includes("loadFriendActivity") && html.includes("room privat tidak pernah ditampilkan")],
+  ["activity video links use the validated YouTube video ID", html.includes("activity-video") && html.includes("https://www.youtube.com/watch?v=") && html.includes("^[A-Za-z0-9_-]{11}$")],
 ];
 
 let failed = 0;
