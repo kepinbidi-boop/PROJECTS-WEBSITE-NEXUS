@@ -160,15 +160,15 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - Limitation: an authenticated, two-device browser WebSocket E2E was not run in this release. Live socket handshake and cross-client delivery still require a logged-in room test; polling fallback remains active meanwhile.
 - Next planned social upgrade: private-message search and emoji reactions, followed by a privacy-aware friend watch-activity panel.
 
-## Friend watch activity — implementation branch
+## Friend watch activity — watch-together
 - Added a dedicated **Aktivitas teman** screen with one latest eligible activity per friend, limited to the last seven days.
 - The API only reads friends connected to the authenticated user and whose history_visibility is public or friends.
 - Activities from private rooms are excluded regardless of a user's history setting. A currently watching row also requires an unended watch session, active room membership, and a fresh session heartbeat (30 seconds).
 - The endpoint returns a bounded result set (1–30 rows) and does not expose room IDs, invite tokens, session tokens, email addresses, or private messages.
 - No database migration is required. The branch keeps the editable web source and Worker-embedded HTML byte-identical.
-- Release gate: run automated CI, authenticated multi-account privacy tests, and physical mobile QA before deployment. Production Worker and D1 were not changed by this branch.
+- Release gate: run automated CI, authenticated multi-account privacy tests, and physical mobile QA before deployment. Production Worker and D1 were not changed by the development branch.
 
-## Additional audit fixes — implementation branch
+## Additional audit fixes — watch-together
 - Friend Tag lookup now follows profile visibility: non-friends cannot retrieve bio/avatar from friends-only or private profiles.
 - Shared profile statistics and history now exclude sessions from private rooms; account owners still see their complete personal history.
 - Room detail reloads create a fresh watch session for an existing authorized member when no active session remains.
