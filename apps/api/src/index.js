@@ -305,7 +305,7 @@ async function handle(request, env) {
       WHERE user_id=? AND NOT EXISTS (
         SELECT 1 FROM sessions s WHERE s.user_id=profiles.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-60 seconds')
+          AND s.last_seen_at>=datetime('now','-30 seconds')
       )`).bind(user.id).run();
     return response({ ok:true });
   }
@@ -373,7 +373,7 @@ async function handle(request, env) {
       CASE WHEN p.presence='offline' THEN 'offline'
         WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-60 seconds')) THEN p.presence ELSE 'offline' END AS presence
+          AND s.last_seen_at>=datetime('now','-30 seconds')) THEN p.presence ELSE 'offline' END AS presence
       FROM profiles p WHERE p.friend_tag=? COLLATE NOCASE AND p.user_id<>? LIMIT 5`).bind(tag,user.id).all();
     return response({ users:rows.results || [] });
   }
@@ -382,11 +382,11 @@ async function handle(request, env) {
       CASE WHEN p.presence='offline' THEN 'offline'
            WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-60 seconds')) THEN p.presence
+             AND s.last_seen_at>=datetime('now','-30 seconds')) THEN p.presence
            ELSE 'offline' END AS presence,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
              AND unixepoch(s.expires_at)>unixepoch('now')
-             AND s.last_seen_at>=datetime('now','-60 seconds')) THEN 1 ELSE 0 END AS is_online,
+             AND s.last_seen_at>=datetime('now','-30 seconds')) THEN 1 ELSE 0 END AS is_online,
       (SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')) AS last_seen_at,
       (SELECT CASE WHEN m.message_type='sticker' THEN 'Mengirim stiker' ELSE m.body END
@@ -439,7 +439,7 @@ async function handle(request, env) {
       i.created_at,i.expires_at,p.display_name,p.friend_tag,p.avatar_url,
       CASE WHEN p.presence='online' AND EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')
-        AND s.last_seen_at>=datetime('now','-60 seconds')) THEN 1 ELSE 0 END AS is_online
+        AND s.last_seen_at>=datetime('now','-30 seconds')) THEN 1 ELSE 0 END AS is_online
       FROM room_invites i JOIN profiles p ON p.user_id=i.invitee_id
       JOIN rooms r ON r.id=i.room_id
       WHERE i.room_id=? AND i.inviter_id=? ORDER BY i.created_at DESC LIMIT 50`).bind(roomId,user.id).all();
@@ -459,7 +459,7 @@ async function handle(request, env) {
     const online = await env.DB.prepare(`SELECT p.presence,
       EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
         AND unixepoch(s.expires_at)>unixepoch('now')
-        AND s.last_seen_at>=datetime('now','-60 seconds')) AS active_session
+        AND s.last_seen_at>=datetime('now','-30 seconds')) AS active_session
       FROM profiles p WHERE p.user_id=?`).bind(inviteeId).first();
     if (!online || online.presence!=="online" || !online.active_session) return fail("Teman ini sedang tidak online.",409);
     await env.DB.prepare(`UPDATE room_invites SET status='expired'
@@ -469,7 +469,7 @@ async function handle(request, env) {
       ORDER BY created_at DESC LIMIT 1`).bind(roomId,inviteeId).first();
     if (existing) return response({ok:true,inviteId:existing.id,status:"pending",expiresAt:existing.expires_at,alreadyPending:true});
     const rate = await env.DB.prepare(`SELECT COUNT(*) AS count FROM room_invites
-      WHERE inviter_id=? AND created_at>=datetime('now','-60 seconds')`).bind(user.id).first();
+      WHERE inviter_id=? AND created_at>=datetime('now','-30 seconds')`).bind(user.id).first();
     if (Number(rate?.count||0)>=20) return fail("Terlalu banyak undangan. Coba lagi sebentar.",429);
     const id=crypto.randomUUID();
     const created=await env.DB.prepare(`INSERT INTO room_invites(id,room_id,inviter_id,invitee_id,expires_at)
