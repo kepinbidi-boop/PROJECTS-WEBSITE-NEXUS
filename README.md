@@ -175,3 +175,15 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - Stale open watch sessions are finalized before personal history/stat queries after ten minutes without any valid recent account-session heartbeat. This prevents abandoned sessions from increasing watch-time indefinitely while allowing multi-session accounts to remain active.
 
 - Room-session restoration uses a single conditional INSERT so repeated room-detail requests do not create duplicate active watch sessions.
+
+
+## Direct-message search and emoji reactions
+
+The `watch-together` development branch now includes:
+- Friend-scoped direct-message search using literal text matching, capped at 50 results.
+- Older search-result navigation with a bounded message-history window and continued polling.
+- Persistent allowlisted emoji reactions for text messages and stickers.
+- Reaction counts and the current user's reaction state in the conversation response.
+- Regression coverage for SQL migration, privacy checks, bounded history, reaction aggregation and mobile UI hooks.
+
+The additive migration is `apps/api/migrations/0006_dm_message_reactions.sql`. It must be applied to the dedicated `watch-together-db` before any Worker deployment that uses reactions. No production migration or Worker deployment has been performed.
