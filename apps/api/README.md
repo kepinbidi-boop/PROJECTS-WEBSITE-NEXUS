@@ -62,3 +62,5 @@ This is baseline abuse protection, not a substitute for Cloudflare WAF/bot contr
 - `GET /api/dm?with=<friend-user-id>` includes grouped reaction counts and a `reacted` flag. Optional `around=<message-id>` loads a bounded history window around a search match.
 - Apply `apps/api/migrations/0006_dm_message_reactions.sql` to the dedicated `watch-together-db` before deploying this code. The migration is additive and does not rewrite existing messages.
 - These changes are on a review branch and are not live until merged, migrated, deployed, and verified with two authenticated accounts.
+
+- Fixed a conversation reliability issue: opening a search result now keeps the message-history window anchored while the normal 3.5-second DM refresh continues. Switching contacts or sending a new message returns the view to the latest conversation window.
