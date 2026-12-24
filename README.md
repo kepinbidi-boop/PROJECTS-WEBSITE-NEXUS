@@ -159,3 +159,12 @@ Watch Together is developed under the **Narevv** name. The in-app footer include
 - CI run #203 passed 63 source/static checks, 67 behavior tests and three live smoke checks: homepage HTTP 200, anonymous room-socket request HTTP 401, and health HTTP 200 with D1 connected.
 - Limitation: an authenticated, two-device browser WebSocket E2E was not run in this release. Live socket handshake and cross-client delivery still require a logged-in room test; polling fallback remains active meanwhile.
 - Next planned social upgrade: private-message search and emoji reactions, followed by a privacy-aware friend watch-activity panel.
+
+
+## DM search and emoji reactions — implementation branch
+- Developed on `feat/dm-search-reactions`, based on `watch-together`; it is not merged or deployed.
+- Adds server-side text search inside the selected accepted-friend conversation, parameterized literal matching and a 50-result cap. Search results open a bounded history window around older matches.
+- Adds persistent emoji reactions to text messages and stickers. Reactions use an explicit allowlist, unique account/message/emoji keys, and return grouped counts plus the current account's selection state.
+- Additive migration: `apps/api/migrations/0006_dm_message_reactions.sql`. Existing accounts and messages are retained.
+- Release order: review and pass CI, apply migration 0006 to the dedicated `watch-together-db`, then deploy a Worker bundle whose embedded `APP_HTML` is byte-identical to `apps/web/index.html`.
+- Authenticated multi-account search/reaction E2E and physical-device visual QA remain release gates.

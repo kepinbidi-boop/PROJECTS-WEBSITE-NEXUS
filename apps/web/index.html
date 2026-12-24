@@ -270,6 +270,35 @@
 .dm-sticker-option span{font-size:29px;line-height:1.1}
 .dm-sticker-option small{font-size:9px;color:#b6c7c8;white-space:nowrap}
 .dm-compose{gap:8px}
+.dm-header-actions{display:flex;align-items:center;gap:6px}
+.dm-search-panel{flex:none;padding:10px 13px;border-bottom:1px solid #2a3942;background:#16242a}
+.dm-search-form{display:flex;align-items:center;gap:7px}
+.dm-search-form input{flex:1;min-width:0;height:39px;padding:0 12px;border:1px solid #405159;border-radius:10px;background:#0c171c;color:#eef5f4;font-size:12px;outline:none}
+.dm-search-form input:focus{border-color:#65b99c;box-shadow:0 0 0 3px #65b99c22}
+.dm-search-form .btn{min-height:39px;padding:8px 11px}
+.dm-search-results{display:grid;gap:5px;max-height:190px;overflow:auto;margin-top:8px}
+.dm-search-result{display:flex;flex-direction:column;gap:4px;width:100%;padding:9px 11px;border:1px solid #30434a;border-radius:10px;background:#1c2d33;color:#e8f1f1;text-align:left}
+.dm-search-result:hover{border-color:#5baf92;background:#223b38}
+.dm-search-result strong{font-size:10px;color:#a9d8c8}
+.dm-search-result small{font-size:11px;color:#d7e1e1;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-search-empty{padding:8px 3px;color:#91a5aa;font-size:11px}
+.dm-search-hit{outline:2px solid #e6c86b;outline-offset:3px;box-shadow:0 0 0 6px #e6c86b20}
+.dm-reactions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.dm-reaction,.dm-reaction-add{min-width:30px;min-height:27px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:3px 7px;border:1px solid #3a5057;border-radius:20px;background:#17272d;color:#e7f2ef;font-size:12px}
+.dm-reaction small{font-size:10px;color:#b9ccca}
+.dm-reaction.mine{border-color:#4caa8b;background:#194438;color:#b8f0da}
+.dm-reaction-add{min-width:27px;color:#a6bebc;background:#1a292e}
+.dm-reaction-picker{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px 5px;border:1px solid #344a50;border-radius:18px;background:#152329}
+.dm-reaction-picker button{width:29px;height:27px;min-height:27px;padding:0;border:0;border-radius:14px;background:transparent;color:#f2f6f5;font-size:15px}
+.dm-reaction-picker button:hover{background:#34534c}
+.dm-reaction:disabled,.dm-reaction-add:disabled,.dm-reaction-picker button:disabled{opacity:.45}
+@media(max-width:800px){
+  .dm-search-panel{padding:8px}
+  .dm-search-form{gap:5px}
+  .dm-search-form .btn{padding:7px 9px;font-size:11px}
+  .dm-search-results{max-height:160px}
+  .dm-reaction-picker{max-width:100%}
+}
 @media(max-width:800px){
   .dm-sticker-panel{max-height:220px;padding:9px}
   .dm-sticker-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -305,6 +334,8 @@ const DM_STICKERS=[
   {id:"eyes",emoji:"👀",label:"Lihat nih"},
   {id:"ok",emoji:"👌",label:"Oke"}
 ];
+const DM_REACTIONS=["👍","❤️","😂","🔥","😮","😢","🎉","👏"];
+let dmFocusMessageId="",dmSearchOpen=false;
 const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
@@ -439,10 +470,10 @@ async function addFriend(tag){try{await api("/friend-requests",{method:"POST",bo
 async function requests(){try{const r=await api("/friend-requests");$("#requests").innerHTML=r.requests.length?r.requests.map(p=>'<div class="person-card" style="margin-bottom:8px"><div class="mini">'+esc(initials(p.display_name))+'</div><div style="flex:1"><b>'+esc(p.display_name)+'</b><small class="muted" style="display:block">'+esc(p.friend_tag)+'</small></div><button class="btn primary" data-accept="'+p.id+'">✓</button></div>').join(""):"<span class=muted>Tidak ada permintaan baru.</span>";$("#requests").querySelectorAll("[data-accept]").forEach(b=>b.onclick=async()=>{try{await api("/friend-requests/"+b.dataset.accept+"/accept",{method:"POST",body:"{}"});await friends();go("friends");notice("Teman ditambahkan.")}catch(e){notice(e.message)}})}catch(e){$("#requests").textContent=e.message}}
 async function viewProfile(tag){try{const r=await api("/profiles/"+encodeURIComponent(tag));S.viewData=r;S.viewTag=tag;S.screen="profile";document.querySelectorAll("[data-screen]").forEach(b=>b.classList.remove("active"));profile(r.profile);profileStats(r)}catch(e){notice(e.message)}}
 function messages(){
-  stopDm();
+  stopDm();dmFocusMessageId="";dmSearchOpen=false;
   const c=$("#content");
   const selected=S.friends.find(p=>p.user_id===S.peer);
-  c.innerHTML='<div class="dm-page"><section class="dm-intro"><div><div class="eyebrow">PRIVATE CONVERSATIONS</div><h1>Pesan</h1><p>Chat pribadi dengan teman-temanmu.</p></div></section><div class="dm-shell '+(selected?"is-chat-open":"")+'"><aside class="dm-sidebar"><div class="dm-sidebar-head"><div><div class="eyebrow">YOUR CONTACTS</div><h2>Semua percakapan</h2></div><span class="dm-count">'+S.friends.length+'</span></div><label class="dm-search-wrap"><span>⌕</span><input id="dmFilter" type="search" placeholder="Cari teman..." autocomplete="off" aria-label="Cari teman untuk mengirim pesan"></label><div class="dm-friend-list" id="dmFriends"></div></aside><section class="dm-window"><header id="dmHeader" class="dm-header"><div class="dm-header-person"><div class="dm-header-avatar">✉</div><div class="dm-header-info"><strong>Pilih teman</strong><small>Pilih kontak untuk memulai percakapan</small></div></div></header><div class="dm-stream" id="dmStream" role="log" aria-live="polite" aria-relevant="additions text"><div class="dm-empty">Pilih teman dari daftar untuk membuka percakapan.</div></div><div class="dm-sticker-panel hidden" id="dmStickerPanel" aria-label="Pilih stiker"><div class="dm-sticker-heading"><strong>Stiker</strong><small>Paket ekspresi · siap dikirim</small></div><div class="dm-sticker-grid">'+DM_STICKERS.map(s=>'<button type="button" class="dm-sticker-option" data-sticker="'+esc(s.id)+'" aria-label="'+esc(s.label)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="dmForm" class="dm-compose"><button type="button" class="dm-sticker-toggle" id="dmStickerToggle" aria-label="Buka stiker" aria-expanded="false">☺</button><label class="dm-compose-field"><input id="dmInput" placeholder="Ketik pesan..." maxlength="2000" autocomplete="off" disabled aria-label="Ketik pesan"></label><button class="dm-send" type="submit" id="dmSend" disabled aria-label="Kirim pesan">➤</button></form></section></div></div>';
+  c.innerHTML='<div class="dm-page"><section class="dm-intro"><div><div class="eyebrow">PRIVATE CONVERSATIONS</div><h1>Pesan</h1><p>Chat pribadi dengan teman-temanmu.</p></div></section><div class="dm-shell '+(selected?"is-chat-open":"")+'"><aside class="dm-sidebar"><div class="dm-sidebar-head"><div><div class="eyebrow">YOUR CONTACTS</div><h2>Semua percakapan</h2></div><span class="dm-count">'+S.friends.length+'</span></div><label class="dm-search-wrap"><span>⌕</span><input id="dmFilter" type="search" placeholder="Cari teman..." autocomplete="off" aria-label="Cari teman untuk mengirim pesan"></label><div class="dm-friend-list" id="dmFriends"></div></aside><section class="dm-window"><header id="dmHeader" class="dm-header"><div class="dm-header-person"><div class="dm-header-avatar">✉</div><div class="dm-header-info"><strong>Pilih teman</strong><small>Pilih kontak untuk memulai percakapan</small></div></div></header><section id="dmSearchPanel" class="dm-search-panel hidden"><form id="dmSearchForm" class="dm-search-form"><input id="dmMessageSearch" type="search" minlength="2" maxlength="80" autocomplete="off" placeholder="Cari isi pesan (min. 2 karakter)..." aria-label="Cari pesan dalam percakapan"><button class="btn primary" type="submit">Cari</button><button class="btn ghost" type="button" id="dmSearchClose" aria-label="Tutup pencarian">×</button></form><div id="dmSearchResults" class="dm-search-results" aria-live="polite"></div></section><div class="dm-stream" id="dmStream" role="log" aria-live="polite" aria-relevant="additions text"><div class="dm-empty">Pilih teman dari daftar untuk membuka percakapan.</div></div><div class="dm-sticker-panel hidden" id="dmStickerPanel" aria-label="Pilih stiker"><div class="dm-sticker-heading"><strong>Stiker</strong><small>Paket ekspresi · siap dikirim</small></div><div class="dm-sticker-grid">'+DM_STICKERS.map(s=>'<button type="button" class="dm-sticker-option" data-sticker="'+esc(s.id)+'" aria-label="'+esc(s.label)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="dmForm" class="dm-compose"><button type="button" class="dm-sticker-toggle" id="dmStickerToggle" aria-label="Buka stiker" aria-expanded="false">☺</button><label class="dm-compose-field"><input id="dmInput" placeholder="Ketik pesan..." maxlength="2000" autocomplete="off" disabled aria-label="Ketik pesan"></label><button class="dm-send" type="submit" id="dmSend" disabled aria-label="Kirim pesan">➤</button></form></section></div></div>';
   const list=$("#dmFriends");
   if(!S.friends.length)list.innerHTML='<div class="dm-no-friends">Belum ada teman.<br>Tambahkan teman terlebih dahulu untuk mulai mengobrol.</div>';
   else list.innerHTML=S.friends.map(p=>{
@@ -452,7 +483,7 @@ function messages(){
     const unread=Math.max(0,Number(p.unread_count)||0);
     return '<button type="button" data-peer="'+esc(p.user_id)+'" class="dm-friend '+(S.peer===p.user_id?"active":"")+'"><span class="dm-friend-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</span><span class="dm-friend-info"><strong>'+esc(p.display_name)+'</strong><small class="dm-friend-tag">'+esc(p.friend_tag)+'</small><small class="dm-preview">'+esc(last)+'</small></span><span class="dm-friend-side"><time>'+esc(time)+'</time>'+(unread?'<span class="dm-unread-count" aria-label="'+unread+' pesan belum dibaca">'+(unread>99?"99+":unread)+'</span>':'')+'<i class="dm-friend-state '+(p.presence==="online"?"online":"")+'" title="'+esc(p.presence)+'"></i></span></button>';
   }).join("");
-  list.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{S.peer=b.dataset.peer;messages()});
+  list.querySelectorAll("[data-peer]").forEach(b=>b.onclick=()=>{dmFocusMessageId="";dmSearchOpen=false;S.peer=b.dataset.peer;messages()});
   $("#dmFilter").oninput=e=>{
     const query=e.target.value.trim().toLowerCase();
     list.querySelectorAll("[data-peer]").forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(query)});
@@ -468,7 +499,7 @@ function messages(){
 }
 function listUnreadBadge(peerId){const row=Array.from(document.querySelectorAll("#dmFriends [data-peer]")).find(x=>x.dataset.peer===peerId);return row?.querySelector(".dm-unread-count")||null}
 function stopDm(){clearInterval(S.dmPoll);S.dmPoll=null}
-async function dmLoad(){
+async function dmLoad(aroundId=dmFocusMessageId){
   const peerId=S.peer;
   const p=S.friends.find(x=>x.user_id===peerId);
   if(!p||S.screen!=="messages")return;
@@ -477,13 +508,17 @@ async function dmLoad(){
   const send=$("#dmSend");
   if(!stream||!input||!send)return;
   const nearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<90;
-  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
+  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button type="button" id="dmSearchToggle" class="btn ghost" aria-expanded="false">⌕ Cari</button><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
   $("#dmBack").onclick=()=>{stopDm();S.peer=null;messages()};
   $("#peerProfile").onclick=()=>{stopDm();viewProfile(p.friend_tag)};
+  $("#dmSearchToggle").setAttribute("aria-expanded",String(dmSearchOpen));
+  $("#dmSearchToggle").onclick=()=>{dmSearchOpen=!dmSearchOpen;const panel=$("#dmSearchPanel"),button=$("#dmSearchToggle");panel.classList.toggle("hidden",!dmSearchOpen);button.setAttribute("aria-expanded",String(dmSearchOpen));if(dmSearchOpen){$("#dmSearchResults").textContent="Cari isi pesan dalam percakapan ini. Maksimal 50 hasil." ;$("#dmMessageSearch").focus()}};
+  $("#dmSearchForm").onsubmit=dmSearchSubmit;
+  $("#dmSearchClose").onclick=()=>{dmSearchOpen=false;$("#dmSearchPanel").classList.add("hidden");$("#dmSearchToggle").setAttribute("aria-expanded","false")};
   input.disabled=false;
   send.disabled=false;
   try{
-    const r=await api("/dm?with="+encodeURIComponent(peerId));
+    const r=await api("/dm?with="+encodeURIComponent(peerId)+(aroundId?"&around="+encodeURIComponent(aroundId):""));
     if(peerId!==S.peer||S.screen!=="messages")return;
     const rows=r.messages||[];
     if(Number(r.markedReadCount)>0){
@@ -504,13 +539,63 @@ async function dmLoad(){
       const senderName=mine?(S.me.display_name||"Kamu"):(m.display_name||p.display_name||"Teman");const sender=mine?"Kamu · "+senderName:senderName;const senderAvatar=mine?(S.me.avatar_url||""):(m.avatar_url||p.avatar_url||"");
       const sticker=String(m.message_type||"text")==="sticker"?DM_STICKERS.find(x=>x.id===m.sticker_id):null;
       const body=sticker?'<div class="dm-sticker-message" role="img" aria-label="'+esc(sticker.label)+'"><span>'+sticker.emoji+'</span><small>'+esc(sticker.label)+'</small></div>':'<div class="dm-bubble-text">'+esc(m.body)+'</div>';
-      return separator+'<article class="dm-bubble '+(mine?"mine":"")+(sticker?" is-sticker":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-sender"><span class="dm-sender-avatar">'+(senderAvatar?'<img src="'+esc(senderAvatar)+'" alt="">':esc(initials(senderName)))+'</span><span>'+esc(sender)+'</span></div>'+body+'<div class="dm-bubble-meta"><time>'+esc(time)+'</time>'+(mine?'<span class="dm-read-tick" aria-label="'+(m.read_at?"Dibaca":"Terkirim")+'" title="'+(m.read_at?"Sudah dibaca":"Terkirim")+'">'+(m.read_at?"✓✓":"✓")+'</span>':'')+'</div></article>';
+      const reactions=(Array.isArray(m.reactions)?m.reactions:[]).filter(r=>DM_REACTIONS.includes(r.emoji));
+      const reactionChips=reactions.map(r=>'<button type="button" class="dm-reaction '+(r.reacted?"mine":"")+'" data-react-message="'+esc(m.id)+'" data-react-emoji="'+esc(r.emoji)+'" aria-pressed="'+(r.reacted?"true":"false")+'"><span>'+esc(r.emoji)+'</span><small>'+Math.max(0,Number(r.count)||0)+'</small></button>').join("");
+      const reactionChoices=DM_REACTIONS.map(emoji=>'<button type="button" data-react-message="'+esc(m.id)+'" data-react-emoji="'+esc(emoji)+'" aria-label="Reaksi '+esc(emoji)+'">'+esc(emoji)+'</button>').join("");
+      const reactionBar='<div class="dm-reactions">'+reactionChips+'<button type="button" class="dm-reaction-add" data-reaction-toggle="'+esc(m.id)+'" aria-expanded="false" aria-label="Tambahkan reaksi">＋</button><span class="dm-reaction-picker hidden" data-reaction-picker="'+esc(m.id)+'">'+reactionChoices+'</span></div>';
+      return separator+'<article class="dm-bubble '+(mine?"mine":"")+(sticker?" is-sticker":"")+'" data-message-id="'+esc(m.id)+'"><div class="dm-bubble-sender"><span class="dm-sender-avatar">'+(senderAvatar?'<img src="'+esc(senderAvatar)+'" alt="">':esc(initials(senderName)))+'</span><span>'+esc(sender)+'</span></div>'+body+'<div class="dm-bubble-meta"><time>'+esc(time)+'</time>'+(mine?'<span class="dm-read-tick" aria-label="'+(m.read_at?"Dibaca":"Terkirim")+'" title="'+(m.read_at?"Sudah dibaca":"Terkirim")+'">'+(m.read_at?"✓✓":"✓")+'</span>':'')+'</div>'+reactionBar+'</article>';
     }).join("");
     stream.innerHTML=content||'<div class="dm-empty">Belum ada pesan di sini.<br>Kirim pesan atau stiker pertama untuk memulai percakapan. 👋</div>';
-    if(nearBottom)stream.scrollTop=stream.scrollHeight;
+    stream.querySelectorAll("[data-reaction-toggle]").forEach(button=>button.onclick=()=>{
+      const messageId=button.dataset.reactionToggle;
+      const picker=Array.from(stream.querySelectorAll("[data-reaction-picker]")).find(x=>x.dataset.reactionPicker===messageId);
+      if(!picker)return;
+      picker.classList.toggle("hidden");
+      button.setAttribute("aria-expanded",String(!picker.classList.contains("hidden")));
+    });
+    stream.querySelectorAll("[data-react-message]").forEach(button=>button.onclick=()=>dmReact(button.dataset.reactMessage,button.dataset.reactEmoji,button));
+    if(aroundId){
+      const target=Array.from(stream.querySelectorAll("[data-message-id]")).find(x=>x.dataset.messageId===aroundId);
+      if(target){target.classList.add("dm-search-hit");target.scrollIntoView({block:"center",behavior:"smooth"});}
+    }else if(nearBottom)stream.scrollTop=stream.scrollHeight;
   }catch(e){notice(e.message)}
   stopDm();
   if(peerId===S.peer&&S.screen==="messages")S.dmPoll=setInterval(dmLoad,3500);
+}
+async function dmSearchSubmit(e){
+  e.preventDefault();
+  const peerId=S.peer,query=$("#dmMessageSearch").value.trim(),results=$("#dmSearchResults");
+  if(!peerId)return;
+  if(query.length<2){results.innerHTML='<div class="dm-search-empty">Masukkan minimal 2 karakter untuk mencari pesan.</div>';return;}
+  results.textContent="Mencari pesan...";
+  try{
+    const r=await api("/dm/search?with="+encodeURIComponent(peerId)+"&q="+encodeURIComponent(query));
+    if(peerId!==S.peer||S.screen!=="messages")return;
+    const rows=r.messages||[];
+    const peer=S.friends.find(x=>x.user_id===peerId);
+    results.innerHTML=rows.length?rows.map(m=>{
+      const stamp=new Date(String(m.created_at||"").replace(" ","T")+"Z");
+      const time=Number.isNaN(stamp.getTime())?"":stamp.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+      const sender=String(m.sender_id)===String(S.me.user_id||S.me.id)?"Kamu":(m.display_name||peer?.display_name||"Teman");
+      return '<button type="button" class="dm-search-result" data-dm-search-result="'+esc(m.id)+'"><strong>'+esc(sender)+' · '+esc(time)+'</strong><small>'+esc(m.body)+'</small></button>';
+    }).join(""):'<div class="dm-search-empty">Tidak ada pesan yang cocok dalam percakapan ini.</div>';
+    results.querySelectorAll("[data-dm-search-result]").forEach(button=>button.onclick=()=>{
+      dmFocusMessageId=button.dataset.dmSearchResult;
+      dmSearchOpen=false;
+      $("#dmSearchPanel").classList.add("hidden");
+      $("#dmSearchToggle").setAttribute("aria-expanded","false");
+      dmLoad(dmFocusMessageId);
+    });
+  }catch(error){results.innerHTML='<div class="dm-search-empty">'+esc(error.message)+'</div>'}
+}
+async function dmReact(messageId,emoji,button){
+  if(!messageId||!DM_REACTIONS.includes(emoji)||button?.disabled)return;
+  if(button)button.disabled=true;
+  try{
+    await api("/dm/"+encodeURIComponent(messageId)+"/reactions",{method:"POST",body:JSON.stringify({emoji})});
+    await dmLoad();
+  }catch(error){notice(error.message)}
+  finally{if(button?.isConnected)button.disabled=false;}
 }
 async function dmSend(e){
   e.preventDefault();
@@ -519,7 +604,7 @@ async function dmSend(e){
   send.disabled=true;
   try{
     await api("/dm",{method:"POST",body:JSON.stringify({to:peerId,type:"text",body})});
-    if(peerId===S.peer){input.value="";await dmLoad();friends();}
+    if(peerId===S.peer){input.value="";dmFocusMessageId="";await dmLoad();friends();}
   }catch(e){notice(e.message)}
   finally{if(send.isConnected)send.disabled=false;}
 }
@@ -530,6 +615,7 @@ async function dmSendSticker(stickerId,button){
   try{
     await api("/dm",{method:"POST",body:JSON.stringify({to:peerId,type:"sticker",stickerId})});
     if(peerId===S.peer){
+      dmFocusMessageId="";
       $("#dmStickerPanel")?.classList.add("hidden");
       $("#dmStickerToggle")?.setAttribute("aria-expanded","false");
       await dmLoad();

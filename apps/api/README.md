@@ -54,3 +54,11 @@ Migration `0002_auth_rate_limits.sql` adds an additive D1 table for server-side 
 - Bucket identifiers are SHA-256 hashes; raw IP addresses and email addresses are not written to this table.
 
 This is baseline abuse protection, not a substitute for Cloudflare WAF/bot controls or monitoring under distributed attacks.
+
+
+## Private message search and emoji reactions — pending deployment
+- `GET /api/dm/search?with=<friend-user-id>&q=<text>` searches text messages in one accepted-friend conversation. Queries shorter than 2 characters are rejected; results are capped at 50 and wildcard characters are treated literally.
+- `POST /api/dm/:messageId/reactions` toggles one allowlisted emoji reaction. The caller must be the sender or recipient, and the pair must still be friends.
+- `GET /api/dm?with=<friend-user-id>` includes grouped reaction counts and a `reacted` flag. Optional `around=<message-id>` loads a bounded history window around a search match.
+- Apply `apps/api/migrations/0006_dm_message_reactions.sql` to the dedicated `watch-together-db` before deploying this code. The migration is additive and does not rewrite existing messages.
+- These changes are on a review branch and are not live until merged, migrated, deployed, and verified with two authenticated accounts.

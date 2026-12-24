@@ -269,3 +269,16 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Worker v23 active at 100% traffic; D1 health connected.
 - [x] Anonymous room socket request returns HTTP 401.
 - [ ] Authenticated two-device browser E2E has not yet been run; verify socket status changes to “Terhubung realtime” and messages/playback appear on a second logged-in device.
+
+
+### DM search and persistent emoji reactions — implementation branch
+- [x] Search endpoint requires authentication and an accepted friend relationship.
+- [x] Search uses a parameterized literal substring query, searches text messages only, and caps results at 50.
+- [x] Search-result navigation loads a bounded history window around older matches, not only the latest 100 messages.
+- [x] Reaction migration is additive; foreign keys cascade, emoji values are allowlisted, and duplicate per-user/message/emoji rows are prevented.
+- [x] Reaction endpoint checks message participation and the active friend relationship.
+- [x] Conversation API returns grouped reaction counts and current-user selection state.
+- [ ] Automated CI and live smoke results for this implementation branch are pending.
+- [ ] Authenticated two-account search/reaction E2E is pending.
+- [ ] Physical Android/mobile and desktop visual QA is pending.
+- [ ] Do not deploy the Worker until migration 0006 is applied to the dedicated D1 database and the updated APP_HTML is verified byte-identical.
