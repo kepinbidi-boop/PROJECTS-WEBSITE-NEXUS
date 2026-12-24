@@ -191,6 +191,64 @@ ORDER BY CASE activity_state WHEN 'watching' THEN 0 ELSE 1 END,
   COALESCE(ended_at,started_at) DESC
 LIMIT ?
 `;
+
+const FRIEND_TAG_SEARCH_SQL = `
+SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,
+  CASE WHEN p.presence='offline' THEN 'offline'
+    WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
+      AND unixepoch(s.expires_at)>unixepoch('now')
+      AND s.last_seen_at>=datetime('now','-30 seconds')) THEN p.presence ELSE 'offline' END AS presence
+FROM profiles p
+WHERE p.friend_tag=? COLLATE NOCASE
+  AND p.user_id<>?
+  AND (
+    p.profile_visibility='public'
+    OR (
+      p.profile_visibility IN ('friends','private')
+      AND EXISTS(SELECT 1 FROM friendships f WHERE f.user_id=? AND f.friend_id=p.user_id)
+    )
+  )
+LIMIT 5
+`;
+
+const PROFILE_HISTORY_STATS_SQL = `
+SELECT COUNT(*) AS sessions,
+  COALESCE(SUM(CASE WHEN w.ended_at IS NULL
+    THEN MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(w.started_at))*86400 AS INTEGER))
+    ELSE MAX(0,w.duration_seconds) END),0) AS watch_seconds
+FROM watch_sessions w
+JOIN rooms r ON r.id=w.room_id
+WHERE w.user_id=? AND (?=1 OR r.visibility='public')
+`;
+
+const PROFILE_HISTORY_SQL = `
+SELECT w.id,w.video_id,w.video_title,w.started_at,w.ended_at,
+  CASE WHEN w.ended_at IS NULL
+    THEN MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(w.started_at))*86400 AS INTEGER))
+    ELSE MAX(0,w.duration_seconds) END AS duration_seconds,
+  r.title AS room_title
+FROM watch_sessions w
+JOIN rooms r ON r.id=w.room_id
+WHERE w.user_id=? AND (?=1 OR r.visibility='public')
+ORDER BY w.started_at DESC
+LIMIT 20
+`;
+
+const FINALIZE_STALE_WATCH_SESSIONS_SQL = `
+UPDATE watch_sessions
+SET ended_at=CURRENT_TIMESTAMP,
+    duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER))
+WHERE user_id=? AND ended_at IS NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM sessions s
+    WHERE s.user_id=? AND unixepoch(s.expires_at)>unixepoch('now')
+      AND s.last_seen_at>=datetime('now','-10 minutes')
+  )
+`;
+async function finalizeStaleWatchSessions(db,userId){
+  const result=await db.prepare(FINALIZE_STALE_WATCH_SESSIONS_SQL).bind(userId,userId).run();
+  return Number(result.meta?.changes||0);
+}
 async function notifyRoom(env, roomId, eventType, payload = {}) {
   if (!env.ROOM_HUB) return false;
   try {
@@ -406,14 +464,11 @@ async function handle(request, env) {
     if (target.profile_visibility === "friends" && !areFriends) return fail("Profil ini hanya dapat dilihat teman.",403);
     const canSeeHistory = target.user_id === user.id || target.history_visibility === "public" || (target.history_visibility === "friends" && areFriends);
     if (!canSeeHistory) return response({profile:target,stats:null,history:[]});
-    const stats = await env.DB.prepare(`SELECT COUNT(*) AS sessions,
-      COALESCE(SUM(CASE WHEN ended_at IS NULL THEN MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER)) ELSE duration_seconds END),0) AS watch_seconds
-      FROM watch_sessions WHERE user_id=?`).bind(target.user_id).first();
+    const isOwnProfile=target.user_id===user.id;
+    if(isOwnProfile)await finalizeStaleWatchSessions(env.DB,target.user_id);
+    const stats = await env.DB.prepare(PROFILE_HISTORY_STATS_SQL).bind(target.user_id,isOwnProfile?1:0).first();
     const friendCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM friendships WHERE user_id=?").bind(target.user_id).first();
-    const history = await env.DB.prepare(`SELECT w.id,w.video_id,w.video_title,w.started_at,w.ended_at,
-      CASE WHEN w.ended_at IS NULL THEN MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(w.started_at))*86400 AS INTEGER)) ELSE w.duration_seconds END AS duration_seconds,
-      r.title AS room_title FROM watch_sessions w JOIN rooms r ON r.id=w.room_id
-      WHERE w.user_id=? ORDER BY w.started_at DESC LIMIT 20`).bind(target.user_id).all();
+    const history = await env.DB.prepare(PROFILE_HISTORY_SQL).bind(target.user_id,isOwnProfile?1:0).all();
     return response({profile:target,stats:{sessions:stats?.sessions || 0,watchSeconds:stats?.watch_seconds || 0,friends:friendCount?.count || 0},history:history.results || []});
   }
 
@@ -440,12 +495,7 @@ async function handle(request, env) {
   if (path === "/api/users/search" && request.method === "GET") {
     const tag = cleanText(url.searchParams.get("tag"),40);
     if (tag.length < 3) return response({ users:[] });
-    const rows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,
-      CASE WHEN p.presence='offline' THEN 'offline'
-        WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=p.user_id
-          AND unixepoch(s.expires_at)>unixepoch('now')
-          AND s.last_seen_at>=datetime('now','-30 seconds')) THEN p.presence ELSE 'offline' END AS presence
-      FROM profiles p WHERE p.friend_tag=? COLLATE NOCASE AND p.user_id<>? LIMIT 5`).bind(tag,user.id).all();
+    const rows = await env.DB.prepare(FRIEND_TAG_SEARCH_SQL).bind(tag,user.id,user.id).all();
     return response({ users:rows.results || [] });
   }
   if (path === "/api/friends" && request.method === "GET") {
@@ -716,12 +766,15 @@ async function handle(request, env) {
     if (!room) return fail("Room tidak ditemukan.",404);
     if (room.closed_at && action !== "leave") return fail("Room sudah ditutup.",410);
     if (!action && request.method === "GET") {
-      if (!await roomMember(env,roomId,user.id) && room.visibility === "public" && !room.closed_at) {
+      let membership=await roomMember(env,roomId,user.id);
+      if (!membership && room.visibility === "public" && !room.closed_at) {
         await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL").bind(roomId,user.id).run();
-        const activeSession = await env.DB.prepare("SELECT id FROM watch_sessions WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).first();
-        if (!activeSession) await env.DB.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),roomId,user.id,room.video_id).run();
+        membership=await roomMember(env,roomId,user.id);
       }
-      if (!await roomMember(env,roomId,user.id)) return fail("Kamu tidak memiliki akses ke room ini.",403);
+      if (!membership) return fail("Kamu tidak memiliki akses ke room ini.",403);
+      await finalizeStaleWatchSessions(env.DB,user.id);
+      const activeSession = await env.DB.prepare("SELECT id FROM watch_sessions WHERE room_id=? AND user_id=? AND ended_at IS NULL").bind(roomId,user.id).first();
+      if (!activeSession) await env.DB.prepare("INSERT INTO watch_sessions(id,room_id,user_id,video_id) VALUES(?,?,?,?)").bind(crypto.randomUUID(),roomId,user.id,room.video_id).run();
       const memberRows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.avatar_url,p.presence,m.role
         FROM room_members m JOIN profiles p ON p.user_id=m.user_id
         WHERE m.room_id=? AND m.left_at IS NULL`).bind(roomId).all();
@@ -817,6 +870,7 @@ async function handle(request, env) {
   }
 
   if (path === "/api/history" && request.method === "GET") {
+    await finalizeStaleWatchSessions(env.DB,user.id);
     const rows = await env.DB.prepare(`SELECT w.id,w.room_id,w.video_id,w.video_title,w.started_at,w.ended_at,
       CASE WHEN w.ended_at IS NULL THEN MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(w.started_at))*86400 AS INTEGER)) ELSE w.duration_seconds END AS duration_seconds,
       r.title AS room_title FROM watch_sessions w JOIN rooms r ON r.id=w.room_id
@@ -824,6 +878,7 @@ async function handle(request, env) {
     return response({sessions:rows.results || []});
   }
   if (path === "/api/stats" && request.method === "GET") {
+    await finalizeStaleWatchSessions(env.DB,user.id);
     const stats = await env.DB.prepare(`SELECT COUNT(*) AS sessions,
       COALESCE(SUM(CASE WHEN ended_at IS NULL THEN MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER)) ELSE duration_seconds END),0) AS watch_seconds
       FROM watch_sessions WHERE user_id=?`).bind(user.id).first();
