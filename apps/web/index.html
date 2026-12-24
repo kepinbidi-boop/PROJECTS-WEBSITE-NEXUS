@@ -352,7 +352,31 @@ async function friends(){
     S.friends=(await api("/friends")).friends||[];
     $("#sideFriends").innerHTML=S.friends.slice(0,10).map(p=>'<button class="friend-link" data-dm="'+esc(p.user_id)+'"><span class="mini">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'">':esc(initials(p.display_name)))+'</span>'+esc(p.display_name)+'<span class="presence" title="'+esc(p.presence)+'" style="background:'+(p.presence==="online"?"var(--green)":p.presence==="away"?"#d4a75b":"#606985")+'"></span></button>').join("")||"Belum ada teman.";
     $("#sideFriends").querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>{S.peer=b.dataset.dm;go("messages")});
+    if(S.screen==="messages"){
+      if(S.peer)updateDMFriendBadges();
+      else messages();
+    }
   }catch{}
+}
+function updateDMFriendBadges(){
+  const list=$("#dmFriends");if(!list)return;
+  for(const p of S.friends){
+    const row=Array.from(list.querySelectorAll("[data-peer]")).find(x=>x.dataset.peer===p.user_id);
+    if(!row)continue;
+    const side=row.querySelector(".dm-friend-side");
+    if(!side)continue;
+    let badge=side.querySelector(".dm-unread-count");
+    const count=Math.max(0,Number(p.unread_count)||0);
+    if(count&&!badge){
+      badge=document.createElement("span");badge.className="dm-unread-count";
+      side.insertBefore(badge,side.querySelector(".dm-friend-state"));
+    }
+    if(badge){
+      if(!count){badge.remove();continue}
+      badge.textContent=count>99?"99+":String(count);
+      badge.setAttribute("aria-label",count+" pesan belum dibaca");
+    }
+  }
 }
 function setAppHistory(screen,roomId=null,inviteToken=null,replace=false){
   const state={watchTogether:true,screen,roomId:roomId||null,inviteToken:inviteToken||null};
