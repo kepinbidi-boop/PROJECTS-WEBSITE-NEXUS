@@ -70,6 +70,11 @@ const checks = [
   ["DM renders unread badges and sent/read ticks", html.includes("dm-unread-count") && html.includes("Dibaca") && html.includes("Terkirim") && html.includes("✓✓")],
   ["presence refreshes when a tab resumes or reconnects", html.includes('document.addEventListener("visibilitychange"') && html.includes('window.addEventListener("online",resumePresence)') && html.includes("function resumePresence()")],
   ["Live has a manual in-room reconnect path for ended and error signals", html.includes("function retryLivePlayback()") && html.includes("showLiveReconnect") && html.includes("Coba sambungkan Live")],
+  ["RoomHub Durable Object is exported with a constrained broadcast allowlist", worker.includes("export class RoomHub") && worker.includes("Unsupported room event") && worker.includes("this.ctx.getWebSockets()")],
+  ["room WebSocket endpoint validates active membership and the wt.v1 protocol", worker.includes("action === \"socket\"") && worker.includes("if (!membership)") && worker.includes("protocols.includes(\"wt.v1\")")],
+  ["room event writes are broadcast best-effort through ROOM_HUB", worker.includes("async function notifyRoom") && worker.includes("env.ROOM_HUB.idFromName(roomId)") && worker.includes("notifyRoom(env,roomId,\"message.created\"")],
+  ["WebSocket upgrades pass through the Worker response wrapper", worker.includes("if (result.status === 101) return result")],
+  ["room UI has reconnecting WebSocket and DB polling fallback", html.includes("function connectRoomSocket()") && html.includes("setRoomPollInterval(1600)") && html.includes("setRoomPollInterval(10000)")],
   ["live playback avoids absolute seeks and false ended transitions", html.includes('S.room?.videoKind==="live"') && html.includes("if(!isLive&&Math.abs") && html.includes("showLiveReconnect")],
 ];
 
