@@ -779,13 +779,19 @@ async function handle(request, env) {
     if (room.closed_at && action !== "leave") return fail("Room sudah ditutup.",410);
     if (!action && request.method === "GET") {
       let membership=await roomMember(env,roomId,user.id);
+      let newlyJoined=false;
       if (!membership && room.visibility === "public" && !room.closed_at) {
-        await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL").bind(roomId,user.id).run();
+        const joined=await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL WHERE room_members.left_at IS NOT NULL").bind(roomId,user.id).run();
+        newlyJoined=Number(joined.meta?.changes||0)>0;
         membership=await roomMember(env,roomId,user.id);
       }
       if (!membership) return fail("Kamu tidak memiliki akses ke room ini.",403);
       await finalizeStaleWatchSessions(env.DB,user.id);
       await ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id);
+      if(newlyJoined){
+        await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'member.joined','{}')").bind(roomId,user.id).run();
+        await notifyRoom(env,roomId,"member.joined",{userId:user.id});
+      }
       const memberRows = await env.DB.prepare(`SELECT p.user_id,p.username,p.friend_tag,p.display_name,p.avatar_url,p.presence,m.role
         FROM room_members m JOIN profiles p ON p.user_id=m.user_id
         WHERE m.room_id=? AND m.left_at IS NULL`).bind(roomId).all();
