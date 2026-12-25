@@ -1,79 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import worker from "../apps/api/src/index.js";
-
-const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
-const migrationPaths=[
-  "0001_initial.sql",
-  "0002_auth_rate_limits.sql",
-  "0003_live_presence_room_invites.sql",
-  "0004_dm_stickers.sql",
-  "0005_dm_read_receipts.sql",
-  "0006_dm_message_reactions.sql"
-];
-
-function createD1(){
-  const sqlite=new DatabaseSync(":memory:");
-  sqlite.exec("PRAGMA foreign_keys=ON;");
-  for(const name of migrationPaths){
-    sqlite.exec(readFileSync(resolve(root,"apps/api/migrations",name),"utf8"));
-  }
-
-  function prepared(sql,params=[]){
-    return {
-      sql,
-      params,
-      bind(...values){return prepared(sql,values)},
-      first(){
-        return sqlite.prepare(sql).get(...params)??null;
-      },
-      all(){
-        const results=sqlite.prepare(sql).all(...params);
-        return {
-          success:true,
-          results,
-          meta:{changes:0,last_row_id:0,rows_read:results.length,rows_written:0}
-        };
-      },
-      run(){
-        const result=sqlite.prepare(sql).run(...params);
-        return {
-          success:true,
-          meta:{
-            changes:Number(result.changes||0),
-            last_row_id:Number(result.lastInsertRowid||0),
-            rows_written:Number(result.changes||0)
-          }
-        };
-      }
-    };
-  }
-
-  const DB={
-    prepare(sql){return prepared(sql)},
-    async batch(statements){
-      sqlite.exec("BEGIN");
-      try{
-        const results=statements.map(statement=>statement.run());
-        sqlite.exec("COMMIT");
-        return results;
-      }catch(error){
-        sqlite.exec("ROLLBACK");
-        throw error;
-      }
-    },
-    close(){sqlite.close()}
-  };
-  return {DB,sqlite};
-}
+import { createInMemoryD1 } from "./helpers/in-memory-d1.mjs";
 
 function environment(){
-  const local=createD1();
+  const local=createInMemoryD1();
   return {env:{DB:local.DB},close:()=>local.DB.close(),sqlite:local.sqlite};
 }
 
