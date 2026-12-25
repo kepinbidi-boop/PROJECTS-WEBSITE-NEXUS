@@ -58,27 +58,36 @@ async function registerThroughUI(page,role){
   return {email,username,token,id:me.user.user_id,profile:me.user};
 }
 
+async function navigate(page,screen,{mobile=false}={}){
+  if(mobile){
+    await page.locator("#mobileMenu").click();
+    await page.locator("#sidebar.open").waitFor({state:"attached",timeout:5000});
+  }
+  await page.locator(`[data-screen="${screen}"]`).click({force:mobile});
+  if(mobile)await page.locator("#sidebar.open").waitFor({state:"detached",timeout:5000});
+}
+
 async function addFriendThroughUI(hostPage,guestPage,host,guest){
-  await hostPage.locator('[data-screen="friends"]').click();
+  await navigate(hostPage,"friends");
   await hostPage.locator("#friendTag").waitFor({state:"visible"});
   await hostPage.locator("#friendTag").fill(guest.profile.friend_tag);
   await hostPage.locator("#findFriend").click();
   await hostPage.locator("#searchResult [data-add]").waitFor({state:"visible",timeout:10000});
   await hostPage.locator("#searchResult [data-add]").click();
 
-  await guestPage.locator('[data-screen="friends"]').click();
+  await navigate(guestPage,"friends",{mobile:true});
   await guestPage.locator("#requests [data-accept]").waitFor({state:"visible",timeout:10000});
   await guestPage.locator("#requests [data-accept]").click();
   await guestPage.waitForTimeout(300);
 
   await hostPage.reload({waitUntil:"domcontentloaded"});
   await hostPage.locator("#auth").waitFor({state:"hidden",timeout:15000});
-  await hostPage.locator('[data-screen="messages"]').click();
+  await navigate(hostPage,"messages");
   await hostPage.locator(`.dm-friend[data-peer="${guest.id}"]`).waitFor({state:"visible",timeout:15000});
 
   await guestPage.reload({waitUntil:"domcontentloaded"});
   await guestPage.locator("#auth").waitFor({state:"hidden",timeout:15000});
-  await guestPage.locator('[data-screen="messages"]').click();
+  await navigate(guestPage,"messages",{mobile:true});
   await guestPage.locator(`.dm-friend[data-peer="${host.id}"]`).waitFor({state:"visible",timeout:15000});
   console.log("PASS  friend request and acceptance completed through two separate browser sessions");
 }
