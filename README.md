@@ -187,3 +187,18 @@ The `watch-together` development branch now includes:
 - Regression coverage for SQL migration, privacy checks, bounded history, reaction aggregation and mobile UI hooks.
 
 The additive migration is `apps/api/migrations/0006_dm_message_reactions.sql`. It must be applied to the dedicated `watch-together-db` before any Worker deployment that uses reactions. No production migration or Worker deployment has been performed.
+
+
+## Worker API integration tests — watch-together
+
+The CI suite now imports the actual Cloudflare Worker entrypoint and sends HTTP requests to it using an isolated in-memory SQLite database with migrations 0001–0006 applied. It does not contact or write to production D1.
+
+The six integration scenarios cover:
+- Registration, login, authenticated identity and logout.
+- Two-account friend requests, DM send/receive, read receipts, bounded search and allowlisted emoji reactions, including non-friend access denial.
+- Public-room auto-join idempotency, room chat persistence, playback event delivery, and private-room access control.
+- Per-account DM throttling: 30 writes pass, the 31st receives HTTP 429 and is not persisted.
+- Profile visibility, shared history privacy and the friend activity feed's private-room exclusion.
+- In-app invitation delivery and acceptance for a private room.
+
+GitHub Actions run #248 passed on 2026-12-25 with 100/100 Node tests, zero failures, and live homepage/health/socket smoke checks. These are real Worker API integration tests, but they are not a substitute for two physical browsers, real WebSocket delivery, YouTube playback synchronization, or Android device QA.
