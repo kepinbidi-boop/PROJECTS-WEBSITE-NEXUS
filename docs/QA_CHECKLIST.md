@@ -363,3 +363,33 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Physical Android QA is still required for browser keyboard behavior, touch interactions, real-device scrolling, YouTube playback and reconnect.
 - [ ] Real Durable Object WebSocket delivery and cross-device YouTube playback synchronization need a separate authenticated device/browser test.
 - [ ] Migration 0006 remains absent in production D1. Apply and verify it before deploying the Worker version with DM reactions.
+
+
+### Physical Android QA procedure — pending device execution
+
+Do this only after a controlled preview/release candidate has the 0006 D1 migration applied. Do not use the old production Worker for testing the new emoji-reaction UI.
+
+Test setup:
+- [ ] Use one Android phone with Chrome or the target browser, portrait and landscape, and two separate test accounts.
+- [ ] Record device model, Android version, browser version, network type and build/commit tested.
+- [ ] Use a public test room and a separate private test room; avoid personal watch history or private links.
+
+Interaction checks:
+- [ ] Registration and login: keyboard does not cover the submit control; validation errors are readable; reload preserves the session.
+- [ ] Friend flow: search Friend Tag, send request, accept from the second account, refresh both accounts and verify both friend lists.
+- [ ] DM: incoming/outgoing alignment, sender names, timestamps, read receipts, multiline messages, long-message wrapping and scroll position.
+- [ ] DM search: search a phrase from older history, open the result, confirm the target remains visible during the 3.5-second refresh, then switch contacts and confirm latest-message view returns.
+- [ ] Emoji reactions: open the picker, add/remove a reaction, verify counts on the other account and confirm controls remain reachable with the keyboard open.
+- [ ] Room: create public room on account A, enter with account B, confirm participant list, exchange chat messages in both directions, leave and rejoin.
+- [ ] Private room: accept an in-app invitation from the invited account; confirm an unrelated account is denied.
+- [ ] Playback: host starts/pauses/seeks a permitted YouTube video; guest follows; record observed drift and whether YouTube allows embedding. Repeat with a live stream only when one is available and authorized.
+- [ ] Resilience: switch Wi-Fi/mobile data, background and resume the browser, rotate the device, open/close the keyboard, and confirm chat, room membership and playback status recover.
+- [ ] Layout: check no horizontal overflow, no clipped primary buttons, no text hidden behind the status/navigation bars, and no keyboard overlap on DM and room pages.
+
+Evidence to attach to the release record:
+- [ ] Screenshot or short screen recording for the DM page and room page in portrait.
+- [ ] Screenshot or short screen recording in landscape.
+- [ ] Two-account evidence of DM send/receive and room chat.
+- [ ] Result log with pass/fail per item and any reproduction steps.
+
+This procedure has not been executed on a physical Android device yet. The local Playwright mobile viewport test (390px) is automated browser emulation and must not be reported as physical-device QA.
