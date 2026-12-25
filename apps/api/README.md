@@ -97,3 +97,12 @@ The `watch-together` development branch reuses the existing `auth_rate_limits` D
 - Apply `apps/api/migrations/0006_dm_message_reactions.sql` to the dedicated `watch-together-db` before deploying the updated Worker. The migration is additive and does not rewrite existing messages.
 - The DM search panel and reactions are included in `apps/web/index.html`; the Worker `APP_HTML` is kept byte-identical to this file.
 - Authenticated two-account search/reaction E2E and physical Android visual QA remain pending. The changes are on `watch-together`, not yet deployed.
+
+
+## Isolated Worker API integration suite
+
+`tests/worker-two-account-integration.test.mjs` imports the production Worker entrypoint and exercises its HTTP fetch handler with a D1-compatible adapter backed by Node's built-in SQLite. Each test gets a fresh in-memory database and applies migrations 0001–0006. This validates route behavior and SQL integration without touching the production database.
+
+CI run #248 (2026-12-25) passed all 100 Node tests and the live smoke checks. The suite covers authentication, friend relationships, direct messages, search, reactions, read receipts, friend activity privacy, public/private room access, chat/playback events, invitation acceptance and rate limiting.
+
+**Release blocker — migration 0006:** a read-only production D1 schema check on 2026-12-25 confirmed that `dm_message_reactions` does not yet exist in `watch-together-db`. Do not deploy the new DM reaction API/Worker bundle until the additive migration `apps/api/migrations/0006_dm_message_reactions.sql` has been applied and verified. No D1 write or Worker deployment was performed during this audit.
