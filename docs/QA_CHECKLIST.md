@@ -343,8 +343,23 @@ This section records checks actually performed against `https://watch-together-a
 - [x] DM rate-limit threshold is verified end-to-end: the 31st send is HTTP 429 and is not stored.
 - [x] Profile visibility, friend activity and exclusion of private-room history are covered through authenticated API routes.
 - [x] Private-room invitations are delivered and accepted through the Worker API by two test accounts.
-- [x] GitHub Actions run #248: 100/100 tests passed, 0 failed; live production smoke checks passed.
-- [ ] Two separate browser sessions still need authenticated E2E for actual WebSocket delivery and synchronized YouTube playback.
+- [x] GitHub Actions run #267 on 2026-12-25: 100/100 tests passed, 0 failed; JavaScript/source checks and live homepage/health smoke checks passed.
+- [x] Local two-browser UI E2E passed on 2026-12-25 (run #6): both accounts registered in the UI; friend request/acceptance; DM delivery, search and emoji reaction; public room creation/auto-join; bidirectional room chat through polling fallback; 390px mobile DM and room layouts without horizontal overflow.
+- [ ] Actual Durable Object WebSocket delivery and synchronized YouTube player playback across two browsers remain unverified; the local room chat test explicitly exercised the polling fallback.
 - [ ] Physical Android QA (small-screen layout, keyboard, scrolling, playback and reconnect) remains pending.
 - [ ] Production D1 read-only schema check on 2026-12-25: table `dm_message_reactions` is absent. Apply migration 0006 in a controlled release and verify it before deploying the reaction endpoint.
 - [ ] Do not deploy until migration 0006, two-browser playback/chat E2E and physical Android QA are complete.
+
+
+### Local two-browser UI E2E — watch-together
+- [x] Workflow runs against the actual Worker HTTP handler on localhost with a fresh in-memory SQLite database.
+- [x] Separate desktop host and 390px mobile guest contexts register through the UI.
+- [x] Friend search/request/accept flows work across the two sessions.
+- [x] DM send/receive, older message search navigation and emoji reaction are visible in the receiving browser.
+- [x] Host creates a public room through the UI; mobile guest joins via the room URL.
+- [x] Room chat delivers host-to-guest and guest-to-host using the persisted event/polling fallback.
+- [x] No horizontal overflow on mobile DM and room pages (390px viewport).
+- [x] GitHub Actions local UI E2E run #6 passed on 2026-12-25.
+- [ ] Physical Android QA is still required for browser keyboard behavior, touch interactions, real-device scrolling, YouTube playback and reconnect.
+- [ ] Real Durable Object WebSocket delivery and cross-device YouTube playback synchronization need a separate authenticated device/browser test.
+- [ ] Migration 0006 remains absent in production D1. Apply and verify it before deploying the Worker version with DM reactions.
