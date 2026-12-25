@@ -137,7 +137,7 @@ async function testPublicRoomChat(hostPage,guestPage,host,guest){
   await hostPage.locator('#createForm [name="videoUrl"]').fill("https://www.youtube.com/watch?v=jNQXAC9IVRw");
   await hostPage.locator('#createForm [name="videoKind"]').selectOption("video");
   await hostPage.locator('#createForm [name="visibility"]').selectOption("public");
-  await hostPage.locator('#createForm button[type="submit"]').click();
+  await hostPage.locator("#createForm button").first().click();
   await hostPage.locator("#roomForm").waitFor({state:"visible",timeout:15000});
   const roomId=await hostPage.evaluate(()=>S.room?.id||null);
   assert.ok(roomId,"room created through UI should have an active room ID");
