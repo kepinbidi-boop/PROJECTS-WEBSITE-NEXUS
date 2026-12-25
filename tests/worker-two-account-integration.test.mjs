@@ -94,7 +94,7 @@ async function call(env,path,{method="GET",token,body,ip="203.0.113.77"}={}){
 async function register(env,role){
   const suffix=randomUUID().replaceAll("-","").slice(0,8);
   const email=`wt-${role}-${suffix}@example.invalid`;
-  const username=(`wt${role}${suffix}`).slice(0,24);
+  const username=(`wt${role.replace(/[^a-zA-Z0-9_]/g,"")}${suffix}`).slice(0,24);
   const password="WatchTogether-Test!2026";
   const result=await call(env,"/api/auth/register",{
     method:"POST",
