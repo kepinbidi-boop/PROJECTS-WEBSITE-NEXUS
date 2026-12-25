@@ -5,3 +5,5 @@ No production account, room, D1 data or Worker is used.
 UI E2E update: explicitly open the mobile navigation drawer before selecting the friends and messages screens at a 390px viewport.
 
 UI E2E update: wait for the mobile drawer to finish its slide-in transition before selecting navigation items.
+
+UI E2E update: include public-room creation from the desktop UI, mobile guest auto-join, bidirectional room chat through polling fallback, and mobile room overflow checks.
