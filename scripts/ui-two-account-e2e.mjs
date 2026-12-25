@@ -129,6 +129,44 @@ async function testDmFlow(hostPage,guestPage,host,guest){
   console.log("PASS  emoji reaction is sent, persisted and rendered in the receiving browser");
 }
 
+async function testPublicRoomChat(hostPage,guestPage,host,guest){
+  const title=`Local browser room ${nonce}`;
+  await hostPage.locator("#topCreate").click();
+  await hostPage.locator("#createForm").waitFor({state:"visible"});
+  await hostPage.locator('#createForm [name="title"]').fill(title);
+  await hostPage.locator('#createForm [name="videoUrl"]').fill("https://www.youtube.com/watch?v=jNQXAC9IVRw");
+  await hostPage.locator('#createForm [name="videoKind"]').selectOption("video");
+  await hostPage.locator('#createForm [name="visibility"]').selectOption("public");
+  await hostPage.locator('#createForm button[type="submit"]').click();
+  await hostPage.locator("#roomForm").waitFor({state:"visible",timeout:15000});
+  const roomId=await hostPage.evaluate(()=>S.room?.id||null);
+  assert.ok(roomId,"room created through UI should have an active room ID");
+
+  await guestPage.goto(`${baseUrl}/?room=${encodeURIComponent(roomId)}`,{waitUntil:"domcontentloaded",timeout:20000});
+  await guestPage.locator("#roomForm").waitFor({state:"visible",timeout:15000});
+  const room=await api(`/api/rooms/${encodeURIComponent(roomId)}`,{token:guest.token});
+  assert.ok(room.members.some(member=>member.user_id===host.id),"host should be a room member");
+  assert.ok(room.members.some(member=>member.user_id===guest.id),"mobile guest should auto-join the public room");
+
+  const hostText=`host-room-message-${nonce}`;
+  await hostPage.locator("#roomInput").fill(hostText);
+  await hostPage.locator('#roomForm button[type="submit"]').click();
+  await guestPage.locator(`#roomStream .msg-body p:has-text("${hostText}")`).waitFor({state:"visible",timeout:10000});
+
+  const guestText=`guest-room-message-${nonce}`;
+  await guestPage.locator("#roomInput").fill(guestText);
+  await guestPage.locator('#roomForm button[type="submit"]').click();
+  await hostPage.locator(`#roomStream .msg-body p:has-text("${guestText}")`).waitFor({state:"visible",timeout:10000});
+
+  const mobileWidth=await guestPage.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+  assert.ok(mobileWidth.document<=mobileWidth.viewport+1,`room page overflows on mobile: ${JSON.stringify(mobileWidth)}`);
+  console.log("PASS  public room is created from UI and joined by the second browser");
+  console.log("PASS  two-browser room chat delivers messages in both directions through Worker polling fallback");
+  console.log("PASS  mobile room layout has no horizontal overflow",JSON.stringify(mobileWidth));
+
+  await api(`/api/rooms/${encodeURIComponent(roomId)}/close`,{method:"POST",token:host.token,body:{}});
+}
+
 async function verifyMobileLayout(page){
   const dimensions=await page.evaluate(()=>{
     const shell=document.querySelector(".dm-shell");
@@ -155,6 +193,7 @@ try{
   await addFriendThroughUI(hostPage,guestPage,host,guest);
   await testDmFlow(hostPage,guestPage,host,guest);
   await verifyMobileLayout(guestPage);
+  await testPublicRoomChat(hostPage,guestPage,host,guest);
 
   console.log("WATCH_TOGETHER_LOCAL_UI_E2E_RESULT PASS");
 }catch(error){
