@@ -150,12 +150,12 @@ async function testPublicRoomChat(hostPage,guestPage,host,guest){
 
   const hostText=`host-room-message-${nonce}`;
   await hostPage.locator("#roomInput").fill(hostText);
-  await hostPage.locator('#roomForm button[type="submit"]').click();
+  await hostPage.locator("#roomForm button").click();
   await guestPage.locator(`#roomStream .msg-body p:has-text("${hostText}")`).waitFor({state:"visible",timeout:10000});
 
   const guestText=`guest-room-message-${nonce}`;
   await guestPage.locator("#roomInput").fill(guestText);
-  await guestPage.locator('#roomForm button[type="submit"]').click();
+  await guestPage.locator("#roomForm button").click();
   await hostPage.locator(`#roomStream .msg-body p:has-text("${guestText}")`).waitFor({state:"visible",timeout:10000});
 
   const mobileWidth=await guestPage.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
