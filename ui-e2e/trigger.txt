@@ -3,3 +3,5 @@ The test starts the actual Worker on localhost with a fresh in-memory SQLite D1 
 No production account, room, D1 data or Worker is used.
 
 UI E2E update: explicitly open the mobile navigation drawer before selecting the friends and messages screens at a 390px viewport.
+
+UI E2E update: wait for the mobile drawer to finish its slide-in transition before selecting navigation items.
