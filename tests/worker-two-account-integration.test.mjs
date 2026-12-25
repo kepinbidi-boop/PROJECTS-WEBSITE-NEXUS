@@ -1,0 +1,305 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import worker from "../apps/api/src/index.js";
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
+const migrationPaths=[
+  "0001_initial.sql",
+  "0002_auth_rate_limits.sql",
+  "0003_live_presence_room_invites.sql",
+  "0004_dm_stickers.sql",
+  "0005_dm_read_receipts.sql",
+  "0006_dm_message_reactions.sql"
+];
+
+function createD1(){
+  const sqlite=new DatabaseSync(":memory:");
+  sqlite.exec("PRAGMA foreign_keys=ON;");
+  for(const name of migrationPaths){
+    sqlite.exec(readFileSync(resolve(root,"apps/api/migrations",name),"utf8"));
+  }
+
+  function prepared(sql,params=[]){
+    return {
+      sql,
+      params,
+      bind(...values){return prepared(sql,values)},
+      first(){
+        return sqlite.prepare(sql).get(...params)??null;
+      },
+      all(){
+        const results=sqlite.prepare(sql).all(...params);
+        return {
+          success:true,
+          results,
+          meta:{changes:0,last_row_id:0,rows_read:results.length,rows_written:0}
+        };
+      },
+      run(){
+        const result=sqlite.prepare(sql).run(...params);
+        return {
+          success:true,
+          meta:{
+            changes:Number(result.changes||0),
+            last_row_id:Number(result.lastInsertRowid||0),
+            rows_written:Number(result.changes||0)
+          }
+        };
+      }
+    };
+  }
+
+  const DB={
+    prepare(sql){return prepared(sql)},
+    async batch(statements){
+      sqlite.exec("BEGIN");
+      try{
+        const results=statements.map(statement=>statement.run());
+        sqlite.exec("COMMIT");
+        return results;
+      }catch(error){
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
+    close(){sqlite.close()}
+  };
+  return {DB,sqlite};
+}
+
+function environment(){
+  const local=createD1();
+  return {env:{DB:local.DB},close:()=>local.DB.close(),sqlite:local.sqlite};
+}
+
+async function call(env,path,{method="GET",token,body,ip="203.0.113.77"}={}){
+  const headers={"CF-Connecting-IP":ip};
+  if(token)headers.Authorization="Bearer "+token;
+  if(body!==undefined)headers["content-type"]="application/json";
+  const request=new Request("https://watch-together.test"+path,{
+    method,
+    headers,
+    body:body===undefined?undefined:JSON.stringify(body)
+  });
+  const response=await worker.fetch(request,env);
+  const data=await response.json().catch(()=>({}));
+  return {status:response.status,headers:response.headers,data};
+}
+
+async function register(env,role){
+  const suffix=randomUUID().replaceAll("-","").slice(0,8);
+  const email=`wt-${role}-${suffix}@example.invalid`;
+  const username=(`wt${role}${suffix}`).slice(0,24);
+  const password="WatchTogether-Test!2026";
+  const result=await call(env,"/api/auth/register",{
+    method:"POST",
+    body:{email,username,displayName:`Test ${role}`,password}
+  });
+  assert.equal(result.status,201,JSON.stringify(result.data));
+  assert.ok(result.data.token);
+  assert.ok(result.data.user.user_id);
+  return {id:result.data.user.user_id,email,username,password,token:result.data.token,profile:result.data.user};
+}
+
+async function addFriend(env,requester,recipient){
+  const sent=await call(env,"/api/friend-requests",{
+    method:"POST",token:requester.token,body:{friendTag:recipient.profile.friend_tag}
+  });
+  assert.equal(sent.status,201,JSON.stringify(sent.data));
+  const inbox=await call(env,"/api/friend-requests",{token:recipient.token});
+  assert.equal(inbox.status,200);
+  const item=inbox.data.requests.find(row=>row.user_id===requester.id);
+  assert.ok(item,"recipient should receive the pending friend request");
+  const accepted=await call(env,`/api/friend-requests/${item.id}/accept`,{
+    method:"POST",token:recipient.token,body:{}
+  });
+  assert.equal(accepted.status,200,JSON.stringify(accepted.data));
+}
+
+test("real Worker routes register, log in and protect authenticated endpoints",async()=>{
+  const {env,close}=environment();
+  try{
+    const anonymous=await call(env,"/api/me");
+    assert.equal(anonymous.status,401);
+
+    const account=await register(env,"auth");
+    const me=await call(env,"/api/me",{token:account.token});
+    assert.equal(me.status,200);
+    assert.equal(me.data.user.user_id,account.id);
+
+    const login=await call(env,"/api/auth/login",{
+      method:"POST",
+      body:{email:account.email,password:account.password}
+    });
+    assert.equal(login.status,200,JSON.stringify(login.data));
+    assert.ok(login.data.token);
+    assert.equal(login.data.user.user_id,account.id);
+
+    const logout=await call(env,"/api/auth/logout",{
+      method:"POST",token:login.data.token,body:{}
+    });
+    assert.equal(logout.status,200);
+    const loggedOut=await call(env,"/api/me",{token:login.data.token});
+    assert.equal(loggedOut.status,401);
+  }finally{close()}
+});
+
+test("two accounts complete friend, DM, read receipt, search and reaction flows with privacy boundaries",async()=>{
+  const {env,close}=environment();
+  try{
+    const alice=await register(env,"alice");
+    const bob=await register(env,"bob");
+    const stranger=await register(env,"stranger");
+    await addFriend(env,alice,bob);
+
+    const sent=await call(env,"/api/dm",{
+      method:"POST",
+      token:alice.token,
+      body:{to:bob.id,type:"text",body:"Nonton bareng Watch Together malam ini"}
+    });
+    assert.equal(sent.status,201,JSON.stringify(sent.data));
+    const messageId=sent.data.message.id;
+    assert.ok(messageId);
+
+    const bobInbox=await call(env,"/api/dm?with="+encodeURIComponent(alice.id),{token:bob.token});
+    assert.equal(bobInbox.status,200);
+    const received=bobInbox.data.messages.find(row=>row.id===messageId);
+    assert.ok(received);
+    assert.equal(received.sender_id,alice.id);
+    assert.equal(received.display_name,alice.profile.display_name);
+    assert.ok(received.read_at,"opening the conversation should persist a read receipt");
+
+    const search=await call(env,"/api/dm/search?with="+encodeURIComponent(alice.id)+"&q="+encodeURIComponent("Watch Together"),{token:bob.token});
+    assert.equal(search.status,200);
+    assert.ok(search.data.messages.some(row=>row.id===messageId));
+
+    const nonFriendSearch=await call(env,"/api/dm/search?with="+encodeURIComponent(alice.id)+"&q=Watch",{token:stranger.token});
+    assert.equal(nonFriendSearch.status,403);
+    const nonFriendConversation=await call(env,"/api/dm?with="+encodeURIComponent(alice.id),{token:stranger.token});
+    assert.equal(nonFriendConversation.status,403);
+
+    const bobReaction=await call(env,`/api/dm/${messageId}/reactions`,{
+      method:"POST",token:bob.token,body:{emoji:"❤️"}
+    });
+    assert.equal(bobReaction.status,200);
+    assert.equal(bobReaction.data.count,1);
+    assert.equal(bobReaction.data.reacted,true);
+
+    const aliceReaction=await call(env,`/api/dm/${messageId}/reactions`,{
+      method:"POST",token:alice.token,body:{emoji:"❤️"}
+    });
+    assert.equal(aliceReaction.status,200);
+    assert.equal(aliceReaction.data.count,2);
+    assert.equal(aliceReaction.data.reacted,true);
+
+    const aliceInbox=await call(env,"/api/dm?with="+encodeURIComponent(bob.id),{token:alice.token});
+    const reacted=aliceInbox.data.messages.find(row=>row.id===messageId);
+    assert.deepEqual(reacted.reactions,[{emoji:"❤️",count:2,reacted:true}]);
+
+    const toggleOff=await call(env,`/api/dm/${messageId}/reactions`,{
+      method:"POST",token:alice.token,body:{emoji:"❤️"}
+    });
+    assert.equal(toggleOff.status,200);
+    assert.equal(toggleOff.data.count,1);
+    assert.equal(toggleOff.data.reacted,false);
+
+    const invalidEmoji=await call(env,`/api/dm/${messageId}/reactions`,{
+      method:"POST",token:bob.token,body:{emoji:"🚀"}
+    });
+    assert.equal(invalidEmoji.status,400);
+
+    const strangerReaction=await call(env,`/api/dm/${messageId}/reactions`,{
+      method:"POST",token:stranger.token,body:{emoji:"👍"}
+    });
+    assert.equal(strangerReaction.status,404);
+  }finally{close()}
+});
+
+test("public room auto-join is idempotent and room chat/playback events persist across accounts",async()=>{
+  const {env,close}=environment();
+  try{
+    const host=await register(env,"host");
+    const guest=await register(env,"guest");
+    const outsider=await register(env,"outsider");
+    await addFriend(env,host,guest);
+
+    const created=await call(env,"/api/rooms",{
+      method:"POST",token:host.token,
+      body:{title:"Local integration room",videoUrl:"https://www.youtube.com/watch?v=jNQXAC9IVRw",visibility:"public"}
+    });
+    assert.equal(created.status,201,JSON.stringify(created.data));
+    const roomId=created.data.room.id;
+
+    const firstJoin=await call(env,`/api/rooms/${roomId}`,{token:guest.token});
+    assert.equal(firstJoin.status,200,JSON.stringify(firstJoin.data));
+    assert.ok(firstJoin.data.members.some(row=>row.user_id===guest.id));
+    const joinEvents=firstJoin.data.events.filter(row=>row.event_type==="member.joined"&&row.user_id===guest.id);
+    assert.equal(joinEvents.length,1);
+
+    const repeatedJoin=await call(env,`/api/rooms/${roomId}`,{token:guest.token});
+    assert.equal(repeatedJoin.status,200);
+    const secondJoinEvents=repeatedJoin.data.events.filter(row=>row.event_type==="member.joined"&&row.user_id===guest.id);
+    assert.equal(secondJoinEvents.length,1,"reloading an already active public membership must not duplicate member.joined");
+
+    const chat=await call(env,`/api/rooms/${roomId}/messages`,{
+      method:"POST",token:guest.token,body:{body:"Halo dari akun kedua"}
+    });
+    assert.equal(chat.status,201,JSON.stringify(chat.data));
+    const hostMessages=await call(env,`/api/rooms/${roomId}/messages`,{token:host.token});
+    assert.ok(hostMessages.data.messages.some(row=>row.user_id===guest.id&&row.body==="Halo dari akun kedua"));
+
+    const playback=await call(env,`/api/rooms/${roomId}/playback`,{
+      method:"POST",token:host.token,body:{state:"playing",seconds:42}
+    });
+    assert.equal(playback.status,200,JSON.stringify(playback.data));
+    const events=await call(env,`/api/rooms/${roomId}/events?after=0`,{token:guest.token});
+    assert.ok(events.data.events.some(row=>row.event_type==="message.created"));
+    assert.ok(events.data.events.some(row=>row.event_type==="playback.changed"));
+
+    const privateRoom=await call(env,"/api/rooms",{
+      method:"POST",token:host.token,
+      body:{title:"Private test room",videoUrl:"https://youtu.be/jNQXAC9IVRw",visibility:"private"}
+    });
+    assert.equal(privateRoom.status,201,JSON.stringify(privateRoom.data));
+    const denied=await call(env,`/api/rooms/${privateRoom.data.room.id}`,{token:outsider.token});
+    assert.equal(denied.status,403);
+
+    const joinedPrivate=await call(env,`/api/rooms/${privateRoom.data.room.id}/join`,{
+      method:"POST",token:guest.token,body:{inviteToken:privateRoom.data.inviteToken}
+    });
+    assert.equal(joinedPrivate.status,200,JSON.stringify(joinedPrivate.data));
+    const privateAccess=await call(env,`/api/rooms/${privateRoom.data.room.id}`,{token:guest.token});
+    assert.equal(privateAccess.status,200);
+    assert.ok(privateAccess.data.members.some(row=>row.user_id===guest.id));
+  }finally{close()}
+});
+
+test("authenticated DM write-action limit returns 429 before the 31st persisted message",async()=>{
+  const {env,close,sqlite}=environment();
+  try{
+    const sender=await register(env,"sender");
+    const recipient=await register(env,"recipient");
+    await addFriend(env,sender,recipient);
+
+    for(let index=1;index<=30;index++){
+      const result=await call(env,"/api/dm",{
+        method:"POST",token:sender.token,
+        body:{to:recipient.id,type:"text",body:`rate-limit message ${index}`}
+      });
+      assert.equal(result.status,201,`message ${index} should be allowed: ${JSON.stringify(result.data)}`);
+    }
+    const blocked=await call(env,"/api/dm",{
+      method:"POST",token:sender.token,
+      body:{to:recipient.id,type:"text",body:"this 31st message must be blocked"}
+    });
+    assert.equal(blocked.status,429);
+    assert.ok(Number(blocked.headers.get("Retry-After"))>0);
+    const persisted=sqlite.prepare("SELECT COUNT(*) AS count FROM dm_messages WHERE sender_id=? AND recipient_id=?").get(sender.id,recipient.id);
+    assert.equal(Number(persisted.count),30,"the blocked request must not persist a message");
+  }finally{close()}
+});
