@@ -7,3 +7,5 @@ UI E2E update: explicitly open the mobile navigation drawer before selecting the
 UI E2E update: wait for the mobile drawer to finish its slide-in transition before selecting navigation items.
 
 UI E2E update: include public-room creation from the desktop UI, mobile guest auto-join, bidirectional room chat through polling fallback, and mobile room overflow checks.
+
+UI E2E update: click the room form's default-submit first button, which has no explicit type attribute in the app markup.
