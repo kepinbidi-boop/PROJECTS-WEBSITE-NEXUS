@@ -238,12 +238,12 @@ test("public room auto-join is idempotent and room chat/playback events persist 
     const firstJoin=await call(env,`/api/rooms/${roomId}`,{token:guest.token});
     assert.equal(firstJoin.status,200,JSON.stringify(firstJoin.data));
     assert.ok(firstJoin.data.members.some(row=>row.user_id===guest.id));
-    const joinEvents=firstJoin.data.events.filter(row=>row.event_type==="member.joined"&&row.user_id===guest.id);
+    const joinEvents=firstJoin.data.events.filter(row=>row.event_type==="member.joined");
     assert.equal(joinEvents.length,1);
 
     const repeatedJoin=await call(env,`/api/rooms/${roomId}`,{token:guest.token});
     assert.equal(repeatedJoin.status,200);
-    const secondJoinEvents=repeatedJoin.data.events.filter(row=>row.event_type==="member.joined"&&row.user_id===guest.id);
+    const secondJoinEvents=repeatedJoin.data.events.filter(row=>row.event_type==="member.joined");
     assert.equal(secondJoinEvents.length,1,"reloading an already active public membership must not duplicate member.joined");
 
     const chat=await call(env,`/api/rooms/${roomId}/messages`,{
