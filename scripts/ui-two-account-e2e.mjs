@@ -62,6 +62,12 @@ async function navigate(page,screen,{mobile=false}={}){
   if(mobile){
     await page.locator("#mobileMenu").click();
     await page.locator("#sidebar.open").waitFor({state:"attached",timeout:5000});
+    await page.waitForFunction(()=>{
+      const sidebar=document.querySelector("#sidebar.open");
+      if(!sidebar)return false;
+      const rect=sidebar.getBoundingClientRect();
+      return rect.left>=-1 && rect.right>0;
+    },null,{timeout:5000});
   }
   await page.locator(`[data-screen="${screen}"]`).click({force:mobile});
   if(mobile)await page.locator("#sidebar.open").waitFor({state:"detached",timeout:5000});
