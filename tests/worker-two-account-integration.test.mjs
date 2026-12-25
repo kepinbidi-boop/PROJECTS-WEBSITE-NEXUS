@@ -303,3 +303,99 @@ test("authenticated DM write-action limit returns 429 before the 31st persisted 
     assert.equal(Number(persisted.count),30,"the blocked request must not persist a message");
   }finally{close()}
 });
+
+
+test("profile visibility and friend activity are enforced by authenticated Worker routes",async()=>{
+  const {env,close}=environment();
+  try{
+    const alice=await register(env,"privacy-viewer");
+    const bob=await register(env,"privacy-friend");
+    const stranger=await register(env,"privacy-stranger");
+    await addFriend(env,alice,bob);
+
+    const privateProfile=await call(env,"/api/profile",{
+      method:"PATCH",token:bob.token,
+      body:{profileVisibility:"private",historyVisibility:"private"}
+    });
+    assert.equal(privateProfile.status,200,JSON.stringify(privateProfile.data));
+
+    const strangerProfile=await call(env,"/api/profiles/"+encodeURIComponent(bob.profile.friend_tag),{token:stranger.token});
+    assert.equal(strangerProfile.status,403);
+    const friendProfile=await call(env,"/api/profiles/"+encodeURIComponent(bob.profile.friend_tag),{token:alice.token});
+    assert.equal(friendProfile.status,200);
+    assert.equal(friendProfile.data.stats,null);
+    assert.deepEqual(friendProfile.data.history,[]);
+
+    const hiddenSearch=await call(env,"/api/users/search?tag="+encodeURIComponent(bob.username),{token:stranger.token});
+    assert.equal(hiddenSearch.status,200);
+    assert.ok(!hiddenSearch.data.users.some(row=>row.user_id===bob.id));
+
+    const shared=await call(env,"/api/profile",{
+      method:"PATCH",token:bob.token,
+      body:{profileVisibility:"friends",historyVisibility:"friends"}
+    });
+    assert.equal(shared.status,200);
+    const publicRoom=await call(env,"/api/rooms",{
+      method:"POST",token:bob.token,
+      body:{title:"Friend activity public",videoUrl:"https://youtu.be/jNQXAC9IVRw",visibility:"public"}
+    });
+    assert.equal(publicRoom.status,201);
+    const privateRoom=await call(env,"/api/rooms",{
+      method:"POST",token:bob.token,
+      body:{title:"Friend activity private",videoUrl:"https://youtu.be/jNQXAC9IVRw",visibility:"private"}
+    });
+    assert.equal(privateRoom.status,201);
+
+    const activity=await call(env,"/api/friends/activity?limit=20",{token:alice.token});
+    assert.equal(activity.status,200);
+    const bobActivity=activity.data.activities.find(row=>row.user_id===bob.id);
+    assert.ok(bobActivity,"accepted friends with shared history should appear");
+    assert.equal(bobActivity.room_title,"Friend activity public","private-room watches must never appear in shared activity");
+
+    const privateHistory=await call(env,"/api/profile",{
+      method:"PATCH",token:bob.token,body:{historyVisibility:"private"}
+    });
+    assert.equal(privateHistory.status,200);
+    const hiddenActivity=await call(env,"/api/friends/activity",{token:alice.token});
+    assert.equal(hiddenActivity.status,200);
+    assert.ok(!hiddenActivity.data.activities.some(row=>row.user_id===bob.id));
+  }finally{close()}
+});
+
+test("private room invitations can be received and accepted entirely through the Worker API",async()=>{
+  const {env,close}=environment();
+  try{
+    const host=await register(env,"invite-host");
+    const guest=await register(env,"invite-guest");
+    await addFriend(env,host,guest);
+
+    const created=await call(env,"/api/rooms",{
+      method:"POST",token:host.token,
+      body:{title:"Private invitation integration",videoUrl:"https://youtu.be/jNQXAC9IVRw",visibility:"private"}
+    });
+    assert.equal(created.status,201,JSON.stringify(created.data));
+    const roomId=created.data.room.id;
+
+    const sent=await call(env,"/api/room-invites",{
+      method:"POST",token:host.token,body:{roomId,inviteeId:guest.id}
+    });
+    assert.equal(sent.status,201,JSON.stringify(sent.data));
+    assert.ok(sent.data.inviteId);
+
+    const inbox=await call(env,"/api/room-invites",{token:guest.token});
+    assert.equal(inbox.status,200);
+    const invite=inbox.data.invites.find(row=>row.id===sent.data.inviteId);
+    assert.ok(invite,"only the invited account should receive the invite");
+
+    const accepted=await call(env,`/api/room-invites/${invite.id}/respond`,{
+      method:"POST",token:guest.token,body:{action:"accept"}
+    });
+    assert.equal(accepted.status,200,JSON.stringify(accepted.data));
+    assert.equal(accepted.data.roomId,roomId);
+
+    const access=await call(env,`/api/rooms/${roomId}`,{token:guest.token});
+    assert.equal(access.status,200,JSON.stringify(access.data));
+    assert.ok(access.data.members.some(row=>row.user_id===guest.id));
+    assert.ok(access.data.events.some(row=>row.event_type==="member.joined"));
+  }finally{close()}
+});
