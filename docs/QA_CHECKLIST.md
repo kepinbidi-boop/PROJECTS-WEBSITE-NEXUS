@@ -316,7 +316,7 @@ This section records checks actually performed against `https://watch-together-a
 - [x] Limits reuse the existing D1 rate-limit table; no new schema migration is needed.
 - [x] Rate-limit bucket keys are SHA-256 hashes and blocked actions return HTTP 429 with Retry-After.
 - [x] SQLite regression tests cover threshold, reset, account/action isolation, and write ordering.
-- [x] GitHub Actions run #241 on `watch-together` passed on 2026-12-24: project checks, JavaScript syntax, 94/94 behavior tests, and three live HTTP smoke checks.
+- [x] GitHub Actions run #248 on `watch-together` passed on 2026-12-25: project/static checks, JavaScript syntax, 100/100 Node tests, and live homepage/health/socket smoke checks.
 - [ ] Validate legitimate playback heartbeat and high-frequency room chat in an authenticated two-account browser test.
 - [ ] Physical Android/mobile QA remains pending; do not deploy based on unit tests alone.
 
@@ -332,3 +332,19 @@ This section records checks actually performed against `https://watch-together-a
 - [ ] Apply migration 0006 to the dedicated D1 database during controlled release before deploying the Worker.
 - [ ] Run authenticated two-account E2E for search, reactions, read receipts and continued message polling.
 - [ ] Physical Android/mobile visual QA remains a release gate.
+
+
+### Worker-level multi-account integration — watch-together
+- [x] The test suite invokes the actual exported Worker `fetch` handler rather than testing only extracted SQL or regexes.
+- [x] Each scenario uses a fresh in-memory SQLite database and applies migrations 0001–0006; production D1 is not touched.
+- [x] Registration, login, identity, logout, friend request/acceptance and authorization are covered through HTTP routes.
+- [x] Two-account DM send/receive, read receipts, search, emoji reaction aggregation/toggle and non-friend denial are covered.
+- [x] Public room auto-join idempotency, private-room access, chat messages, playback events and member event persistence are covered.
+- [x] DM rate-limit threshold is verified end-to-end: the 31st send is HTTP 429 and is not stored.
+- [x] Profile visibility, friend activity and exclusion of private-room history are covered through authenticated API routes.
+- [x] Private-room invitations are delivered and accepted through the Worker API by two test accounts.
+- [x] GitHub Actions run #248: 100/100 tests passed, 0 failed; live production smoke checks passed.
+- [ ] Two separate browser sessions still need authenticated E2E for actual WebSocket delivery and synchronized YouTube playback.
+- [ ] Physical Android QA (small-screen layout, keyboard, scrolling, playback and reconnect) remains pending.
+- [ ] Production D1 read-only schema check on 2026-12-25: table `dm_message_reactions` is absent. Apply migration 0006 in a controlled release and verify it before deploying the reaction endpoint.
+- [ ] Do not deploy until migration 0006, two-browser playback/chat E2E and physical Android QA are complete.
