@@ -1,0 +1,3 @@
+Trigger the local-only, two-browser UI E2E on watch-together.
+The test starts the actual Worker on localhost with a fresh in-memory SQLite D1 adapter. It uses two temporary browser contexts (desktop host and mobile guest) to register accounts, add a friend, exchange a DM, search the DM, react with an emoji, and assert that the mobile layout has no horizontal overflow.
+No production account, room, D1 data or Worker is used.
