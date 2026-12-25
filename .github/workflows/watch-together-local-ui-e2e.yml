@@ -1,0 +1,59 @@
+name: Watch Together local two-browser UI E2E
+
+on:
+  push:
+    branches:
+      - watch-together
+    paths:
+      - "ui-e2e/trigger.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  local-two-browser-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start the real Worker against an isolated SQLite D1 database
+        run: |
+          node scripts/local-api-server.mjs > /tmp/watch-together-local-worker.log 2>&1 &
+          echo $! > /tmp/watch-together-local-worker.pid
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5173/api/health; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/watch-together-local-worker.log
+          exit 1
+      - name: Run desktop host and mobile guest browser flow
+        env:
+          WATCH_TOGETHER_BASE_URL: http://127.0.0.1:5173
+        run: node scripts/ui-two-account-e2e.mjs
+      - name: Upload browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-together-local-ui-e2e
+          path: |
+            test-results/
+            /tmp/watch-together-local-worker.log
+          if-no-files-found: ignore
+      - name: Stop local Worker
+        if: always()
+        run: |
+          if [ -f /tmp/watch-together-local-worker.pid ]; then
+            kill "$(cat /tmp/watch-together-local-worker.pid)" || true
+          fi
