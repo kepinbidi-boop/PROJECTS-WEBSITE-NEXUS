@@ -202,3 +202,18 @@ The six integration scenarios cover:
 - In-app invitation delivery and acceptance for a private room.
 
 GitHub Actions run #248 passed on 2026-12-25 with 100/100 Node tests, zero failures, and live homepage/health/socket smoke checks. These are real Worker API integration tests, but they are not a substitute for two physical browsers, real WebSocket delivery, YouTube playback synchronization, or Android device QA.
+
+
+## Local browser UI verification — watch-together
+
+A separate GitHub Actions workflow starts the actual Worker locally with a fresh in-memory SQLite D1 database, then opens two independent Chromium browser contexts: a desktop host and a mobile guest (390 × 844).
+
+Run #6 passed on 2026-12-25. It drove the real UI through:
+- Registration for both accounts using the browser forms.
+- Friend search, request and acceptance across the two sessions.
+- DM send/receive, search-result navigation and persistent emoji reaction.
+- Public watch-room creation through the UI and auto-join from the mobile browser.
+- Room chat in both directions through the database polling fallback.
+- No horizontal overflow on the 390px mobile DM and room layouts.
+
+This is automated local browser QA; it does not prove physical Android rendering, real Durable Object WebSocket delivery, or YouTube player playback synchronization. No production test accounts, rooms or messages are created by this workflow.
