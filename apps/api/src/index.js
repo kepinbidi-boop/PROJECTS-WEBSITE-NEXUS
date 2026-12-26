@@ -100,6 +100,8 @@ async function issueSession(userId, env) {
 
 let googleJwksCache=null;
 let googleJwksExpiresAt=0;
+let meteredTurnCache=null;
+let meteredTurnCacheAt=0;
 let googleJwksPending=null;
 
 function decodeJwtPart(value){
@@ -723,6 +725,45 @@ async function handle(request, env) {
       )`).bind(user.id).run();
     return response({ ok:true });
   }
+  if(path==="/api/rtc/ice-servers"&&request.method==="GET"){
+    const limited=await enforceUserActionLimit(env.DB,user.id,"rtc-ice-servers",12,600,"Terlalu sering meminta konfigurasi audio. Coba lagi beberapa menit.");
+    if(limited)return limited;
+    const apiKey=typeof env.METERED_TURN_API_KEY==="string"?env.METERED_TURN_API_KEY.trim():"";
+    if(!apiKey)return response({error:"TURN belum dikonfigurasi di server."},503,{"Cache-Control":"no-store"});
+    try{
+      let iceServers=meteredTurnCache&&Date.now()-meteredTurnCacheAt<300000?meteredTurnCache:null;
+      if(!iceServers){
+        const upstream=await fetch("https://watchtogetherweb.metered.live/api/v1/turn/credentials?apiKey="+encodeURIComponent(apiKey)+"&region=asia",{
+          headers:{Accept:"application/json"}
+        });
+        if(!upstream.ok){
+          console.warn("metered_turn_credentials_rejected",upstream.status);
+          return response({error:"Layanan TURN menolak kredensial. Periksa API Key Metered."},502,{"Cache-Control":"no-store"});
+        }
+        const payload=await upstream.json();
+        const clean=(Array.isArray(payload)?payload:[]).map(server=>{
+          if(!server||typeof server!=="object")return null;
+          const urls=(Array.isArray(server.urls)?server.urls:[server.urls]).filter(value=>typeof value==="string"&&/^(stun|stuns|turn|turns):/i.test(value));
+          if(!urls.length)return null;
+          const needsCredential=urls.some(value=>/^(turn|turns):/i.test(value));
+          if(needsCredential&&(!server.username||!server.credential))return null;
+          return {...server,urls:urls.length===1?urls[0]:urls};
+        }).filter(Boolean);
+        if(!clean.some(server=>(Array.isArray(server.urls)?server.urls:[server.urls]).some(value=>/^(turn|turns):/i.test(value)))){
+          console.warn("metered_turn_credentials_missing_turn_servers");
+          return response({error:"Metered tidak mengembalikan server TURN yang valid."},502,{"Cache-Control":"no-store"});
+        }
+        iceServers=clean;
+        meteredTurnCache=clean;
+        meteredTurnCacheAt=Date.now();
+      }
+      return response({iceServers},200,{"Cache-Control":"private, no-store"});
+    }catch(error){
+      console.warn("metered_turn_fetch_failed",error instanceof Error?error.message:"unknown");
+      return response({error:"Gagal mengambil konfigurasi TURN. Coba lagi nanti."},502,{"Cache-Control":"no-store"});
+    }
+  }
+
   if (path === "/api/presence/heartbeat" && request.method === "POST") {
     const tokenHash = await sha256(bearer(request));
     const result = await env.DB.prepare(`UPDATE sessions SET last_seen_at=CURRENT_TIMESTAMP
