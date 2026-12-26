@@ -115,7 +115,7 @@ const checks = [
   ["Google sign-in requests a server nonce before initializing GIS", html.includes('api("/auth/google/nonce")') && html.includes("nonce:nonceData.nonce") && html.includes("accounts.google.id.initialize")],
   ["Google login backend verifies RS256 signature, audience, issuer, expiry and nonce", worker.includes("crypto.subtle.verify") && worker.includes("Google token audience mismatch") && worker.includes("Google token issuer mismatch") && worker.includes("claims.nonce!==expectedNonce") && worker.includes("Google token expired")],
   ["Google login requires a verified email and uses stable provider subject", worker.includes("claims.email_verified") && worker.includes("provider_user_id") && worker.includes("oauth_accounts")],
-  ["Google identity is protected against multiple accounts linking the same Google identity", worker.includes("idx_oauth_accounts_provider_user") || readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX")),
+  ["Google identity is protected against multiple accounts linking the same Google identity", worker.includes("idx_oauth_accounts_provider_user") || readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX")],
 ];
 
 let failed = 0;
