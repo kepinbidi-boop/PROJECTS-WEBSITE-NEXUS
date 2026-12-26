@@ -16,3 +16,4 @@ rerun-2026-12-26-room-sticker-and-theme-e2e
 retry-room-e2e-typed-submit-and-browser-notifications
 service-worker-notifications-android-regression
 retry-service-worker-after-html-module-delimiter-fix
+room-membership-stats-finalizer-regression
