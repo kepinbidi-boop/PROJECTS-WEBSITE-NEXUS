@@ -116,6 +116,7 @@ const checks = [
   ["Google login backend verifies RS256 signature, audience, issuer, expiry and nonce", worker.includes("crypto.subtle.verify") && worker.includes("Google token audience mismatch") && worker.includes("Google token issuer mismatch") && worker.includes("claims.nonce!==expectedNonce") && worker.includes("Google token expired")],
   ["Google login requires a verified email and uses stable provider subject", worker.includes("claims.email_verified") && worker.includes("provider_user_id") && worker.includes("oauth_accounts")],
   ["Google identity is protected against multiple accounts linking the same Google identity", worker.includes("idx_oauth_accounts_provider_user") || readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX")],
+  ["Google OAuth account links are limited to one Google identity per Watch Together account", readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX IF NOT EXISTS idx_oauth_accounts_provider_user") && readFileSync("tests/helpers/in-memory-d1.mjs","utf8").includes("0008_unique_oauth_account_per_user.sql")],
 ];
 
 let failed = 0;
