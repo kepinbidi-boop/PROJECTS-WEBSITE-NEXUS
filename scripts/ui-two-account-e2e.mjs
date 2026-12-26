@@ -217,6 +217,16 @@ try{
 
   const host=await registerThroughUI(hostPage,"host");
   const guest=await registerThroughUI(guestPage,"guest");
+  const serviceWorker=await guestPage.evaluate(async()=>{
+    const response=await fetch("/sw.js");
+    const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+    await navigator.serviceWorker.ready;
+    return {status:response.status,scope:registration.scope,active:!!registration.active,contentType:response.headers.get("content-type")};
+  });
+  assert.equal(serviceWorker.status,200);
+  assert.equal(serviceWorker.active,true);
+  assert.match(serviceWorker.contentType||"",/javascript/i);
+  console.log("PASS  mobile browser registers the notification service worker",JSON.stringify(serviceWorker));
   await addFriendThroughUI(hostPage,guestPage,host,guest);
   await testDmFlow(hostPage,guestPage,host,guest);
   await verifyMobileLayout(guestPage);
