@@ -145,3 +145,20 @@ The test intentionally uses local SQLite and no production credentials. It is no
 ## DM bubble collapse fix — 2026-12-26
 - Fixed the private-message history flex layout. Long conversations could cause flex items to shrink vertically because the bubble cards used `overflow:hidden` while remaining shrinkable. The message stream now owns vertical scrolling; date separators and message bubbles use `flex: 0 0 auto`, message cards keep their content height, and only the stream scrolls.
 - Added a regression check for message-card and date-separator flex sizing. Confirm the Worker bundle remains byte-for-byte synchronized before deployment.
+
+
+## UI refresh and chat personalization — 2026-12-26
+- Body typography uses Manrope; display headings use Plus Jakarta Sans.
+- Private chat includes eight color palettes and six locally persisted bubble shapes (WhatsApp, Soft Cloud, Cloud Pop, Comic Pop, Minimal, Capsule). These settings are local to each browser/device.
+- Added a private-DM icebreaker deck. Selecting a card only fills the draft; it does not send a message automatically.
+- The existing chat message schema and history are unchanged.
+
+## Google Sign-In — 2026-12-26
+- Migration `0007_google_oauth_accounts.sql` stores a provider identity mapping in `oauth_accounts` without rewriting users, passwords, sessions, or messages.
+- Migration `0008_unique_oauth_account_per_user.sql` enforces at most one Google identity per Watch Together account. The additive unique index was applied to the dedicated D1 database; the table currently contains no linked Google identities.
+- Worker endpoints: `GET /api/auth/config`, `GET /api/auth/google/nonce`, and `POST /api/auth/google`.
+- The browser requests a one-time nonce, Google Identity Services embeds that nonce in the ID token, and the Worker validates the RS256 signature using Google's published JWKS. The Worker checks audience, issuer, expiry, nonce, subject, and verified email before creating a session. Account linking uses the stable Google `sub`, never a client-supplied email-only identity assertion.
+- Existing Watch Together accounts with the same verified email are linked to the Google subject after the server verifies Google's signature and email_verified claim. New Google users receive a normal profile and Friend Tag.
+- To enable the real button, add a Cloudflare Worker **plain-text variable** named `GOOGLE_CLIENT_ID` with the Google OAuth **Web application** Client ID ending in `.apps.googleusercontent.com`. Do not add a client secret; this GIS ID-token flow does not use one. Configure the exact production origin (for the current app host, `https://av-online.workers.dev`) under Authorized JavaScript origins in Google Cloud Console. Add any preview domain separately only when needed.
+- Until `GOOGLE_CLIENT_ID` is set and the origin is authorized in Google Cloud, the app intentionally shows a disabled placeholder instead of a fake active login button.
+- Automated Google OAuth tests use a local RSA test key/JWKS and never access real Google accounts or production user data.
