@@ -363,6 +363,28 @@ test("viewing a friend's profile closes stale watch sessions and reports a truth
     const second=await call(env,"/api/profiles/"+encodeURIComponent(friend.profile.friend_tag),{token:viewer.token});
     assert.equal(second.status,200);
     assert.equal(second.data.stats.watchSeconds,profile.data.stats.watchSeconds,"reopening the profile must not keep accumulating time");
+
+    const activeRoom=await call(env,"/api/rooms",{
+      method:"POST",token:friend.token,
+      body:{title:"Active membership regression",visibility:"public",videoUrl:"https://youtu.be/AbCdEfGhI12"}
+    });
+    assert.equal(activeRoom.status,201,JSON.stringify(activeRoom.data));
+    const activeRoomId=activeRoom.data.room.id;
+    sqlite.prepare("UPDATE sessions SET last_seen_at=CURRENT_TIMESTAMP WHERE user_id=?").run(friend.id);
+    sqlite.prepare("UPDATE profiles SET presence='online' WHERE user_id=?").run(friend.id);
+    sqlite.prepare("UPDATE watch_sessions SET started_at=datetime('now','-30 minutes'),ended_at=NULL,duration_seconds=0 WHERE user_id=? AND room_id=?").run(friend.id,activeRoomId);
+
+    const activeProfile=await call(env,"/api/profiles/"+encodeURIComponent(friend.profile.friend_tag),{token:viewer.token});
+    assert.equal(activeProfile.data.profile.presence,"online");
+    const activeSession=sqlite.prepare("SELECT ended_at FROM watch_sessions WHERE user_id=? AND room_id=?").get(friend.id,activeRoomId);
+    assert.equal(activeSession.ended_at,null,"an online user who is still a room member must keep an active watch session");
+
+    sqlite.prepare("UPDATE room_members SET left_at=CURRENT_TIMESTAMP WHERE user_id=? AND room_id=?").run(friend.id,activeRoomId);
+    const afterLeaving=await call(env,"/api/profiles/"+encodeURIComponent(friend.profile.friend_tag),{token:viewer.token});
+    const finalized=sqlite.prepare("SELECT ended_at,duration_seconds FROM watch_sessions WHERE user_id=? AND room_id=?").get(friend.id,activeRoomId);
+    assert.ok(finalized.ended_at,"a logged-in user who has left the room must not accumulate watch time");
+    assert.ok(finalized.duration_seconds>=30*60-120);
+    assert.ok(afterLeaving.data.stats.watchSeconds>=profile.data.stats.watchSeconds+30*60-120);
   }finally{close()}
 });
 test("service worker endpoint serves persistent notification handling on mobile",async()=>{
