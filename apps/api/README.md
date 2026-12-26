@@ -173,3 +173,11 @@ The test intentionally uses local SQLite and no production credentials. It is no
 - Typography now uses Manrope for body text and Plus Jakarta Sans for headings. Dashboard panels and room surfaces have stronger hierarchy, color rhythm and responsive spacing.
 - Added the **Ramalan Ending** mini-game in room chat: viewers pick one of six story outcomes, set their confidence, shuffle to a random theory and share the prediction in the actual room chat. Draft state is saved per room on the local device.
 - The isolated D1 fixture applies migration 0007, and CI includes a signed-token test for Google verification, nonce rejection and safe linking to an existing account.
+
+
+## Final release notes — 2026-12-26
+- Migration `0008_unique_oauth_account_per_user.sql` adds a unique index so one Watch Together account cannot link multiple Google identities. The index is present in the live D1 database.
+- The private-message UI includes six bubble styles and an icebreaker prompt panel. Icebreakers only populate the message draft; they do not send until the user explicitly submits.
+- The **Ramalan Ending** mini-game is available from the room chat toolbar in addition to Bingo Nobar.
+- Release verification: 98 static checks passed, 104 Node tests passed, and the live Cloudflare Worker smoke test passed. The current Worker release is version 31.
+- Google Login is wired end-to-end but remains disabled until the operator configures the real Google OAuth Web Client ID as the Worker variable `GOOGLE_CLIENT_ID`.
