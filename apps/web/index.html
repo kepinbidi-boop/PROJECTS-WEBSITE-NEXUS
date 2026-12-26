@@ -632,6 +632,60 @@ const DM_STICKERS=[
   {id:"ok",emoji:"👌",label:"Oke"}
 ];
 const DM_REACTIONS=["👍","❤️","😂","🔥","😮","😢","🎉","👏"];
+const ROOM_STICKERS=[
+  {id:"popcorn",emoji:"🍿",label:"Siap nonton"},{id:"laugh",emoji:"😂",label:"Ngakak"},
+  {id:"shock",emoji:"😱",label:"Plot twist!"},{id:"cry",emoji:"😭",label:"Ikut sedih"},
+  {id:"fire",emoji:"🔥",label:"Keren!"},{id:"bruh",emoji:"💀",label:"Bruh"},
+  {id:"love",emoji:"🫶",label:"Wholesome"},{id:"clap",emoji:"👏",label:"Salut"},
+  {id:"sleep",emoji:"😴",label:"Ngantuk"},{id:"clown",emoji:"🤡",label:"Kena prank"}
+];
+const CHAT_THEMES=[
+  {id:"terracotta",label:"Terracotta",mine:"#f2c6b1",other:"#fffaf2",mineText:"#503127",otherText:"#263c34",border:"#dfaa92"},
+  {id:"sage",label:"Sage",mine:"#c9ddc9",other:"#fffdf4",mineText:"#20392d",otherText:"#263c34",border:"#b5cdb8"},
+  {id:"ocean",label:"Coastal",mine:"#c8dce0",other:"#fffaf0",mineText:"#173943",otherText:"#263c34",border:"#a9cbd0"},
+  {id:"honey",label:"Honey",mine:"#f1d9a7",other:"#fffaf2",mineText:"#513e1f",otherText:"#263c34",border:"#e1c17b"}
+];
+function applyChatTheme(id,save=true){
+  const selected=CHAT_THEMES.find(theme=>theme.id===id)||CHAT_THEMES[0];
+  const root=document.documentElement;
+  root.style.setProperty("--chat-self-bg",selected.mine);
+  root.style.setProperty("--chat-other-bg",selected.other);
+  root.style.setProperty("--chat-self-text",selected.mineText);
+  root.style.setProperty("--chat-other-text",selected.otherText);
+  root.style.setProperty("--chat-bubble-border",selected.border);
+  root.dataset.chatTheme=selected.id;
+  if(save){try{localStorage.setItem("wt_chat_theme",selected.id)}catch{}}
+}
+function openChatThemePicker(){
+  const active=document.documentElement.dataset.chatTheme||"terracotta";
+  $("#modal").innerHTML='<div class="auth-overlay" id="chatThemeOverlay"><section class="auth-card chat-theme-modal" role="dialog" aria-modal="true" aria-labelledby="chatThemeTitle"><button class="modal-close" type="button" id="closeChatTheme" aria-label="Tutup">×</button><span class="eyebrow">MAKE IT YOURS</span><h2 id="chatThemeTitle">Atur tampilan chat</h2><p>Pilih warna bubble yang nyaman dibaca. Pengaturan ini disimpan di perangkat ini.</p><div class="chat-theme-options">'+CHAT_THEMES.map(theme=>'<button type="button" class="chat-theme-option '+(active===theme.id?"selected":"")+'" data-chat-theme="'+theme.id+'"><span class="theme-preview"><i style="background:'+theme.other+'"></i><i style="background:'+theme.mine+'"></i></span><strong>'+theme.label+'</strong></button>').join("")+'</div><button type="button" class="btn" id="closeChatThemeBottom">Selesai</button></section></div>';
+  const close=()=>$("#modal").innerHTML="";
+  $("#closeChatTheme").onclick=close;
+  $("#closeChatThemeBottom").onclick=close;
+  $("#chatThemeOverlay").addEventListener("click",event=>{if(event.target.id==="chatThemeOverlay")close()});
+  $("#chatThemeOverlay").querySelectorAll("[data-chat-theme]").forEach(button=>button.onclick=()=>{
+    applyChatTheme(button.dataset.chatTheme);
+    $("#chatThemeOverlay").querySelectorAll("[data-chat-theme]").forEach(option=>option.classList.toggle("selected",option===button));
+  });
+}
+function openRoomPrompts(){
+  const prompts=[
+    "Prediksi ending film ini dalam satu kalimat?",
+    "Karakter mana yang paling kamu dukung sejauh ini?",
+    "Kasih rating tontonan ini dari 1 sampai 10.",
+    "Adegan paling tidak terduga menurutmu yang mana?",
+    "Kalau kamu jadi tokohnya, keputusan apa yang kamu ambil?",
+    "Pilih satu: nonton ulang atau cari tontonan baru?"
+  ];
+  $("#modal").innerHTML='<div class="auth-overlay" id="roomPromptOverlay"><section class="auth-card chat-theme-modal" role="dialog" aria-modal="true" aria-labelledby="roomPromptTitle"><button class="modal-close" type="button" id="closeRoomPrompts" aria-label="Tutup">×</button><span class="eyebrow">BREAK THE SILENCE</span><h2 id="roomPromptTitle">Pemantik obrolan</h2><p>Pilih pertanyaan ringan lalu kirim ke room chat.</p><div class="room-prompt-list">'+prompts.map((prompt,index)=>'<button type="button" data-room-prompt="'+index+'">'+esc(prompt)+' <span>＋</span></button>').join("")+'</div></section></div>';
+  const close=()=>$("#modal").innerHTML="";
+  $("#closeRoomPrompts").onclick=close;
+  $("#roomPromptOverlay").addEventListener("click",event=>{if(event.target.id==="roomPromptOverlay")close()});
+  $("#roomPromptOverlay").querySelectorAll("[data-room-prompt]").forEach(button=>button.onclick=()=>{
+    const input=$("#roomInput");if(input){input.value=prompts[Number(button.dataset.roomPrompt)]||"";input.focus();}
+    close();
+  });
+}
 let dmFocusMessageId="",dmSearchOpen=false;
 const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
