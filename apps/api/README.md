@@ -162,3 +162,14 @@ The test intentionally uses local SQLite and no production credentials. It is no
 - To enable the real button, add a Cloudflare Worker **plain-text variable** named `GOOGLE_CLIENT_ID` with the Google OAuth **Web application** Client ID ending in `.apps.googleusercontent.com`. Do not add a client secret; this GIS ID-token flow does not use one. Configure the exact production origin (for the current app host, `https://av-online.workers.dev`) under Authorized JavaScript origins in Google Cloud Console. Add any preview domain separately only when needed.
 - Until `GOOGLE_CLIENT_ID` is set and the origin is authorized in Google Cloud, the app intentionally shows a disabled placeholder instead of a fake active login button.
 - Automated Google OAuth tests use a local RSA test key/JWKS and never access real Google accounts or production user data.
+
+
+## Google Sign-In and visual refresh — 2026-12-26
+- Google Sign-In uses Google Identity Services with a Web OAuth Client ID. The Worker exposes a configuration endpoint and a one-time nonce endpoint; the nonce is bound to a Secure, HttpOnly, SameSite cookie and compared with the nonce claim in the signed ID token.
+- The Worker verifies the RS256 signature using Google's cached signing keys and checks audience, authorized party, issuer, expiry, issue time, verified email, subject and nonce before trusting any identity data.
+- Google identities are stored in the additive `oauth_accounts` table (migration `0007_google_oauth_accounts.sql`). Verified email can link to an existing Watch Together account; new Google identities receive a generated username and Friend Tag. Existing password credentials and sessions are not overwritten.
+- Configure the Worker variable `GOOGLE_CLIENT_ID` with an actual Google OAuth **Web application** Client ID and register the exact site origin in Authorized JavaScript origins. Do not place a Google Client Secret in frontend code. Google Login remains disabled until the real Client ID is supplied and verified.
+- The login form integrates the official Google Identity Services button when configuration is valid; otherwise the normal email/password form remains usable and the UI explains that Google setup is pending.
+- Typography now uses Manrope for body text and Plus Jakarta Sans for headings. Dashboard panels and room surfaces have stronger hierarchy, color rhythm and responsive spacing.
+- Added the **Ramalan Ending** mini-game in room chat: viewers pick one of six story outcomes, set their confidence, shuffle to a random theory and share the prediction in the actual room chat. Draft state is saved per room on the local device.
+- The isolated D1 fixture applies migration 0007, and CI includes a signed-token test for Google verification, nonce rejection and safe linking to an existing account.
