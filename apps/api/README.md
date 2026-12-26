@@ -140,3 +140,8 @@ The test intentionally uses local SQLite and no production credentials. It is no
 ## DM header script parse fix — 2026-12-26
 - Fixed a malformed inline-JavaScript string in the private-message header template. The SVG action buttons are now kept on a single JavaScript string line so the browser can parse the entire application script and run login/boot handlers.
 - The Worker-embedded `APP_HTML` was synchronized with the corrected standalone web app. CI must pass the inline-script syntax check before treating this update as verified.
+
+
+## DM bubble collapse fix — 2026-12-26
+- Fixed the private-message history flex layout. Long conversations could cause flex items to shrink vertically because the bubble cards used `overflow:hidden` while remaining shrinkable. The message stream now owns vertical scrolling; date separators and message bubbles use `flex: 0 0 auto`, message cards keep their content height, and only the stream scrolls.
+- Added a regression check for message-card and date-separator flex sizing. Confirm the Worker bundle remains byte-for-byte synchronized before deployment.
