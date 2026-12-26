@@ -2410,7 +2410,15 @@ function addRemoteRoomAudio(peerId,stream){
     holder.appendChild(audio);$("#roomRemoteAudio")?.appendChild(holder);record.audio=audio;
   }
   audio.srcObject=stream;audio.muted=!S.audioListen;audio.volume=1;audio.autoplay=true;audio.playsInline=true;
-  if(S.audioListen)audio.play().catch(()=>{const status=$("#roomAudioStatus");if(status)status.textContent="Browser memblokir autoplay · ketuk Dengarkan sekali lagi";});
+  const remoteTracks=stream.getAudioTracks();
+  const status=$("#roomAudioStatus");
+  if(status)status.textContent="Track audio masuk dari "+(record.member.display_name||"teman")+" · "+(remoteTracks[0]?.readyState||"menunggu");
+  for(const track of remoteTracks){
+    track.onmute=()=>{const node=$("#roomAudioStatus");if(node)node.textContent="Track audio teman dibisukan oleh sumber";};
+    track.onunmute=()=>{const node=$("#roomAudioStatus");if(node)node.textContent="Track audio teman aktif · mencoba playback";};
+    track.onended=()=>{const node=$("#roomAudioStatus");if(node)node.textContent="Track audio teman terputus";};
+  }
+  if(S.audioListen)audio.play().then(()=>{const node=$("#roomAudioStatus");if(node)node.textContent="Audio teman diterima dan playback berjalan";}).catch(error=>{const node=$("#roomAudioStatus");if(node)node.textContent="Track diterima, playback diblokir browser: "+(error?.name||"play error")+" · ketuk Dengarkan";});
 }
 function ensureRoomPeer(member){
   const peerId=String(member?.user_id||"");if(!peerId||peerId===String(S.me?.user_id||S.me?.id)||typeof RTCPeerConnection==="undefined")return null;
@@ -2429,7 +2437,7 @@ function ensureRoomPeer(member){
     const stream=event.streams?.[0]||new MediaStream([event.track]);
     addRemoteRoomAudio(peerId,stream);
     const status=$("#roomAudioStatus");
-    if(status)status.textContent="Track suara diterima dari "+(record.member.display_name||"teman");
+    if(status)status.textContent="Track suara WebRTC diterima dari "+(record.member.display_name||"teman")+" · "+(event.track?.readyState||"live");
   };
   pc.onconnectionstatechange=()=>updateRoomAudioUI();
   pc.oniceconnectionstatechange=()=>{
@@ -2488,7 +2496,9 @@ async function handleRoomSignal(peerId,signal){
       else record.pendingCandidates.push(signal.candidate);
     }
   }catch(error){
-    const status=$("#roomAudioConnection");if(status)status.textContent="Koneksi suara belum terbentuk · coba matikan lalu nyalakan mic";
+    const status=$("#roomAudioConnection");if(status)status.textContent="Signaling/WebRTC error: "+(error?.name||"Error")+" · "+(error?.message||"gagal negosiasi").slice(0,120);
+    const audioStatus=$("#roomAudioStatus");if(audioStatus)audioStatus.textContent="Negosiasi audio gagal · cek status koneksi";
+    console.warn("WatchTogether WebRTC signaling failed",peerId,error);
   }
 }
 function handleRoomHello(peerId){
