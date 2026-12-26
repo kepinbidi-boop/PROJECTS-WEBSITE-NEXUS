@@ -1168,6 +1168,65 @@ button,.btn{font-weight:700;letter-spacing:-.015em;transition:transform .16s eas
 :root[data-ui-theme="dark"] .ending-prediction-card.selected{background:#284a31;border-color:#80ad80}
 :root[data-ui-theme="dark"] .ending-confidence{background:#203426}
 :root[data-ui-theme="dark"] .ending-confidence label,:root[data-ui-theme="dark"] .ending-selection{color:#c3d8c2}
+</style>
+<style id="watch-together-voice-layout">
+/* Wider watch stage: player gets the priority, chat remains independently scrollable. */
+.content:has(.watch-grid){max-width:none;width:100%}
+.main:has(.watch-grid){padding-left:clamp(10px,1.6vw,26px);padding-right:clamp(10px,1.6vw,26px)}
+.watch-grid{grid-template-columns:minmax(0,1fr) minmax(350px,clamp(350px,25vw,430px));gap:18px}
+.player-card{min-width:0}
+.player-frame{min-height:0;aspect-ratio:16/9}
+.player-frame #yt-player iframe{width:100%!important;height:100%!important}
+.room-chat{position:sticky;top:12px;height:calc(100dvh - 150px);min-height:620px;max-height:900px}
+.room-chat .stream{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+.room-chat-header{display:grid;gap:9px}
+.room-chat-tools{display:flex;gap:6px;flex-wrap:wrap}
+.room-chat-tools .btn{min-height:38px;padding:8px 10px;font-size:10px}
+.room-audio-dock{margin-top:13px;padding:16px;border:1px solid #dce5d9;background:linear-gradient(135deg,#f8fff7,#edf5ed);color:#264735;border-radius:17px;box-shadow:0 8px 24px #263b2b0b}
+.room-audio-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.room-audio-title{display:grid;gap:4px;min-width:0}
+.room-audio-title .eyebrow{color:#47785b}
+.room-audio-title h3{margin:0;color:#244735;font-size:16px}
+.room-audio-title p{margin:0;color:#718176;font-size:10px;line-height:1.5}
+.room-audio-controls{display:flex;gap:7px;flex-wrap:wrap}
+.room-audio-controls .btn{min-height:42px;border-radius:12px;font-size:11px}
+.room-audio-controls .voice-on{background:#dff5e7;border-color:#8dcba0;color:#205c38}
+.room-audio-controls .voice-off{background:#fff;border-color:#d6dfd4;color:#506555}
+.room-audio-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:#687d6d;font-size:10px}
+.room-audio-members{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.room-audio-member{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #d8e5d7;border-radius:99px;background:#fff;color:#48614e;font-size:10px}
+.room-audio-member.talking{border-color:#8cc79d;background:#e4f6e8;color:#215c38}
+.room-audio-member .audio-dot{width:7px;height:7px;border-radius:50%;background:#a5b1a3}
+.room-audio-member.talking .audio-dot{background:#2ca45b;box-shadow:0 0 0 3px #2ca45b20}
+#roomRemoteAudio{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.room-sticker-grid{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));max-height:230px;overflow:auto}
+.room-sticker-option{min-height:66px}
+.room-sticker-option span,.dm-sticker-option span{animation:wt-sticker-pop 1.8s ease-in-out infinite;transform-origin:center}
+.room-sticker-option:nth-child(3n) span,.dm-sticker-option:nth-child(3n) span{animation-delay:.3s}
+.room-sticker-option:nth-child(4n) span,.dm-sticker-option:nth-child(4n) span{animation-delay:.6s}
+@keyframes wt-sticker-pop{0%,100%{transform:translateY(0) rotate(0) scale(1)}50%{transform:translateY(-3px) rotate(-5deg) scale(1.08)}}
+@media(max-width:1200px){
+  .watch-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .room-chat{position:relative;top:auto;height:620px;min-height:500px;max-height:720px}
+  .room-chat .stream{max-height:none;min-height:0}
+  .player-frame{min-height:0;aspect-ratio:16/9}
+}
+@media(max-width:800px){
+  .content:has(.watch-grid){max-width:none}
+  .main:has(.watch-grid){padding:10px 10px 26px}
+  .room-head{margin-bottom:12px}
+  .room-chat{height:580px;min-height:470px}
+  .room-audio-dock{padding:13px}
+  .room-audio-top{align-items:flex-start}
+  .room-audio-controls{width:100%}
+  .room-audio-controls .btn{flex:1;justify-content:center}
+}
+@media(max-width:560px){
+  .player-frame{aspect-ratio:16/9;min-height:0}
+  .room-chat{height:560px;min-height:450px}
+  .room-chat-tools .btn{flex:1}
+  .room-audio-title p{max-width:100%}
+}
 </style></head><body>
 <div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required placeholder="Password akun kamu"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><div id="googleLoginMount" class="google-login-mount"><button class="google-login-placeholder" type="button" disabled><span class="google-mark">G</span> Google Login — menunggu konfigurasi</button></div><p id="googleLoginHint" class="google-login-hint">Login Google akan tersedia setelah Client ID resmi dikonfigurasi.</p><div class="note">Gunakan password unik. Login Google akan memverifikasi identitas langsung di server; jangan pernah membagikan password Google kepada situs.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="activity">◷ &nbsp; Aktivitas teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button><button data-screen="about">✦ &nbsp; Tentang developer</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
@@ -1191,7 +1250,18 @@ const DM_STICKERS=[
   {id:"cat",emoji:"🐱",label:"Meow"},
   {id:"popcorn",emoji:"🍿",label:"Nonton yuk"},
   {id:"eyes",emoji:"👀",label:"Lihat nih"},
-  {id:"ok",emoji:"👌",label:"Oke"}
+  {id:"ok",emoji:"👌",label:"Oke"},
+  {id:"facepalm",emoji:"🤦",label:"Aduh..."},{id:"dance",emoji:"🕺",label:"Auto joget"},
+  {id:"panic",emoji:"😵‍💫",label:"Panik dulu"},{id:"salute",emoji:"🫡",label:"Siap, bos"},
+  {id:"sideeye",emoji:"🙄",label:"Yakin nih?"},{id:"nope",emoji:"🙅",label:"Big no"},
+  {id:"yes",emoji:"🙆",label:"Gaskeun"},{id:"sleepcat",emoji:"🐈‍⬛",label:"Kucing rebahan"},
+  {id:"ghost",emoji:"👻",label:"Hantu lewat"},{id:"robot",emoji:"🤖",label:"Beep boop"},
+  {id:"wink",emoji:"😉",label:"Kedip dulu"},{id:"scream",emoji:"😱",label:"AAAA!"},
+  {id:"brain",emoji:"🧠",label:"Pakai otak"},{id:"mindblown",emoji:"🤯",label:"MIND BLOWN"},
+  {id:"shrug",emoji:"🤷",label:"Ya gimana"},{id:"sweat",emoji:"😅",label:"Waduh"},
+  {id:"beg",emoji:"🥺",label:"Plis dong"},{id:"hearteyes",emoji:"😍",label:"Cakep banget"},
+  {id:"doge",emoji:"🐶",label:"Guk guk"},{id:"star",emoji:"🌟",label:"Kamu bersinar"},
+  {id:"angry",emoji:"😤",label:"Kesel nih"},{id:"money",emoji:"🤑",label:"Cuan!"}
 ];
 const DM_REACTIONS=["👍","❤️","😂","🔥","😮","😢","🎉","👏"];
 const ROOM_STICKERS=[
@@ -1199,7 +1269,17 @@ const ROOM_STICKERS=[
   {id:"shock",emoji:"😱",label:"Plot twist!"},{id:"cry",emoji:"😭",label:"Ikut sedih"},
   {id:"fire",emoji:"🔥",label:"Keren!"},{id:"bruh",emoji:"💀",label:"Bruh"},
   {id:"love",emoji:"🫶",label:"Wholesome"},{id:"clap",emoji:"👏",label:"Salut"},
-  {id:"sleep",emoji:"😴",label:"Ngantuk"},{id:"clown",emoji:"🤡",label:"Kena prank"}
+  {id:"sleep",emoji:"😴",label:"Ngantuk"},{id:"clown",emoji:"🤡",label:"Kena prank"},
+  {id:"cinema",emoji:"🎬",label:"Gas bioskop"},{id:"hype",emoji:"🤩",label:"HYPE BANGET"},
+  {id:"suspense",emoji:"🫣",label:"Jangan lihat!"},{id:"scream",emoji:"🙀",label:"AAAAA!"},
+  {id:"dead",emoji:"🪦",label:"Aku tewas"},{id:"theory",emoji:"🧩",label:"Teori liar"},
+  {id:"spoiler",emoji:"🤐",label:"No spoiler!"},{id:"rewind",emoji:"⏪",label:"Ulangi dong"},
+  {id:"peak",emoji:"👑",label:"Peak cinema"},{id:"trash",emoji:"🗑️",label:"Apaan tuh?"},
+  {id:"ship",emoji:"💘",label:"Cieee..."},{id:"noooo",emoji:"😭",label:"NOOOOO"},
+  {id:"gg",emoji:"🏆",label:"GG parah"},{id:"snack",emoji:"🍟",label:"Bagi snack"},
+  {id:"what",emoji:"🤨",label:"Hah? Serius?"},{id:"plot",emoji:"🌀",label:"Otak berputar"},
+  {id:"villain",emoji:"😈",label:"Villain era"},{id:"claptrap",emoji:"👏",label:"Standing ovation"},
+  {id:"skip",emoji:"⏭️",label:"Skip? Jangan!"},{id:"heart",emoji:"💖",label:"Cinta banget"}
 ];
 const CHAT_THEMES=[
   {id:"terracotta",label:"Terracotta",mine:"#f2c6b1",other:"#fffaf2",mineText:"#503127",otherText:"#263c34",border:"#dfaa92"},
@@ -1431,7 +1511,7 @@ function openRoomPrompts(){
   });
 }
 let dmFocusMessageId="",dmSearchOpen=false;
-const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null,unreadSnapshot:null};
+const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,roomMembers:[],audioPeers:new Map(),audioPeerStates:{},localAudioStream:null,audioMicOn:false,audioListen:true,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null,unreadSnapshot:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 const duration=s=>{s=Math.max(0,+s||0);return s>=3600?Math.floor(s/3600)+"j "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+"m"};
@@ -2089,7 +2169,8 @@ async function joinRoom(id,invite="",newToken=null,historyMode="push"){
 }
 function renderRoom(r){
   const host=r.ownerId===S.me.user_id;
-  $("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div class="room-actions"><button id="inviteFriends" class="btn primary">＋ Undang teman online</button><button id="share" class="btn ghost">↗ Salin link alternatif</button>'+(host?'<button id="closeRoom" class="btn danger">Tutup room</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header class="room-chat-header"><div><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small id="roomRealtimeStatus" class="muted">Menghubungkan realtime · cadangan polling aktif</small></div><div class="room-chat-tools"><button type="button" id="roomPromptToggle" class="btn ghost" title="Pemantik obrolan">✦ Ide chat</button><button type="button" id="roomBingoToggle" class="btn ghost" title="Mainkan Bingo Nobar">🎟️ Bingo</button><button type="button" id="roomPredictionToggle" class="btn ghost" title="Tebak akhir cerita">🔮 Ramalan</button><button type="button" id="roomThemeToggle" class="btn ghost">Warna chat</button></div></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><div class="room-sticker-panel hidden" id="roomStickerPanel" aria-label="Pilih stiker room"><div class="room-sticker-grid">'+ROOM_STICKERS.map(s=>'<button type="button" class="room-sticker-option" data-room-sticker="'+esc(s.id)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="roomForm" class="compose"><button type="button" id="roomStickerToggle" class="btn ghost room-sticker-toggle" aria-label="Buka stiker">☺</button><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button type="submit" class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';
+  if(!S.roomMembers)S.roomMembers=[];
+  $("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div class="room-actions"><button id="inviteFriends" class="btn primary">＋ Undang teman online</button><button id="share" class="btn ghost">↗ Salin link alternatif</button>'+(host?'<button id="closeRoom" class="btn danger">Tutup room</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div><section class="room-audio-dock" aria-label="Kontrol audio nobar"><div class="room-audio-top"><div class="room-audio-title"><div class="eyebrow">ROOM VOICE / LIVE</div><h3>Obrolan suara</h3><p>Mic mati secara default. Nyalakan mic untuk berbicara; tombol dengarkan berdiri sendiri.</p></div><div class="room-audio-controls"><button type="button" id="roomMicToggle" class="btn voice-off" aria-pressed="false">🎙️ Mic OFF</button><button type="button" id="roomListenToggle" class="btn voice-on" aria-pressed="true">🔊 Dengarkan ON</button></div></div><div class="room-audio-foot"><span id="roomAudioStatus">Mic mati · suara teman aktif</span><span>·</span><span id="roomAudioConnection">Menyiapkan koneksi audio...</span></div><div id="roomAudioMembers" class="room-audio-members"><span class="room-audio-member">👥 Menunggu peserta</span></div><div id="roomRemoteAudio"></div></section></section><aside class="room-chat"><header class="room-chat-header"><div><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small id="roomRealtimeStatus" class="muted">Menghubungkan realtime · cadangan polling aktif</small></div><div class="room-chat-tools"><button type="button" id="roomPromptToggle" class="btn ghost" title="Pemantik obrolan">✦ Ide chat</button><button type="button" id="roomBingoToggle" class="btn ghost" title="Mainkan Bingo Nobar">🎟️ Bingo</button><button type="button" id="roomPredictionToggle" class="btn ghost" title="Tebak akhir cerita">🔮 Ramalan</button><button type="button" id="roomThemeToggle" class="btn ghost">Warna chat</button></div></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><div class="room-sticker-panel hidden" id="roomStickerPanel" aria-label="Pilih stiker room"><div class="room-sticker-grid">'+ROOM_STICKERS.map(s=>'<button type="button" class="room-sticker-option" data-room-sticker="'+esc(s.id)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="roomForm" class="compose"><button type="button" id="roomStickerToggle" class="btn ghost room-sticker-toggle" aria-label="Buka stiker">☺</button><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button type="submit" class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';
   $("#back").onclick=()=>{if(history.state?.watchTogether&&history.state.screen==="room")history.back();else void leaveRoom()};
   $("#inviteFriends")?.addEventListener("click",()=>openRoomInviteDialog(r.id));
   $("#share").onclick=()=>{const link=location.origin+location.pathname+"?room="+r.id+(r.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:"");navigator.clipboard?.writeText(link).then(()=>notice("Tautan room disalin.")).catch(()=>prompt("Salin link:",link))};
@@ -2105,6 +2186,9 @@ function renderRoom(r){
   $("#roomPromptToggle").onclick=openRoomPrompts;
   $("#roomBingoToggle").onclick=openWatchBingo;
   $("#roomPredictionToggle").onclick=openEndingPrediction;
+  $("#roomMicToggle").onclick=toggleRoomMic;
+  $("#roomListenToggle").onclick=toggleRoomListen;
+  updateRoomAudioUI();
   player(r.videoId);
 }
 function player(videoId){
@@ -2248,7 +2332,150 @@ async function roomMessages(){
     if(nearBottom)stream.scrollTop=stream.scrollHeight;
   }catch{}
 }
-async function members(){if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/state");$("#memberCount").textContent=(r.members||[]).length+" peserta · YouTube";$("#memberNames").textContent=(r.members||[]).map(x=>x.display_name+(x.role==="host"?" · Host":"")).join(" · ")}catch{}}
+
+const ROOM_RTC_CONFIG={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+function sendRoomWire(data){
+  const socket=S.roomSocket;
+  if(!socket||socket.readyState!==WebSocket.OPEN)return false;
+  try{socket.send(JSON.stringify(data));return true}catch{return false}
+}
+function sendRoomSignal(peerId,signal){return sendRoomWire({type:"rtc.signal",toUserId:String(peerId),signal})}
+function roomMemberById(id){return (S.roomMembers||[]).find(member=>String(member.user_id)===String(id))||{user_id:String(id),display_name:"Teman"}}
+function updateRoomAudioUI(){
+  const mic=$("#roomMicToggle"),listen=$("#roomListenToggle"),status=$("#roomAudioStatus"),connection=$("#roomAudioConnection"),members=$("#roomAudioMembers");
+  if(mic){mic.textContent=S.audioMicOn?"🎙️ Mic ON":"🎙️ Mic OFF";mic.classList.toggle("voice-on",S.audioMicOn);mic.classList.toggle("voice-off",!S.audioMicOn);mic.setAttribute("aria-pressed",String(S.audioMicOn));}
+  if(listen){listen.textContent=S.audioListen?"🔊 Dengarkan ON":"🔇 Dengarkan OFF";listen.classList.toggle("voice-on",S.audioListen);listen.classList.toggle("voice-off",!S.audioListen);listen.setAttribute("aria-pressed",String(S.audioListen));}
+  if(status)status.textContent=(S.audioMicOn?"Mic aktif":"Mic mati")+" · "+(S.audioListen?"suara teman aktif":"suara teman dimatikan");
+  const active=[...S.audioPeers.values()].filter(item=>item.pc&&item.pc.connectionState==="connected").length;
+  if(connection)connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room";
+  if(members){
+    const list=(S.roomMembers||[]);
+    members.innerHTML=list.length?list.map(member=>{
+      const id=String(member.user_id),self=id===String(S.me?.user_id||S.me?.id);
+      const talking=self?S.audioMicOn:!!S.audioPeerStates[id];
+      return '<span class="room-audio-member '+(talking?"talking":"")+'"><i class="audio-dot"></i>'+(self?"Kamu":esc(member.display_name||"Teman"))+' '+(talking?"🎙️":"🔇")+'</span>';
+    }).join(""):'<span class="room-audio-member">👥 Menunggu peserta</span>';
+  }
+}
+function addRemoteRoomAudio(peerId,stream){
+  const record=S.audioPeers.get(String(peerId));if(!record||!stream)return;
+  let audio=record.audio;
+  if(!audio){
+    const holder=document.createElement("span");holder.dataset.audioPeer=String(peerId);
+    audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.setAttribute("aria-label","Suara "+(record.member.display_name||"teman"));
+    holder.appendChild(audio);$("#roomRemoteAudio")?.appendChild(holder);record.audio=audio;
+  }
+  audio.srcObject=stream;audio.muted=!S.audioListen;
+  if(S.audioListen)audio.play().catch(()=>{const status=$("#roomAudioStatus");if(status)status.textContent="Suara siap · ketuk Dengarkan untuk mengaktifkan audio browser";});
+}
+function ensureRoomPeer(member){
+  const peerId=String(member?.user_id||"");if(!peerId||peerId===String(S.me?.user_id||S.me?.id)||typeof RTCPeerConnection==="undefined")return null;
+  const existing=S.audioPeers.get(peerId);
+  if(existing){existing.member=member;return existing}
+  if(S.audioPeers.size>=5){const status=$("#roomAudioConnection");if(status)status.textContent="Audio P2P dibatasi untuk grup kecil (maks. 6 orang termasuk kamu)";return null}
+  const pc=new RTCPeerConnection(ROOM_RTC_CONFIG);
+  const record={pc,member,transceiver:null,audio:null,pendingCandidates:[],makingOffer:false};
+  try{
+    record.transceiver=pc.addTransceiver("audio",{direction:"sendrecv"});
+    const track=S.localAudioStream?.getAudioTracks?.()[0];
+    if(track)record.transceiver.sender.replaceTrack(track).catch(()=>{});
+  }catch{}
+  pc.onicecandidate=event=>{if(event.candidate)sendRoomSignal(peerId,{type:"candidate",candidate:event.candidate})};
+  pc.ontrack=event=>addRemoteRoomAudio(peerId,event.streams?.[0]||new MediaStream([event.track]));
+  pc.onconnectionstatechange=()=>updateRoomAudioUI();
+  pc.oniceconnectionstatechange=()=>updateRoomAudioUI();
+  S.audioPeers.set(peerId,record);
+  return record;
+}
+async function startRoomOffer(peerId,record){
+  if(!record||record.makingOffer||record.pc.signalingState!=="stable"||!S.roomSocket||S.roomSocket.readyState!==WebSocket.OPEN)return;
+  record.makingOffer=true;
+  try{
+    const offer=await record.pc.createOffer();
+    await record.pc.setLocalDescription(offer);
+    if(!sendRoomSignal(peerId,{type:"description",description:record.pc.localDescription}))throw new Error("signaling belum tersambung");
+  }catch(error){const status=$("#roomAudioConnection");if(status)status.textContent="Gagal memulai audio dengan "+(record.member.display_name||"teman");}
+  finally{record.makingOffer=false}
+}
+function reconcileRoomPeers(list){
+  S.roomMembers=Array.isArray(list)?list:[];
+  const present=new Set(S.roomMembers.map(member=>String(member.user_id)));
+  for(const [peerId,record] of S.audioPeers){
+    if(!present.has(peerId)){
+      try{record.pc.close()}catch{}
+      record.audio?.parentElement?.remove();S.audioPeers.delete(peerId);delete S.audioPeerStates[peerId];
+    }
+  }
+  for(const member of S.roomMembers){
+    const id=String(member.user_id);if(id===String(S.me?.user_id||S.me?.id))continue;
+    const record=ensureRoomPeer(member);
+    if(record&&String(S.me?.user_id||S.me?.id).localeCompare(id)<0)void startRoomOffer(id,record);
+  }
+  updateRoomAudioUI();
+}
+async function handleRoomSignal(peerId,signal){
+  if(!signal||!S.room)return;
+  const record=ensureRoomPeer(roomMemberById(peerId));if(!record)return;
+  const pc=record.pc;
+  try{
+    if(signal.type==="description"&&signal.description){
+      await pc.setRemoteDescription(signal.description);
+      for(const candidate of record.pendingCandidates.splice(0))try{await pc.addIceCandidate(candidate)}catch{}
+      if(signal.description.type==="offer"){
+        const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+        sendRoomSignal(peerId,{type:"description",description:pc.localDescription});
+      }
+    }else if(signal.type==="candidate"&&signal.candidate){
+      if(pc.remoteDescription)await pc.addIceCandidate(signal.candidate);
+      else record.pendingCandidates.push(signal.candidate);
+    }
+  }catch(error){
+    const status=$("#roomAudioConnection");if(status)status.textContent="Koneksi suara belum terbentuk · coba matikan lalu nyalakan mic";
+  }
+}
+function handleRoomHello(peerId){
+  const member=roomMemberById(peerId),record=ensureRoomPeer(member);
+  if(record&&String(S.me?.user_id||S.me?.id).localeCompare(String(peerId))<0)void startRoomOffer(String(peerId),record);
+}
+async function toggleRoomMic(){
+  if(S.audioMicOn){await stopRoomMic();return}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){notice("Mikrofon membutuhkan browser HTTPS yang mendukung WebRTC.");return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+    S.localAudioStream=stream;S.audioMicOn=true;
+    const track=stream.getAudioTracks()[0];
+    for(const record of S.audioPeers.values())if(record.transceiver&&track)try{await record.transceiver.sender.replaceTrack(track)}catch{}
+    sendRoomWire({type:"audio.state",enabled:true});
+    updateRoomAudioUI();
+    notice("Mic aktif. Suaramu dapat didengar peserta yang menyalakan Dengarkan.");
+  }catch(error){notice(error?.name==="NotAllowedError"?"Izin mikrofon ditolak. Aktifkan izin mikrofon untuk situs ini.":"Mikrofon tidak dapat diaktifkan: "+(error?.message||"periksa perangkat"))}
+}
+async function stopRoomMic(){
+  S.audioMicOn=false;
+  for(const record of S.audioPeers.values())if(record.transceiver)try{await record.transceiver.sender.replaceTrack(null)}catch{}
+  for(const track of S.localAudioStream?.getTracks?.()||[])track.stop();
+  S.localAudioStream=null;
+  sendRoomWire({type:"audio.state",enabled:false});
+  updateRoomAudioUI();
+  notice("Mic dimatikan.");
+}
+function toggleRoomListen(){
+  S.audioListen=!S.audioListen;
+  for(const record of S.audioPeers.values())if(record.audio){
+    record.audio.muted=!S.audioListen;
+    if(S.audioListen)record.audio.play().catch(()=>{const status=$("#roomAudioStatus");if(status)status.textContent="Ketuk layar sekali lagi untuk mengizinkan suara browser";});
+  }
+  updateRoomAudioUI();
+}
+function stopRoomAudio(){
+  for(const record of S.audioPeers.values()){try{record.pc.close()}catch{}record.audio?.parentElement?.remove()}
+  S.audioPeers.clear();S.roomMembers=[];S.audioPeerStates={};
+  for(const track of S.localAudioStream?.getTracks?.()||[])track.stop();
+  S.localAudioStream=null;S.audioMicOn=false;S.audioListen=true;
+  const container=$("#roomRemoteAudio");if(container)container.innerHTML="";
+}
+
+async function members(){if(!S.room)return;try{const r=await api("/rooms/"+S.room.id+"/state");$("#memberCount").textContent=(r.members||[]).length+" peserta · YouTube";$("#memberNames").textContent=(r.members||[]).map(x=>x.display_name+(x.role==="host"?" · Host":"")).join(" · ");reconcileRoomPeers(r.members||[])}catch{}}
 function applyRoomEvent(event){
   if(!S.room)return;
   const type=event.eventType||event.event_type;
@@ -2294,12 +2521,22 @@ function connectRoomSocket(){
     setRoomPollInterval(10000);
     setMemberPollInterval(15000);
     void pollRoomEvents();
+    sendRoomWire({type:"rtc.hello"});
+    sendRoomWire({type:"audio.state",enabled:S.audioMicOn});
     clearInterval(S.roomSocketPing);
     S.roomSocketPing=setInterval(()=>{if(socket.readyState===WebSocket.OPEN)try{socket.send(JSON.stringify({type:"ping",at:Date.now()}))}catch{}},25000);
   };
   socket.onmessage=event=>{
     if(S.room?.id!==roomId||S.roomSocket!==socket)return;
-    try{const data=JSON.parse(event.data);if(data.eventType!=="pong")applyRoomEvent(data)}catch{}
+    try{
+      const data=JSON.parse(event.data);
+      if(data.eventType==="pong")return;
+      if(data.type==="rtc.hello"){handleRoomHello(data.userId);return}
+      if(data.type==="rtc.signal"){void handleRoomSignal(data.fromUserId,data.signal);return}
+      if(data.type==="audio.state"){S.audioPeerStates[String(data.userId)]=!!data.enabled;updateRoomAudioUI();return}
+      if(data.type==="rtc.signal.error"){const status=$("#roomAudioConnection");if(status)status.textContent="Teman belum tersambung ke room audio";return}
+      applyRoomEvent(data);
+    }catch{}
   };
   socket.onerror=()=>{try{socket.close()}catch{}};
   socket.onclose=()=>{
@@ -2341,7 +2578,7 @@ function sync(p,createdAt=null){
   }catch{}
   setTimeout(()=>S.syncing=false,1300);
 }
-function stopRoom(){S.playerLoadId++;clearTimeout(S.playerTimer);S.playerTimer=null;clearInterval(S.poll);clearInterval(S.memberPoll);clearInterval(S.hostBeat);clearTimeout(S.roomSocketRetry);clearInterval(S.roomSocketPing);S.poll=null;S.memberPoll=null;S.hostBeat=null;S.roomSocketRetry=null;S.roomSocketPing=null;if(S.roomSocket){try{S.roomSocket.close(1000,"Keluar dari room")}catch{}S.roomSocket=null;}if(S.player){try{S.player.destroy()}catch{}S.player=null;}S.ready=false;S.syncing=false;}
+function stopRoom(){stopRoomAudio();S.playerLoadId++;clearTimeout(S.playerTimer);S.playerTimer=null;clearInterval(S.poll);clearInterval(S.memberPoll);clearInterval(S.hostBeat);clearTimeout(S.roomSocketRetry);clearInterval(S.roomSocketPing);S.poll=null;S.memberPoll=null;S.hostBeat=null;S.roomSocketRetry=null;S.roomSocketPing=null;if(S.roomSocket){try{S.roomSocket.close(1000,"Keluar dari room")}catch{}S.roomSocket=null;}if(S.player){try{S.player.destroy()}catch{}S.player=null;}S.ready=false;S.syncing=false;}
 async function leaveRoom({updateHistory=true}={}){
   if(!S.room)return;
   const id=S.room.id;
