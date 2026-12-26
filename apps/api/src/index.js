@@ -8,6 +8,8 @@ const CORS_ORIGINS = new Set([
 ]);
 const SESSION_DAYS = 30;
 const encoder = new TextEncoder();
+let googleJwksMemo = null;
+let googleJwksMemoUntil = 0;
 
 function response(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -51,6 +53,91 @@ async function newPasswordHash(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   return { salt: toBase64(salt), hash: await hashPassword(password, salt) };
 }
+
+function fromBase64Url(value) {
+  const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/");
+  const padded=normalized.padEnd(Math.ceil(normalized.length/4)*4,"=");
+  return fromBase64(padded);
+}
+function decodeBase64UrlJson(value) {
+  return JSON.parse(new TextDecoder().decode(fromBase64Url(value)));
+}
+function requestCookie(request,name) {
+  const raw=request.headers.get("Cookie")||"";
+  for(const part of raw.split(";")){
+    const index=part.indexOf("=");
+    if(index<0)continue;
+    if(part.slice(0,index).trim()===name)return part.slice(index+1).trim();
+  }
+  return "";
+}
+function googleNonceCookie(value,maxAge=300) {
+  return "wt_google_nonce="+(value||"")+"; Path=/; Max-Age="+maxAge+"; HttpOnly; Secure; SameSite=Lax";
+}
+async function googleSigningKey(kid) {
+  const now=Date.now();
+  if(!googleJwksMemo||googleJwksMemoUntil<=now){
+    const result=await fetch("https://www.googleapis.com/oauth2/v3/certs",{headers:{Accept:"application/json"}});
+    if(!result.ok)throw new Error("Google signing keys unavailable");
+    const data=await result.json();
+    if(!Array.isArray(data.keys))throw new Error("Invalid Google signing-key response");
+    const cacheControl=result.headers.get("Cache-Control")||"";
+    const maxAge=Number(cacheControl.match(/max-age=(\\d+)/i)?.[1]||3600);
+    googleJwksMemo=data.keys;
+    googleJwksMemoUntil=now+Math.max(60,Math.min(86400,maxAge))*1000;
+  }
+  let jwk=googleJwksMemo.find(item=>item.kid===kid&&item.kty==="RSA"&&(!item.alg||item.alg==="RS256"));
+  if(!jwk){
+    googleJwksMemo=null;
+    googleJwksMemoUntil=0;
+    const result=await fetch("https://www.googleapis.com/oauth2/v3/certs",{headers:{Accept:"application/json"}});
+    if(!result.ok)throw new Error("Google signing keys unavailable");
+    const data=await result.json();
+    googleJwksMemo=Array.isArray(data.keys)?data.keys:[];
+    const cacheControl=result.headers.get("Cache-Control")||"";
+    const maxAge=Number(cacheControl.match(/max-age=(\\d+)/i)?.[1]||3600);
+    googleJwksMemoUntil=Date.now()+Math.max(60,Math.min(86400,maxAge))*1000;
+    jwk=googleJwksMemo.find(item=>item.kid===kid&&item.kty==="RSA"&&(!item.alg||item.alg==="RS256"));
+  }
+  if(!jwk)throw new Error("Google signing key not found");
+  return crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
+}
+async function verifyGoogleIdToken(credential,env,expectedNonce) {
+  if(typeof credential!=="string"||credential.length<100||credential.length>12000)return null;
+  const pieces=credential.split(".");
+  if(pieces.length!==3)return null;
+  let header,payload;
+  try{
+    header=decodeBase64UrlJson(pieces[0]);
+    payload=decodeBase64UrlJson(pieces[1]);
+  }catch{return null;}
+  if(header.alg!=="RS256"||typeof header.kid!=="string")return null;
+  const now=Math.floor(Date.now()/1000);
+  const clientId=String(env.GOOGLE_CLIENT_ID||"").trim();
+  if(!clientId||payload.aud!==clientId)return null;
+  if(payload.iss!=="accounts.google.com"&&payload.iss!=="https://accounts.google.com")return null;
+  if(typeof payload.exp!=="number"||payload.exp<=now)return null;
+  if(typeof payload.iat!=="number"||payload.iat>now+60)return null;
+  if(payload.nbf!==undefined&&(typeof payload.nbf!=="number"||payload.nbf>now+60))return null;
+  if(payload.azp&&payload.azp!==clientId)return null;
+  if(typeof expectedNonce!=="string"||!expectedNonce||payload.nonce!==expectedNonce)return null;
+  if(typeof payload.sub!=="string"||!payload.sub||payload.sub.length>255)return null;
+  if(!validEmail(payload.email)||payload.email_verified!==true)return null;
+  try{
+    const key=await googleSigningKey(header.kid);
+    const valid=await crypto.subtle.verify(
+      {name:"RSASSA-PKCS1-v1_5"},
+      key,
+      fromBase64Url(pieces[2]),
+      encoder.encode(pieces[0]+"."+pieces[1])
+    );
+    return valid?payload:null;
+  }catch(error){
+    console.warn("google_id_token_verification_failed",error instanceof Error?error.message:"unknown");
+    return null;
+  }
+}
+
 function bearer(request) {
   const value = request.headers.get("Authorization") || "";
   if (value.startsWith("Bearer ")) return value.slice(7).trim();
@@ -385,6 +472,101 @@ async function handle(request, env) {
     return response({ ok: true, service: "watch-together-api", database: "connected", version: 2 });
   }
   
+  if (path === "/api/auth/google/nonce" && request.method === "GET") {
+    if (!env.GOOGLE_CLIENT_ID) return response({enabled:false,error:"Google Login belum dikonfigurasi."},503);
+    const nonce=randomHex(24);
+    return response({enabled:true,nonce},200,{"Set-Cookie":googleNonceCookie(nonce),"Cache-Control":"no-store"});
+  }
+
+  if (path === "/api/auth/google" && request.method === "POST") {
+    const clearCookie=googleNonceCookie("",0);
+    if (!env.GOOGLE_CLIENT_ID) return response({error:"Google Login belum dikonfigurasi."},503,{"Set-Cookie":clearCookie});
+    const data=await body(request);
+    const expectedNonce=requestCookie(request,"wt_google_nonce");
+    if (!data||typeof data.credential!=="string"||!expectedNonce) {
+      return response({error:"Sesi Google tidak valid. Silakan ulangi proses login."},400,{"Set-Cookie":clearCookie});
+    }
+    const clientIp=request.headers.get("CF-Connecting-IP")||"unknown";
+    const googleBucket=await sha256("google-login:"+clientIp);
+    const googleStatus=await authLimitStatus(env.DB,googleBucket);
+    if(!googleStatus.allowed){
+      return response({error:"Terlalu banyak percobaan Google Login. Coba lagi nanti."},429,{
+        "Retry-After":String(Math.max(1,googleStatus.retryAfterSeconds)),
+        "Set-Cookie":clearCookie
+      });
+    }
+    const googleAttempt=await consumeAuthLimit(env.DB,googleBucket,12,900);
+    if(!googleAttempt.allowed){
+      return response({error:"Batas Google Login tercapai. Coba lagi 15 menit lagi."},429,{
+        "Retry-After":String(Math.max(1,googleAttempt.retryAfterSeconds)),
+        "Set-Cookie":clearCookie
+      });
+    }
+    const claims=await verifyGoogleIdToken(data.credential,env,expectedNonce);
+    if(!claims)return response({error:"Token Google tidak valid atau sudah kedaluwarsa. Silakan coba lagi."},401,{"Set-Cookie":clearCookie});
+
+    const email=claims.email.trim().toLowerCase();
+    let userId=null;
+    const linked=await env.DB.prepare(
+      "SELECT user_id FROM oauth_accounts WHERE provider='google' AND provider_user_id=?"
+    ).bind(claims.sub).first();
+    if(linked){
+      userId=linked.user_id;
+    }else{
+      const existing=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+      if(existing){
+        userId=existing.id;
+        try{
+          await env.DB.prepare(
+            "INSERT INTO oauth_accounts(id,user_id,provider,provider_user_id,email) VALUES(?,?,'google',?,?)"
+          ).bind(crypto.randomUUID(),userId,claims.sub,email).run();
+        }catch(error){
+          const raced=await env.DB.prepare(
+            "SELECT user_id FROM oauth_accounts WHERE provider='google' AND provider_user_id=?"
+          ).bind(claims.sub).first();
+          if(!raced||raced.user_id!==userId)throw error;
+        }
+      }else{
+        const credentials=await newPasswordHash(randomHex(48));
+        const localPart=email.split("@")[0];
+        let base=localPart.toLowerCase().replace(/[^a-z0-9_]/g,"_").replace(/_+/g,"_").replace(/^_+|_+$/g,"").slice(0,15);
+        if(base.length<3)base="watcher";
+        let created=false;
+        for(let attempt=0;attempt<8&&!created;attempt++){
+          const suffix=(crypto.getRandomValues(new Uint16Array(1))[0]%10000).toString().padStart(4,"0");
+          const username=(base.slice(0,19)+"_"+suffix).slice(0,24);
+          const tag=username+"#"+(crypto.getRandomValues(new Uint16Array(1))[0]%10000).toString().padStart(4,"0");
+          const duplicate=await env.DB.prepare("SELECT 1 FROM profiles WHERE username=? OR friend_tag=?").bind(username,tag).first();
+          if(duplicate)continue;
+          const id=crypto.randomUUID();
+          const displayName=cleanText(claims.name,40)||username;
+          const avatarUrl=isSafeImageUrl(claims.picture)?cleanText(claims.picture,600):"";
+          try{
+            await env.DB.batch([
+              env.DB.prepare("INSERT INTO users(id,email,password_salt,password_hash) VALUES(?,?,?,?)").bind(id,email,credentials.salt,credentials.hash),
+              env.DB.prepare("INSERT INTO profiles(user_id,username,friend_tag,display_name,avatar_url,presence) VALUES(?,?,?,?,?,'online')").bind(id,username,tag,displayName,avatarUrl),
+              env.DB.prepare("INSERT INTO oauth_accounts(id,user_id,provider,provider_user_id,email) VALUES(?,?,'google',?,?)").bind(crypto.randomUUID(),id,claims.sub,email)
+            ]);
+            userId=id;
+            created=true;
+          }catch(error){
+            const race=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first();
+            if(race){userId=race.id;created=true;break;}
+            if(attempt===7)throw error;
+          }
+        }
+        if(!userId)return response({error:"Akun Google belum dapat dibuat. Coba lagi."},503,{"Set-Cookie":clearCookie});
+      }
+    }
+    await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(userId).run();
+    const session=await issueSession(userId,env);
+    const profile=await env.DB.prepare(
+      "SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?"
+    ).bind(userId).first();
+    if(!profile)return response({error:"Profil akun tidak ditemukan."},500,{"Set-Cookie":clearCookie});
+    return response({user:profile,...session,provider:"google"},200,{"Set-Cookie":clearCookie});
+  }
+
   if (path === "/api/auth/register" && request.method === "POST") {
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     const registrationKey = await sha256("register:" + clientIp);
@@ -1075,7 +1257,10 @@ export default {
         "permissions-policy":"camera=(), microphone=(), geolocation=()",
         ...corsHeaders
       });
-      return new Response(APP_HTML,{status:200,headers});
+      const googleClientId=String(env.GOOGLE_CLIENT_ID||"").trim();
+      const safeGoogleClientId=/^[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(googleClientId)?googleClientId:"";
+      const html=APP_HTML.replace("__GOOGLE_CLIENT_ID__",safeGoogleClientId);
+      return new Response(html,{status:200,headers});
     }
     if (origin && !corsHeaders["Access-Control-Allow-Origin"]) return fail("Origin not allowed",403);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:corsHeaders});
