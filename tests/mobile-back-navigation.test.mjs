@@ -40,7 +40,7 @@ test("a transient boot or heartbeat failure does not turn a valid session into a
 });
 
 test("mobile viewport uses device width, safe areas and dynamic viewport height", () => {
-  assert.match(html, /name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/);
+  assert.match(html, /name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover(?:,interactive-widget=resizes-content)?"/);
   assert.match(style, /html,body\{[^}]*overflow-x:clip/);
   assert.match(style, /min-height:100dvh/);
   assert.match(style, /\.layout\{[^}]*min-width:0/);
