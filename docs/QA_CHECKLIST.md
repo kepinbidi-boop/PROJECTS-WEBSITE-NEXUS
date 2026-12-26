@@ -395,3 +395,8 @@ Evidence to attach to the release record:
 This procedure has not been executed on a physical Android device yet. The local Playwright mobile viewport test (390px) is automated browser emulation and must not be reported as physical-device QA.
 
 - [ ] Android login keyboard: focus email/password, open/close Gboard, scroll form, switch Masuk/Buat akun; confirm card does not jump out of view and existing shorter passwords can submit in login mode.
+
+- [ ] Google Sign-In: configure a Web OAuth Client ID, add the exact app origin to Authorized JavaScript origins, sign in with an existing email and confirm it links to the existing Watch Together account without replacing its password.
+- [ ] Google Sign-In rejects a missing, expired, invalid-signature or wrong-nonce ID token; new verified Google emails create a unique profile and Friend Tag.
+- [ ] Room mini-game: open Ramalan Ending on mobile, select a theory, change confidence, shuffle, share to room chat, and confirm the chat message appears for another member.
+- [ ] Typography/UI: verify Manrope body text, Plus Jakarta Sans headings, dashboard layout, auth form and room controls at 390px and desktop widths in light and dark themes.
