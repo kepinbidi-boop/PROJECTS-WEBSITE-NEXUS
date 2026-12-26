@@ -11,3 +11,4 @@ UI E2E update: include public-room creation from the desktop UI, mobile guest au
 UI E2E update: click the room form's default-submit first button, which has no explicit type attribute in the app markup.
 
 UI E2E update: target the room chat's default-submit button without an explicit type attribute.
+redesign-2026-12-26-warm-dashboard-chat-themes-stickers
