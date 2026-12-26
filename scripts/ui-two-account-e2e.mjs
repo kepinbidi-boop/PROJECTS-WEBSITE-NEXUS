@@ -127,6 +127,14 @@ async function testDmFlow(hostPage,guestPage,host,guest){
   const count=(await target.locator('.dm-reaction[data-react-emoji="❤️"] small').textContent())?.trim();
   assert.equal(count,"1");
   console.log("PASS  emoji reaction is sent, persisted and rendered in the receiving browser");
+
+  await guestPage.locator("#dmThemeToggle").click();
+  await guestPage.locator('[data-chat-theme="sage"]').click();
+  const dmTheme=await guestPage.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--chat-self-bg").trim());
+  assert.equal(dmTheme,"#c9ddc9","private chat should apply the selected custom bubble palette");
+  await guestPage.locator("#closeChatThemeBottom").click();
+  assert.equal(await guestPage.evaluate(()=>localStorage.getItem("wt_chat_theme")),"sage");
+  console.log("PASS  private DM bubble theme changes and persists locally");
 }
 
 async function testPublicRoomChat(hostPage,guestPage,host,guest){
@@ -157,6 +165,25 @@ async function testPublicRoomChat(hostPage,guestPage,host,guest){
   await guestPage.locator("#roomInput").fill(guestText);
   await guestPage.locator("#roomForm button").click();
   await hostPage.locator(`#roomStream .msg-body p:has-text("${guestText}")`).waitFor({state:"visible",timeout:10000});
+
+  await hostPage.locator("#roomStickerToggle").click();
+  await hostPage.locator("#roomStickerPanel").waitFor({state:"visible"});
+  await hostPage.locator('[data-room-sticker="popcorn"]').click();
+  await guestPage.locator('#roomStream .room-sticker-render:has-text("Siap nonton")').waitFor({state:"visible",timeout:10000});
+  console.log("PASS  room sticker is sent by the host and rendered on the guest device");
+
+  await guestPage.locator("#roomPromptToggle").click();
+  await guestPage.locator('[data-room-prompt="0"]').click();
+  const promptValue=await guestPage.locator("#roomInput").inputValue();
+  assert.equal(promptValue,"Prediksi ending film ini dalam satu kalimat?");
+  await guestPage.locator("#roomInput").fill("");
+
+  await hostPage.locator("#roomThemeToggle").click();
+  await hostPage.locator('[data-chat-theme="honey"]').click();
+  const roomTheme=await hostPage.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--chat-self-bg").trim());
+  assert.equal(roomTheme,"#f1d9a7","room chat should apply a custom bubble palette");
+  await hostPage.locator("#closeChatThemeBottom").click();
+  console.log("PASS  room icebreaker prompts and custom chat bubbles work");
 
   const mobileWidth=await guestPage.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
   assert.ok(mobileWidth.document<=mobileWidth.viewport+1,`room page overflows on mobile: ${JSON.stringify(mobileWidth)}`);
