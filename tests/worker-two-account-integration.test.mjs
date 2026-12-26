@@ -331,3 +331,37 @@ test("private room invitations can be received and accepted entirely through the
     assert.ok(access.data.events.some(row=>row.event_type==="member.joined"));
   }finally{close()}
 });
+
+test("viewing a friend's profile closes stale watch sessions and reports a truthful offline status",async()=>{
+  const {env,close,sqlite}=environment();
+  try{
+    const viewer=await register(env,"profileviewer");
+    const friend=await register(env,"profilefriend");
+    await addFriend(env,viewer,friend);
+
+    const created=await call(env,"/api/rooms",{
+      method:"POST",token:friend.token,
+      body:{title:"Stale statistics regression",visibility:"public",videoUrl:"https://youtu.be/AbCdEfGhI12"}
+    });
+    assert.equal(created.status,201,JSON.stringify(created.data));
+    const roomId=created.data.room.id;
+    const joined=await call(env,"/api/rooms/"+roomId,{token:friend.token});
+    assert.equal(joined.status,200,JSON.stringify(joined.data));
+
+    sqlite.prepare("UPDATE sessions SET last_seen_at=datetime('now','-25 minutes') WHERE user_id=?").run(friend.id);
+    sqlite.prepare("UPDATE profiles SET presence='online' WHERE user_id=?").run(friend.id);
+    sqlite.prepare("UPDATE watch_sessions SET started_at=datetime('now','-3 days'),ended_at=NULL,duration_seconds=0 WHERE user_id=? AND room_id=?").run(friend.id,roomId);
+
+    const profile=await call(env,"/api/profiles/"+encodeURIComponent(friend.profile.friend_tag),{token:viewer.token});
+    assert.equal(profile.status,200,JSON.stringify(profile.data));
+    assert.equal(profile.data.profile.presence,"offline","stale heartbeat must not be presented as online");
+    assert.ok(profile.data.stats.watchSeconds>=72*3600-120,"closed session duration should reflect the elapsed session");
+    const stale=sqlite.prepare("SELECT ended_at,duration_seconds FROM watch_sessions WHERE user_id=? AND room_id=?").get(friend.id,roomId);
+    assert.ok(stale.ended_at,"opening a friend's profile should finalize stale watch sessions");
+    assert.ok(stale.duration_seconds>=72*3600-120);
+
+    const second=await call(env,"/api/profiles/"+encodeURIComponent(friend.profile.friend_tag),{token:viewer.token});
+    assert.equal(second.status,200);
+    assert.equal(second.data.stats.watchSeconds,profile.data.stats.watchSeconds,"reopening the profile must not keep accumulating time");
+  }finally{close()}
+});
