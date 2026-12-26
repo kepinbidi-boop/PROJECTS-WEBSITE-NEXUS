@@ -46,7 +46,7 @@ test("RoomHub accepts WebSocket upgrades and selects only the public wt.v1 proto
   const box={Response:FakeResponse,URL,Date,Set,JSON,pair:sandboxPair,WebSocketPair:class{constructor(){return box.pair;}}};
   runInNewContext(source+"\nthis.RoomHub=RoomHub;",box);
   const hub=new box.RoomHub(ctx,{});
-  const response=await hub.fetch({url:"https://room-hub/connect",headers:new Headers({"Upgrade":"websocket"})});
+  const response=await hub.fetch({url:"https://room-hub/connect",headers:new Headers({"Upgrade":"websocket","X-WT-User":"user-1"})});
   assert.equal(response.status,101);
   assert.equal(response.webSocket,client);
   assert.equal(response.headers["Sec-WebSocket-Protocol"],"wt.v1");
@@ -71,7 +71,7 @@ test("RoomHub answers client heartbeat pings without allowing client-side room m
   const ctx={acceptWebSocket(){},getWebSockets(){return [];}};
   const hub=createHub(ctx);
   const sent=[];
-  const socket={send:x=>sent.push(JSON.parse(x)),close:(code,reason)=>sent.push({closed:code,reason})};
+  const socket={deserializeAttachment:()=>({userId:"user-1"}),send:x=>sent.push(JSON.parse(x)),close:(code,reason)=>sent.push({closed:code,reason})};
   hub.webSocketMessage(socket,JSON.stringify({type:"ping",at:123}));
   assert.equal(sent[0].eventType,"pong");
   assert.equal(sent[0].at,123);
