@@ -393,3 +393,10 @@ Evidence to attach to the release record:
 - [ ] Result log with pass/fail per item and any reproduction steps.
 
 This procedure has not been executed on a physical Android device yet. The local Playwright mobile viewport test (390px) is automated browser emulation and must not be reported as physical-device QA.
+
+## UI refresh acceptance — 2026-12-26
+- [ ] Light/dark switch persists after reload and applies to dashboard, room, private messages and dialogs.
+- [ ] Player caption, participant surface, room chat and message composer follow the same selected theme; YouTube's own video frame is not restyled.
+- [ ] First current room card is featured without inventing room or participant data.
+- [ ] Bingo Nobar generates a 3×3 card, keeps progress per room on the local device, supports reshuffling and shares progress through the room message API.
+- [ ] Physical Android review confirms header controls and the Bingo grid fit common phone widths.
