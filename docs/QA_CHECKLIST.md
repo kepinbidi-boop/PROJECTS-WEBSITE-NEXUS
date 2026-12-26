@@ -400,3 +400,7 @@ This procedure has not been executed on a physical Android device yet. The local
 - [ ] Google Sign-In rejects a missing, expired, invalid-signature or wrong-nonce ID token; new verified Google emails create a unique profile and Friend Tag.
 - [ ] Room mini-game: open Ramalan Ending on mobile, select a theory, change confidence, shuffle, share to room chat, and confirm the chat message appears for another member.
 - [ ] Typography/UI: verify Manrope body text, Plus Jakarta Sans headings, dashboard layout, auth form and room controls at 390px and desktop widths in light and dark themes.
+
+- [ ] Private-message bubble presets: select each of the six styles, reload the conversation, and confirm the chosen style is retained without changing message data.
+- [ ] DM icebreakers: select a prompt and verify it fills the draft only; it must not send until the user presses Send.
+- [ ] Google OAuth configuration: once the real Web Client ID is configured, confirm `/api/auth/config` reports `googleEnabled=true`, the Google button renders, and an authenticated session is created after the nonce/ID-token flow.
