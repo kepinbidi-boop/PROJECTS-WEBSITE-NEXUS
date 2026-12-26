@@ -36,7 +36,7 @@ test("room WebSocket handshake is protected by active room membership and bearer
 test("RoomHub accepts WebSocket upgrades and selects only the public wt.v1 protocol",async()=>{
   let accepted=null;
   const client={client:true};
-  const server={send(){},close(){}};
+  const server={send(){},close(){},serializeAttachment(){}};
   const ctx={acceptWebSocket(ws){accepted=ws;},getWebSockets(){return accepted?[accepted]:[];}};
   const Hub=createHub(ctx);
   const sandboxPair=[client,server];
