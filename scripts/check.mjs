@@ -100,6 +100,14 @@ const checks = [
   ["login does not enforce registration password minimum length", html.includes('password.minLength=reg?10:0') && html.includes('authMode(false);')],
 
   ["private DM messages never flex-shrink inside long scroll histories", html.includes(".dm-stream>.dm-bubble{flex:0 0 auto") && html.includes(".dm-stream>.dm-day{flex:0 0 auto") && html.includes("min-height:max-content")],
+
+  ["Manrope is the active body font and Plus Jakarta Sans is used for display headings", html.includes('html,body,button,input,textarea,select{font-family:"Manrope"') && html.includes('h1,h2,h3,.brand,.sidebar .brand')],
+  ["private chat has six selectable bubble shapes", html.includes("const DM_BUBBLE_STYLES=[") && ["whatsapp","soft","cloud","comic","minimal","capsule"].every(id=>html.includes('id:"'+id+'"')) && html.includes("function applyChatBubbleStyle")],
+  ["private chat icebreaker cards seed the draft without auto-sending", html.includes("function openDmIcebreakers") && html.includes("ANTI CHAT KAKU CLUB") && html.includes('input.value=DM_ICEBREAKER_PROMPTS[index]')],
+  ["Google sign-in requests a server nonce before initializing GIS", html.includes('api("/auth/google/nonce")') && html.includes("nonce:nonceData.nonce") && html.includes("accounts.google.id.initialize")],
+  ["Google login backend verifies RS256 signature, audience, issuer, expiry and nonce", worker.includes("crypto.subtle.verify") && worker.includes("Google token audience mismatch") && worker.includes("Google token issuer mismatch") && worker.includes("claims.nonce!==expectedNonce") && worker.includes("Google token expired")],
+  ["Google login requires a verified email and uses stable provider subject", worker.includes("claims.email_verified") && worker.includes("provider_user_id") && worker.includes("oauth_accounts")],
+  ["Google identity is protected against multiple accounts linking the same Google identity", worker.includes("idx_oauth_accounts_provider_user") || readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX")),
 ];
 
 let failed = 0;
