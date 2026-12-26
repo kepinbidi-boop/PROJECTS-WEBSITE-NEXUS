@@ -101,6 +101,14 @@ const checks = [
 
   ["private DM messages never flex-shrink inside long scroll histories", html.includes(".dm-stream>.dm-bubble{flex:0 0 auto") && html.includes(".dm-stream>.dm-day{flex:0 0 auto") && html.includes("min-height:max-content")],
 
+  ["Google OAuth endpoint validates ID tokens and one-time nonce", worker.includes('/api/auth/google/nonce') && worker.includes('claims.nonce!==expectedNonce') && worker.includes('crypto.subtle.verify') && worker.includes('/api/auth/config')],
+  ["Google identity migration is additive and included in test D1 fixtures", readFileSync("apps/api/migrations/0007_google_oauth_accounts.sql","utf8").includes("CREATE TABLE IF NOT EXISTS oauth_accounts") && readFileSync("tests/helpers/in-memory-d1.mjs","utf8").includes("0007_google_oauth_accounts.sql")],
+  ["Google Sign-In browser flow sends server nonce and calls secure backend", html.includes('api("/auth/google/nonce")') && html.includes('nonce:nonceData.nonce') && html.includes('api("/auth/google"')],
+  ["Google sign-in never trusts browser-supplied identity fields", worker.includes('verifyGoogleIdToken(data.credential,clientId,expectedNonce)') && worker.includes('resolveGoogleUser(env,identity)')],
+  ["Ending Prediction mini-game is interactive, room-scoped and shareable", html.includes("function openEndingPrediction") && html.includes("wt_ending_prediction_") && html.includes('id="roomPredictionToggle"') && html.includes('api("/rooms/"+S.room.id+"/messages"')],
+  ["global typography uses Manrope body and Plus Jakarta Sans headings", html.includes('html,body{font-family:"Manrope"') && html.includes('h1,h2,h3,h4,.brand') && html.includes('"Plus Jakarta Sans"')],
+
+
   ["Manrope is the active body font and Plus Jakarta Sans is used for display headings", html.includes('html,body,button,input,textarea,select{font-family:"Manrope"') && html.includes('h1,h2,h3,.brand,.sidebar .brand')],
   ["private chat has six selectable bubble shapes", html.includes("const DM_BUBBLE_STYLES=[") && ["whatsapp","soft","cloud","comic","minimal","capsule"].every(id=>html.includes('id:"'+id+'"')) && html.includes("function applyChatBubbleStyle")],
   ["private chat icebreaker cards seed the draft without auto-sending", html.includes("function openDmIcebreakers") && html.includes("ANTI CHAT KAKU CLUB") && html.includes('input.value=DM_ICEBREAKER_PROMPTS[index]')],
