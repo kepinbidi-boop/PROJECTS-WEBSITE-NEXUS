@@ -245,20 +245,20 @@ async function verifyGoogleIdToken(credential,clientId){
   };
 }
 async function attachGoogleIdentity(env,userId,identity){
-  const current=await env.DB.prepare("SELECT google_sub FROM google_identities WHERE user_id=?").bind(userId).first();
-  if(current&&current.google_sub!==identity.sub)throw new Error("Akun ini sudah terhubung ke akun Google lain.");
-  const bySubject=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+  const current=await env.DB.prepare("SELECT provider_user_id FROM oauth_accounts WHERE user_id=? AND provider='google'").bind(userId).first();
+  if(current&&current.provider_user_id!==identity.sub)throw new Error("Akun ini sudah terhubung ke akun Google lain.");
+  const bySubject=await env.DB.prepare("SELECT user_id FROM oauth_accounts WHERE provider='google' AND provider_user_id=?").bind(identity.sub).first();
   if(bySubject&&bySubject.user_id!==userId)throw new Error("Akun Google ini sudah terhubung ke akun Watch Together lain.");
   if(!current){
     try{
-      await env.DB.prepare("INSERT INTO google_identities(google_sub,user_id,email) VALUES(?,?,?)")
-        .bind(identity.sub,userId,identity.email).run();
+      await env.DB.prepare("INSERT INTO oauth_accounts(id,user_id,provider,provider_user_id,email) VALUES(?,?,'google',?,?)")
+        .bind(crypto.randomUUID(),userId,identity.sub,identity.email).run();
     }catch(error){
-      const raced=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+      const raced=await env.DB.prepare("SELECT user_id FROM oauth_accounts WHERE provider='google' AND provider_user_id=?").bind(identity.sub).first();
       if(!raced||raced.user_id!==userId)throw error;
     }
   }
-  await env.DB.prepare("UPDATE google_identities SET email=?,last_login_at=CURRENT_TIMESTAMP WHERE google_sub=?")
+  await env.DB.prepare("UPDATE oauth_accounts SET email=? WHERE provider='google' AND provider_user_id=?")
     .bind(identity.email,identity.sub).run();
   if(identity.picture){
     await env.DB.prepare("UPDATE profiles SET avatar_url=CASE WHEN avatar_url='' THEN ? ELSE avatar_url END,updated_at=CURRENT_TIMESTAMP WHERE user_id=?")
@@ -267,7 +267,7 @@ async function attachGoogleIdentity(env,userId,identity){
   return userId;
 }
 async function resolveGoogleUser(env,identity){
-  const bySubject=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+  const bySubject=await env.DB.prepare("SELECT user_id FROM oauth_accounts WHERE provider='google' AND provider_user_id=?").bind(identity.sub).first();
   if(bySubject)return bySubject.user_id;
   const byEmail=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(identity.email).first();
   if(byEmail)return attachGoogleIdentity(env,byEmail.id,identity);
@@ -285,12 +285,12 @@ async function resolveGoogleUser(env,identity){
         .bind(id,identity.email,credentials.salt,credentials.hash).run();
       await env.DB.prepare("INSERT INTO profiles(user_id,username,friend_tag,display_name,avatar_url,presence) VALUES(?,?,?,?,?,'online')")
         .bind(id,username,friendTag,identity.name||username,identity.picture).run();
-      await env.DB.prepare("INSERT INTO google_identities(google_sub,user_id,email) VALUES(?,?,?)")
-        .bind(identity.sub,id,identity.email).run();
+      await env.DB.prepare("INSERT INTO oauth_accounts(id,user_id,provider,provider_user_id,email) VALUES(?,?,'google',?,?)")
+        .bind(crypto.randomUUID(),id,identity.sub,identity.email).run();
       return id;
     }catch(error){
       await env.DB.prepare("DELETE FROM users WHERE id=?").bind(id).run();
-      const concurrentIdentity=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+      const concurrentIdentity=await env.DB.prepare("SELECT user_id FROM oauth_accounts WHERE provider='google' AND provider_user_id=?").bind(identity.sub).first();
       if(concurrentIdentity)return concurrentIdentity.user_id;
       const concurrentEmail=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(identity.email).first();
       if(concurrentEmail)return attachGoogleIdentity(env,concurrentEmail.id,identity);
