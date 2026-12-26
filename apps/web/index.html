@@ -773,32 +773,38 @@ async function boot(){
   }
 }
 async function enableBrowserNotifications(){
-  if(!("Notification" in window)){notice("Browser ini belum mendukung notifikasi web.");return;}
+  if(!("Notification" in window)||!("serviceWorker" in navigator)){notice("Browser ini belum mendukung notifikasi Service Worker.");return;}
   if(!window.isSecureContext){notice("Notifikasi membutuhkan koneksi HTTPS.");return;}
   try{
     const permission=await Notification.requestPermission();
-    if(permission==="granted"){
-      notice("Notifikasi browser diaktifkan selama website tetap berjalan.");
-      const button=$("#enableBrowserNotifications");
-      if(button)button.textContent="Notifikasi aktif";
-    }else notice("Izin notifikasi belum diberikan. Badge pesan tetap tersedia di website.");
-  }catch(error){notice("Browser tidak dapat mengaktifkan notifikasi saat ini.")}
+    if(permission!=="granted"){notice("Izin notifikasi belum diberikan. Badge pesan tetap tersedia di website.");return;}
+    const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+    await navigator.serviceWorker.ready;
+    if(typeof registration.showNotification!=="function"){notice("Browser belum mendukung notifikasi persisten.");return;}
+    const button=$("#enableBrowserNotifications");
+    if(button)button.textContent="Notifikasi aktif";
+    notice("Notifikasi pesan diaktifkan untuk sesi website ini.");
+  }catch(error){notice("Notifikasi belum dapat diaktifkan. Periksa izin browser dan coba lagi.")}
 }
-function showIncomingDmNotification(friend,count){
-  if(!friend||!count||!("Notification" in window)||Notification.permission!=="granted")return;
+async function showIncomingDmNotification(friend,count){
+  if(!friend||!count||!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;
   try{
-    const title="Pesan baru dari "+String(friend.display_name||"teman");
-    const body=count===1?"Mengirim pesan pribadi kepadamu.":"Mengirim "+count+" pesan pribadi kepadamu.";
-    const notification=new Notification(title,{body,tag:"wt-dm-"+friend.user_id,icon:friend.avatar_url||undefined,renotify:true});
-    notification.onclick=()=>{
-      try{
-        window.focus();
-        S.peer=friend.user_id;
-        go("messages");
-      }catch(error){}
-      notification.close();
-    };
+    const registration=await navigator.serviceWorker.getRegistration("/")||await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+    await registration.showNotification("Pesan baru dari "+String(friend.display_name||"teman"),{
+      body:count===1?"Mengirim pesan pribadi kepadamu.":"Mengirim "+count+" pesan pribadi kepadamu.",
+      tag:"wt-dm-"+friend.user_id,
+      icon:friend.avatar_url||undefined,
+      data:{friendId:friend.user_id}
+    });
   }catch(error){}
+}
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message",event=>{
+    if(event.data?.type==="open-dm"&&event.data.peerId){
+      S.peer=event.data.peerId;
+      go("messages");
+    }
+  });
 }
 async function friends(){
   try{
@@ -808,7 +814,7 @@ async function friends(){
       for(const friend of S.friends){
         const previous=S.unreadSnapshot[friend.user_id]||0;
         const current=unreadNow[friend.user_id]||0;
-        if(current>previous)showIncomingDmNotification(friend,current-previous);
+        if(current>previous)void showIncomingDmNotification(friend,current-previous);
       }
     }
     S.unreadSnapshot=unreadNow;
