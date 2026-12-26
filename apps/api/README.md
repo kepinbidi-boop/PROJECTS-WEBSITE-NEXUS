@@ -119,3 +119,12 @@ Run #6 passed on 2026-12-25:
 - Mobile viewport at 390px with no horizontal overflow on DM and room views.
 
 The test intentionally uses local SQLite and no production credentials. It is not a physical Android test and does not validate YouTube player synchronization or real Durable Object WebSocket delivery.
+
+
+## UI refresh — 2026-12-26
+- The web app now has a persistent light/dark switch shared across the dashboard, room, messages, profiles and dialogs. It is a device preference, stored under `wt_ui_theme`.
+- The room player caption, participant panel, chat surface, composer and sticker picker use the same surface palette in light and dark mode; the YouTube video frame itself remains owned by the embedded YouTube player.
+- The first real public/owned room is presented as a featured card in the dashboard. Room and participant data are still sourced from the API; no fictional rooms are inserted.
+- Added **Bingo Nobar**, a 3×3 local mini-game for room members. A card is saved on the current device per room; users can shuffle it and post their progress or bingo result to the actual room chat.
+- Private-message image upload is not enabled yet. The Cloudflare account currently returns error 10042 when listing R2 buckets and requires R2 to be enabled from the Cloudflare Dashboard first. Do not store image base64 in D1 message rows as a workaround.
+- Google OAuth is not active: the Worker has no Google OAuth client ID or corresponding configuration. The Google sign-in flow must only be enabled after a Google OAuth Web client ID and authorized origins are configured and verified.
