@@ -94,6 +94,10 @@ const checks = [
   ["room theme colors cover the player caption and chat composer", html.includes(".player-caption{background:#fffaf2") && html.includes(".room-chat .compose{background:#f1e8da")],
   ["dashboard first room is highlighted as the featured room", html.includes(".dashboard-room-grid .card:first-child") && html.includes("ROOM PILIHAN")],
   ["new modern font families are loaded", html.includes("family=Manrope") && html.includes("Plus Jakarta Sans")],
+
+  ["auth modal stays scrollable and avoids centering jumps on mobile", html.includes('#auth.auth-overlay{overflow-y:auto') && html.includes('place-items:safe center') && html.includes('max-height:560px')],
+  ["Android keyboard resizes the viewport and auth inputs use a readable size", html.includes('interactive-widget=resizes-content') && html.includes('#auth .field input{min-height:47px;padding:12px;font-size:16px')],
+  ["login does not enforce registration password minimum length", html.includes('password.minLength=reg?10:0') && html.includes('authMode(false);')],
 ];
 
 let failed = 0;
