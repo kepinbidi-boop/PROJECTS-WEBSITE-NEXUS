@@ -128,3 +128,10 @@ The test intentionally uses local SQLite and no production credentials. It is no
 - Added **Bingo Nobar**, a 3×3 local mini-game for room members. A card is saved on the current device per room; users can shuffle it and post their progress or bingo result to the actual room chat.
 - Private-message image upload is not enabled yet. The Cloudflare account currently returns error 10042 when listing R2 buckets and requires R2 to be enabled from the Cloudflare Dashboard first. Do not store image base64 in D1 message rows as a workaround.
 - Google OAuth is not active: the Worker has no Google OAuth client ID or corresponding configuration. The Google sign-in flow must only be enabled after a Google OAuth Web client ID and authorized origins are configured and verified.
+
+
+## Android login form fix — 2026-12-26
+- The login overlay now uses safe vertical alignment and its own scrolling region on narrow displays. The viewport declares `interactive-widget=resizes-content` so modern Android Chromium resizes the layout viewport when the keyboard opens.
+- Authentication inputs use a 16px font on phones to avoid unwanted focus zoom and have explicit email/current-password autocomplete hints.
+- Password length 10–128 remains enforced by the registration API. The client only applies the 10-character minimum in registration mode; login validates an existing account's password on the server without a client-side minimum.
+- This fixes the recorded mobile auth layout jump/clip. Physical Android verification remains required.
