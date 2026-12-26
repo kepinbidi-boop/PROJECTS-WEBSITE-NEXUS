@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomUUID, webcrypto } from "node:crypto";
 import worker from "../apps/api/src/index.js";
 import { createInMemoryD1 } from "./helpers/in-memory-d1.mjs";
 
@@ -9,9 +9,10 @@ function environment(){
   return {env:{DB:local.DB},close:()=>local.DB.close(),sqlite:local.sqlite};
 }
 
-async function call(env,path,{method="GET",token,body,ip="203.0.113.77"}={}){
+async function call(env,path,{method="GET",token,body,ip="203.0.113.77",cookie}={}){
   const headers={"CF-Connecting-IP":ip};
   if(token)headers.Authorization="Bearer "+token;
+  if(cookie)headers.Cookie=cookie;
   if(body!==undefined)headers["content-type"]="application/json";
   const request=new Request("https://watch-together.test"+path,{
     method,
@@ -387,6 +388,100 @@ test("viewing a friend's profile closes stale watch sessions and reports a truth
     assert.ok(afterLeaving.data.stats.watchSeconds>=profile.data.stats.watchSeconds+30*60-120);
   }finally{close()}
 });
+
+test("Google Sign-In validates the RS256 token and one-time nonce before linking an existing account",async()=>{
+  const {env,close,sqlite}=environment();
+  const originalFetch=globalThis.fetch;
+  try{
+    const clientId="123456789-testclient.apps.googleusercontent.com";
+    env.GOOGLE_CLIENT_ID=clientId;
+
+    const keyPair=await webcrypto.subtle.generateKey({
+      name:"RSASSA-PKCS1-v1_5",
+      modulusLength:2048,
+      publicExponent:new Uint8Array([1,0,1]),
+      hash:"SHA-256"
+    },true,["sign","verify"]);
+    const kid="test-google-"+randomUUID();
+    const publicJwk=await webcrypto.subtle.exportKey("jwk",keyPair.publicKey);
+    publicJwk.kid=kid;
+    publicJwk.alg="RS256";
+    publicJwk.use="sig";
+
+    globalThis.fetch=async input=>{
+      assert.match(String(input),/googleapis\.com\/oauth2\/v3\/certs/);
+      return new Response(JSON.stringify({keys:[publicJwk]}),{
+        status:200,
+        headers:{"Content-Type":"application/json","Cache-Control":"public, max-age=300"}
+      });
+    };
+
+    const account=await register(env,"google");
+    const makeToken=async nonce=>{
+      const now=Math.floor(Date.now()/1000);
+      const header=Buffer.from(JSON.stringify({alg:"RS256",typ:"JWT",kid})).toString("base64url");
+      const claims=Buffer.from(JSON.stringify({
+        iss:"https://accounts.google.com",
+        aud:clientId,
+        sub:"google-sub-"+randomUUID(),
+        email:account.email,
+        email_verified:true,
+        name:"Google Existing Account",
+        iat:now,
+        exp:now+300,
+        nonce
+      })).toString("base64url");
+      const signingInput=header+"."+claims;
+      const signature=await webcrypto.subtle.sign(
+        "RSASSA-PKCS1-v1_5",keyPair.privateKey,new TextEncoder().encode(signingInput)
+      );
+      return signingInput+"."+Buffer.from(signature).toString("base64url");
+    };
+
+    const nonceResponse=await call(env,"/api/auth/google/nonce",{ip:"203.0.113.90"});
+    assert.equal(nonceResponse.status,200,JSON.stringify(nonceResponse.data));
+    assert.ok(nonceResponse.data.nonce);
+    const setCookie=nonceResponse.headers.get("set-cookie")||"";
+    const cookieValue=setCookie.match(/wt_google_nonce=([^;]+)/)?.[1];
+    assert.ok(cookieValue,"nonce must be set in a Secure HttpOnly cookie");
+    assert.match(setCookie,/HttpOnly/);
+    assert.match(setCookie,/Secure/);
+
+    const credential=await makeToken(nonceResponse.data.nonce);
+    const missingCookie=await call(env,"/api/auth/google",{
+      method:"POST",body:{credential},ip:"203.0.113.90"
+    });
+    assert.equal(missingCookie.status,400,"Google login must reject a missing nonce cookie");
+
+    const login=await call(env,"/api/auth/google",{
+      method:"POST",body:{credential},cookie:"wt_google_nonce="+cookieValue,ip:"203.0.113.90"
+    });
+    assert.equal(login.status,200,JSON.stringify(login.data));
+    assert.equal(login.data.user.user_id,account.id,"verified matching Google email should link to the existing account");
+    assert.ok(login.data.token);
+
+    const linked=sqlite.prepare("SELECT user_id,provider,provider_user_id,email FROM oauth_accounts WHERE provider='google'").get();
+    assert.equal(linked.user_id,account.id);
+    assert.equal(linked.provider,"google");
+    assert.equal(linked.email,account.email);
+
+    const me=await call(env,"/api/me",{token:login.data.token});
+    assert.equal(me.status,200);
+    assert.equal(me.data.user.user_id,account.id);
+
+    const invalidNonce=await makeToken("wrong-nonce");
+    const nonceAgain=await call(env,"/api/auth/google/nonce",{ip:"203.0.113.91"});
+    const badCookie=(nonceAgain.headers.get("set-cookie")||"").match(/wt_google_nonce=([^;]+)/)?.[1];
+    const rejected=await call(env,"/api/auth/google",{
+      method:"POST",body:{credential:invalidNonce},cookie:"wt_google_nonce="+badCookie,ip:"203.0.113.91"
+    });
+    assert.equal(rejected.status,401,"Google tokens with the wrong nonce must be rejected");
+  }finally{
+    globalThis.fetch=originalFetch;
+    close();
+  }
+});
+
 test("service worker endpoint serves persistent notification handling on mobile",async()=>{
   const {env,close}=environment();
   try{
