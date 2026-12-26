@@ -3,6 +3,7 @@ const CORS_ORIGINS = new Set([
   "https://6b2ba8f5b019f3d01327a7bc--watch-together-nl4j.netlify.app",
   "https://watch-together-nl4j.netlify.app",
   "https://watch-together-api.nexus-tav-online.workers.dev",
+  "https://av-online.workers.dev",
   "http://localhost:5173",
   "http://127.0.0.1:5173"
 ]);
@@ -168,6 +169,135 @@ async function issueSession(userId, env) {
   await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,expires_at,last_seen_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)")
     .bind(crypto.randomUUID(), userId, await sha256(token), expiry).run();
   return { token, expiresAt: expiry };
+}
+
+let googleJwksCache=null;
+let googleJwksExpiresAt=0;
+let googleJwksPending=null;
+
+function decodeJwtPart(value){
+  if(typeof value!=="string"||!/^[A-Za-z0-9_-]+$/.test(value))throw new Error("Malformed token");
+  const base64=value.replace(/-/g,"+").replace(/_/g,"/");
+  const padded=base64+"=".repeat((4-base64.length%4)%4);
+  return Uint8Array.from(atob(padded),character=>character.charCodeAt(0));
+}
+function decodeJwtJson(value){
+  return JSON.parse(new TextDecoder().decode(decodeJwtPart(value)));
+}
+async function getGoogleSigningKeys(){
+  if(googleJwksCache&&Date.now()<googleJwksExpiresAt)return googleJwksCache;
+  if(googleJwksPending)return googleJwksPending;
+  googleJwksPending=(async()=>{
+    const result=await fetch("https://www.googleapis.com/oauth2/v3/certs",{
+      headers:{Accept:"application/json"}
+    });
+    if(!result.ok)throw new Error("Google signing keys unavailable");
+    const payload=await result.json();
+    if(!Array.isArray(payload.keys)||!payload.keys.length)throw new Error("Google signing keys unavailable");
+    const cacheControl=result.headers.get("Cache-Control")||"";
+    const maxAge=Number(cacheControl.match(/max-age=(\d+)/i)?.[1]||3600);
+    googleJwksCache=payload.keys;
+    googleJwksExpiresAt=Date.now()+Math.max(60,Math.min(maxAge,21600))*1000;
+    return googleJwksCache;
+  })();
+  try{return await googleJwksPending}
+  finally{googleJwksPending=null}
+}
+async function verifyGoogleIdToken(credential,clientId){
+  if(typeof credential!=="string"||credential.length<100||credential.length>16384)throw new Error("Invalid Google credential");
+  if(typeof clientId!=="string"||!clientId.endsWith(".apps.googleusercontent.com"))throw new Error("Google Client ID is not configured");
+  const parts=credential.split(".");
+  if(parts.length!==3)throw new Error("Malformed Google credential");
+  const header=decodeJwtJson(parts[0]);
+  const claims=decodeJwtJson(parts[1]);
+  if(header.alg!=="RS256"||typeof header.kid!=="string")throw new Error("Unsupported Google token algorithm");
+  const keys=await getGoogleSigningKeys();
+  let jwk=keys.find(key=>key.kid===header.kid&&key.kty==="RSA"&&(!key.alg||key.alg==="RS256"));
+  if(!jwk){
+    googleJwksCache=null;
+    googleJwksExpiresAt=0;
+    const refreshed=await getGoogleSigningKeys();
+    jwk=refreshed.find(key=>key.kid===header.kid&&key.kty==="RSA"&&(!key.alg||key.alg==="RS256"));
+  }
+  if(!jwk)throw new Error("Unknown Google signing key");
+  const publicKey=await crypto.subtle.importKey(
+    "jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]
+  );
+  const validSignature=await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",publicKey,decodeJwtPart(parts[2]),encoder.encode(parts[0]+"."+parts[1])
+  );
+  if(!validSignature)throw new Error("Invalid Google token signature");
+  const now=Math.floor(Date.now()/1000);
+  const audiences=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+  if(!audiences.includes(clientId))throw new Error("Google token audience mismatch");
+  if(claims.azp&&claims.azp!==clientId)throw new Error("Google authorized party mismatch");
+  if(!["accounts.google.com","https://accounts.google.com"].includes(claims.iss))throw new Error("Google token issuer mismatch");
+  if(!Number.isFinite(Number(claims.exp))||Number(claims.exp)<=now)throw new Error("Google token expired");
+  if(claims.nbf&&Number(claims.nbf)>now+60)throw new Error("Google token not active");
+  if(claims.iat&&Number(claims.iat)>now+300)throw new Error("Google token issued in the future");
+  if(typeof claims.sub!=="string"||claims.sub.length<3||claims.sub.length>255)throw new Error("Invalid Google subject");
+  if(!(claims.email_verified===true||claims.email_verified==="true")||!validEmail(claims.email))throw new Error("Google email is not verified");
+  return {
+    sub:claims.sub,
+    email:claims.email.trim().toLowerCase(),
+    name:cleanText(claims.name,80)||cleanText(claims.given_name,40),
+    picture:isSafeImageUrl(claims.picture)?cleanText(claims.picture,500):""
+  };
+}
+async function attachGoogleIdentity(env,userId,identity){
+  const current=await env.DB.prepare("SELECT google_sub FROM google_identities WHERE user_id=?").bind(userId).first();
+  if(current&&current.google_sub!==identity.sub)throw new Error("Akun ini sudah terhubung ke akun Google lain.");
+  const bySubject=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+  if(bySubject&&bySubject.user_id!==userId)throw new Error("Akun Google ini sudah terhubung ke akun Watch Together lain.");
+  if(!current){
+    try{
+      await env.DB.prepare("INSERT INTO google_identities(google_sub,user_id,email) VALUES(?,?,?)")
+        .bind(identity.sub,userId,identity.email).run();
+    }catch(error){
+      const raced=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+      if(!raced||raced.user_id!==userId)throw error;
+    }
+  }
+  await env.DB.prepare("UPDATE google_identities SET email=?,last_login_at=CURRENT_TIMESTAMP WHERE google_sub=?")
+    .bind(identity.email,identity.sub).run();
+  if(identity.picture){
+    await env.DB.prepare("UPDATE profiles SET avatar_url=CASE WHEN avatar_url='' THEN ? ELSE avatar_url END,updated_at=CURRENT_TIMESTAMP WHERE user_id=?")
+      .bind(identity.picture,userId).run();
+  }
+  return userId;
+}
+async function resolveGoogleUser(env,identity){
+  const bySubject=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+  if(bySubject)return bySubject.user_id;
+  const byEmail=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(identity.email).first();
+  if(byEmail)return attachGoogleIdentity(env,byEmail.id,identity);
+
+  const emailStem=identity.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,18);
+  const stem=/^[a-z0-9_]{3,18}$/.test(emailStem)?emailStem:"viewer";
+  const credentials=await newPasswordHash("google-only:"+randomHex(32));
+  for(let attempt=0;attempt<8;attempt++){
+    const id=crypto.randomUUID();
+    const username=(stem.slice(0,18)+"_"+randomHex(2)).slice(0,24);
+    const digits=(crypto.getRandomValues(new Uint16Array(1))[0]%10000).toString().padStart(4,"0");
+    const friendTag=username+"#"+digits;
+    try{
+      await env.DB.prepare("INSERT INTO users(id,email,password_salt,password_hash) VALUES(?,?,?,?)")
+        .bind(id,identity.email,credentials.salt,credentials.hash).run();
+      await env.DB.prepare("INSERT INTO profiles(user_id,username,friend_tag,display_name,avatar_url,presence) VALUES(?,?,?,?,?,'online')")
+        .bind(id,username,friendTag,identity.name||username,identity.picture).run();
+      await env.DB.prepare("INSERT INTO google_identities(google_sub,user_id,email) VALUES(?,?,?)")
+        .bind(identity.sub,id,identity.email).run();
+      return id;
+    }catch(error){
+      await env.DB.prepare("DELETE FROM users WHERE id=?").bind(id).run();
+      const concurrentIdentity=await env.DB.prepare("SELECT user_id FROM google_identities WHERE google_sub=?").bind(identity.sub).first();
+      if(concurrentIdentity)return concurrentIdentity.user_id;
+      const concurrentEmail=await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(identity.email).first();
+      if(concurrentEmail)return attachGoogleIdentity(env,concurrentEmail.id,identity);
+      if(attempt===7)throw error;
+    }
+  }
+  throw new Error("Could not create Google account");
 }
 async function body(request) {
   try { return await request.json(); } catch { return null; }
@@ -470,6 +600,36 @@ async function handle(request, env) {
       return response({ ok: false, service: "watch-together-api", database: "unavailable", version: 2 }, 503);
     }
     return response({ ok: true, service: "watch-together-api", database: "connected", version: 2 });
+  }
+
+  if(path==="/api/auth/config"&&request.method==="GET"){
+    const clientId=typeof env.GOOGLE_CLIENT_ID==="string"?env.GOOGLE_CLIENT_ID.trim():"";
+    return response({googleEnabled:clientId.endsWith(".apps.googleusercontent.com"),googleClientId:clientId.endsWith(".apps.googleusercontent.com")?clientId:null});
+  }
+
+  if(path==="/api/auth/google"&&request.method==="POST"){
+    const clientId=typeof env.GOOGLE_CLIENT_ID==="string"?env.GOOGLE_CLIENT_ID.trim():"";
+    if(!clientId.endsWith(".apps.googleusercontent.com"))return fail("Google Login belum dikonfigurasi oleh pengelola situs.",503);
+    const clientIp=request.headers.get("CF-Connecting-IP")||"unknown";
+    const bucket=await sha256("google-login:"+clientIp);
+    const current=await authLimitStatus(env.DB,bucket);
+    if(!current.allowed)return response({error:"Terlalu banyak percobaan Google Login. Coba lagi beberapa saat."},429,{"Retry-After":String(Math.max(1,current.retryAfterSeconds))});
+    const attempt=await consumeAuthLimit(env.DB,bucket,12,900);
+    if(!attempt.allowed)return response({error:"Batas percobaan Google Login tercapai. Coba lagi nanti."},429,{"Retry-After":String(Math.max(1,attempt.retryAfterSeconds))});
+    const data=await body(request);
+    if(!data||typeof data.credential!=="string")return fail("Token Google tidak ditemukan.");
+    let identity;
+    try{identity=await verifyGoogleIdToken(data.credential,clientId);}
+    catch(error){return fail("Token Google tidak valid atau sudah kedaluwarsa. Silakan coba lagi.",401);}
+    const accountBucket=await sha256("google-account:"+identity.sub);
+    const accountStatus=await authLimitStatus(env.DB,accountBucket);
+    if(!accountStatus.allowed)return response({error:"Terlalu banyak percobaan untuk akun ini. Coba lagi nanti."},429,{"Retry-After":String(Math.max(1,accountStatus.retryAfterSeconds))});
+    await consumeAuthLimit(env.DB,accountBucket,20,900);
+    const userId=await resolveGoogleUser(env,identity);
+    await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(userId).run();
+    const session=await issueSession(userId,env);
+    const profile=await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(userId).first();
+    return response({user:profile,...session});
   }
   
   if (path === "/api/auth/google/nonce" && request.method === "GET") {
@@ -1254,6 +1414,7 @@ export default {
         "cache-control":"no-store",
         "x-content-type-options":"nosniff",
         "referrer-policy":"strict-origin-when-cross-origin",
+        "cross-origin-opener-policy":"same-origin-allow-popups",
         "permissions-policy":"camera=(), microphone=(), geolocation=()",
         ...corsHeaders
       });
