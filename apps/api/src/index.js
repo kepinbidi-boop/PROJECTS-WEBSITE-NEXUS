@@ -1294,10 +1294,7 @@ export default {
         "permissions-policy":"camera=(), microphone=(), geolocation=()",
         ...corsHeaders
       });
-      const googleClientId=String(env.GOOGLE_CLIENT_ID||"").trim();
-      const safeGoogleClientId=/^[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(googleClientId)?googleClientId:"";
-      const html=APP_HTML.replace("__GOOGLE_CLIENT_ID__",safeGoogleClientId);
-      return new Response(html,{status:200,headers});
+      return new Response(APP_HTML,{status:200,headers});
     }
     if (origin && !corsHeaders["Access-Control-Allow-Origin"]) return fail("Origin not allowed",403);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers:corsHeaders});
