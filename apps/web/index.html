@@ -2382,7 +2382,7 @@ function updateRoomAudioUI(){
   const mic=$("#roomMicToggle"),listen=$("#roomListenToggle"),status=$("#roomAudioStatus"),connection=$("#roomAudioConnection"),members=$("#roomAudioMembers");
   if(mic){mic.textContent=S.audioMicOn?"🎙️ Mic ON":"🎙️ Mic OFF";mic.classList.toggle("voice-on",S.audioMicOn);mic.classList.toggle("voice-off",!S.audioMicOn);mic.setAttribute("aria-pressed",String(S.audioMicOn));}
   if(listen){listen.textContent=S.audioListen?"🔊 Dengarkan ON":"🔇 Dengarkan OFF";listen.classList.toggle("voice-on",S.audioListen);listen.classList.toggle("voice-off",!S.audioListen);listen.setAttribute("aria-pressed",String(S.audioListen));}
-  if(status)status.textContent=(S.audioMicOn?"Mic aktif":"Mic mati")+" · "+(S.audioListen?"suara teman aktif":"suara teman dimatikan");
+  if(status)status.textContent=(S.audioMicOn?"Mic aktif":"Mic mati")+" · "+(S.audioListen?"suara teman aktif":"suara teman dimatikan")+" · "+S.audioPeers.size+" peer · "+[...S.audioPeers.values()].map(p=>p.pc.iceConnectionState+"/"+p.pc.connectionState).join(", ");
   const peerRecords=[...S.audioPeers.values()].filter(item=>item.pc);
   const active=peerRecords.filter(item=>item.pc.connectionState==="connected").length;
   if(connection){
@@ -2406,7 +2406,7 @@ function addRemoteRoomAudio(peerId,stream){
   let audio=record.audio;
   if(!audio){
     const holder=document.createElement("span");holder.dataset.audioPeer=String(peerId);
-    audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.setAttribute("aria-label","Suara "+(record.member.display_name||"teman"));
+    audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.controls=true;audio.style.cssText="display:block;width:100%;max-width:320px;height:42px;margin:8px 0";audio.setAttribute("aria-label","Audio masuk dari "+(record.member.display_name||"teman"));
     holder.appendChild(audio);$("#roomRemoteAudio")?.appendChild(holder);record.audio=audio;
   }
   audio.srcObject=stream;audio.muted=!S.audioListen;audio.volume=1;audio.autoplay=true;audio.playsInline=true;
