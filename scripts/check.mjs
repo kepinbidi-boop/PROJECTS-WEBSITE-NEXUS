@@ -117,6 +117,8 @@ const checks = [
   ["Google login requires a verified email and uses stable provider subject", worker.includes("claims.email_verified") && worker.includes("provider_user_id") && worker.includes("oauth_accounts")],
   ["Google identity is protected against multiple accounts linking the same Google identity", worker.includes("idx_oauth_accounts_provider_user") || readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX")],
   ["Google OAuth account links are limited to one Google identity per Watch Together account", readFileSync("apps/api/migrations/0008_unique_oauth_account_per_user.sql","utf8").includes("UNIQUE INDEX IF NOT EXISTS idx_oauth_accounts_provider_user") && readFileSync("tests/helpers/in-memory-d1.mjs","utf8").includes("0008_unique_oauth_account_per_user.sql")],
+  ["Metered TURN ICE endpoint is authenticated and rate-limited", worker.includes('path==="/api/rtc/ice-servers"') && worker.includes('env.METERED_TURN_API_KEY') && worker.includes('enforceUserActionLimit(env.DB,user.id,"rtc-ice-servers",12,600') && worker.includes('/api/v1/turn/credentials')],
+  ["Room audio loads TURN ICE servers before creating room peers", html.includes("async function loadRoomRtcConfig()") && html.includes('api("/rtc/ice-servers")') && html.includes("await loadRoomRtcConfig();") && html.includes("new RTCPeerConnection(ROOM_RTC_CONFIG)")],
 ];
 
 let failed = 0;
