@@ -2333,7 +2333,12 @@ async function roomMessages(){
   }catch{}
 }
 
-const ROOM_RTC_CONFIG={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+const ROOM_RTC_CONFIG={iceServers:[
+  {urls:"stun:stun.cloudflare.com:3478"},
+  {urls:"stun:stun.cloudflare.com:443"},
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"}
+],iceCandidatePoolSize:4,bundlePolicy:"max-bundle"};
 function sendRoomWire(data){
   const socket=S.roomSocket;
   if(!socket||socket.readyState!==WebSocket.OPEN)return false;
@@ -2346,8 +2351,15 @@ function updateRoomAudioUI(){
   if(mic){mic.textContent=S.audioMicOn?"🎙️ Mic ON":"🎙️ Mic OFF";mic.classList.toggle("voice-on",S.audioMicOn);mic.classList.toggle("voice-off",!S.audioMicOn);mic.setAttribute("aria-pressed",String(S.audioMicOn));}
   if(listen){listen.textContent=S.audioListen?"🔊 Dengarkan ON":"🔇 Dengarkan OFF";listen.classList.toggle("voice-on",S.audioListen);listen.classList.toggle("voice-off",!S.audioListen);listen.setAttribute("aria-pressed",String(S.audioListen));}
   if(status)status.textContent=(S.audioMicOn?"Mic aktif":"Mic mati")+" · "+(S.audioListen?"suara teman aktif":"suara teman dimatikan");
-  const active=[...S.audioPeers.values()].filter(item=>item.pc&&item.pc.connectionState==="connected").length;
-  if(connection)connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room";
+  const peerRecords=[...S.audioPeers.values()].filter(item=>item.pc);
+  const active=peerRecords.filter(item=>item.pc.connectionState==="connected").length;
+  if(connection){
+    const states=peerRecords.map(item=>item.pc.iceConnectionState||item.pc.connectionState);
+    const failed=states.includes("failed"),connecting=states.some(state=>["checking","new","disconnected"].includes(state));
+    connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room";
+    if(failed)connection.textContent+=" · P2P gagal: jaringan mungkin memerlukan TURN relay";
+    else if(connecting&&active===0)connection.textContent+=" · sedang mencari jalur audio";
+  }
   if(members){
     const list=(S.roomMembers||[]);
     members.innerHTML=list.length?list.map(member=>{
@@ -2365,8 +2377,8 @@ function addRemoteRoomAudio(peerId,stream){
     audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.setAttribute("aria-label","Suara "+(record.member.display_name||"teman"));
     holder.appendChild(audio);$("#roomRemoteAudio")?.appendChild(holder);record.audio=audio;
   }
-  audio.srcObject=stream;audio.muted=!S.audioListen;
-  if(S.audioListen)audio.play().catch(()=>{const status=$("#roomAudioStatus");if(status)status.textContent="Suara siap · ketuk Dengarkan untuk mengaktifkan audio browser";});
+  audio.srcObject=stream;audio.muted=!S.audioListen;audio.volume=1;audio.autoplay=true;audio.playsInline=true;
+  if(S.audioListen)audio.play().catch(()=>{const status=$("#roomAudioStatus");if(status)status.textContent="Browser memblokir autoplay · ketuk Dengarkan sekali lagi";});
 }
 function ensureRoomPeer(member){
   const peerId=String(member?.user_id||"");if(!peerId||peerId===String(S.me?.user_id||S.me?.id)||typeof RTCPeerConnection==="undefined")return null;
@@ -2380,10 +2392,24 @@ function ensureRoomPeer(member){
     const track=S.localAudioStream?.getAudioTracks?.()[0];
     if(track)record.transceiver.sender.replaceTrack(track).catch(()=>{});
   }catch{}
-  pc.onicecandidate=event=>{if(event.candidate)sendRoomSignal(peerId,{type:"candidate",candidate:event.candidate})};
-  pc.ontrack=event=>addRemoteRoomAudio(peerId,event.streams?.[0]||new MediaStream([event.track]));
+  pc.onicecandidate=event=>{if(event.candidate)sendRoomSignal(peerId,{type:"candidate",candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate})};
+  pc.ontrack=event=>{
+    const stream=event.streams?.[0]||new MediaStream([event.track]);
+    addRemoteRoomAudio(peerId,stream);
+    const status=$("#roomAudioStatus");
+    if(status)status.textContent="Track suara diterima dari "+(record.member.display_name||"teman");
+  };
   pc.onconnectionstatechange=()=>updateRoomAudioUI();
-  pc.oniceconnectionstatechange=()=>updateRoomAudioUI();
+  pc.oniceconnectionstatechange=()=>{
+    updateRoomAudioUI();
+    const state=pc.iceConnectionState,status=$("#roomAudioConnection");
+    if(status&&state==="failed")status.textContent="ICE gagal · jalur langsung diblokir jaringan; TURN relay diperlukan";
+    else if(status&&state==="disconnected")status.textContent="Jaringan terputus · mencoba menyambung ulang";
+  };
+  pc.onicecandidateerror=event=>{
+    const status=$("#roomAudioConnection");
+    if(status)status.textContent="ICE server error "+(event.errorCode||"")+" · "+(event.errorText||"cek jaringan");
+  };
   S.audioPeers.set(peerId,record);
   return record;
 }
