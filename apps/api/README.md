@@ -135,3 +135,8 @@ The test intentionally uses local SQLite and no production credentials. It is no
 - Authentication inputs use a 16px font on phones to avoid unwanted focus zoom and have explicit email/current-password autocomplete hints.
 - Password length 10–128 remains enforced by the registration API. The client only applies the 10-character minimum in registration mode; login validates an existing account's password on the server without a client-side minimum.
 - This fixes the recorded mobile auth layout jump/clip. Physical Android verification remains required.
+
+
+## DM header script parse fix — 2026-12-26
+- Fixed a malformed inline-JavaScript string in the private-message header template. The SVG action buttons are now kept on a single JavaScript string line so the browser can parse the entire application script and run login/boot handlers.
+- The Worker-embedded `APP_HTML` was synchronized with the corrected standalone web app. CI must pass the inline-script syntax check before treating this update as verified.
