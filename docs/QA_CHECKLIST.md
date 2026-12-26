@@ -393,3 +393,5 @@ Evidence to attach to the release record:
 - [ ] Result log with pass/fail per item and any reproduction steps.
 
 This procedure has not been executed on a physical Android device yet. The local Playwright mobile viewport test (390px) is automated browser emulation and must not be reported as physical-device QA.
+
+- [ ] Android login keyboard: focus email/password, open/close Gboard, scroll form, switch Masuk/Buat akun; confirm card does not jump out of view and existing shorter passwords can submit in login mode.
