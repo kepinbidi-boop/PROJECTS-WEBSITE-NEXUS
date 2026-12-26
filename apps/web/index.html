@@ -606,6 +606,23 @@ html,body{background:var(--bg);color:var(--text);font-family:"DM Sans",Arial,san
   .developer-profile-top{align-items:flex-start;flex-wrap:wrap}.developer-profile-top .btn{width:100%;justify-content:center}
   .developer-feature-grid{grid-template-columns:1fr}
 }
+
+.modal-close{position:absolute;right:20px;top:15px;border:0;background:transparent;color:#62756b;font-size:25px}
+.chat-theme-modal{position:relative;max-width:490px}.chat-theme-modal h2{color:#214636;font:700 26px Georgia,serif;margin:9px 0}
+.chat-theme-modal>p{color:#7a887e;font-size:12px;line-height:1.6;margin-bottom:16px}
+.chat-theme-options{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:17px 0}
+.chat-theme-option{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;text-align:left;padding:12px;border:1px solid #ded3c3;border-radius:11px;background:#fffdf8;color:#344b3c}
+.chat-theme-option.selected{border:2px solid #4c7b5b;padding:11px;box-shadow:0 0 0 3px #4c7b5b13}
+.theme-preview{grid-column:1/-1;height:34px;display:flex;justify-content:flex-end;align-items:center;gap:5px}
+.theme-preview i{width:46%;height:25px;border:1px solid #d7ccbb;border-radius:8px}.chat-theme-option strong{font-size:12px}
+.room-prompt-list{display:grid;gap:7px;margin:16px 0}
+.room-prompt-list button{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:12px;border:1px solid #ded3c3;border-radius:10px;background:#fffdf8;color:#344b3c;text-align:left;font-size:12px}
+.room-prompt-list button:hover{border-color:#6d9575;background:#f4f7ef}
+.dm-header-actions{display:flex;gap:5px;flex-wrap:wrap}.dm-header-actions .btn{font-size:10px;padding:7px 9px}
+.dm-bubble{background:var(--chat-other-bg);border:1px solid var(--chat-bubble-border);color:var(--chat-other-text)}
+.dm-bubble.mine{background:var(--chat-self-bg);color:var(--chat-self-text);border-color:var(--chat-bubble-border)}
+.dm-bubble-text{color:inherit}
+@media(max-width:600px){.chat-theme-options{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" minlength="10" required placeholder="Minimal 10 karakter"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><button class="btn" disabled style="width:100%;justify-content:center;margin-top:12px;opacity:.5">◎ Google Login — belum dikonfigurasi</button><div class="note">Gunakan password unik. Google OAuth, reset password, dan verifikasi email belum aktif.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="activity">◷ &nbsp; Aktivitas teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button><button data-screen="about">✦ &nbsp; Tentang developer</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
@@ -955,8 +972,9 @@ async function dmLoad(){
   const send=$("#dmSend");
   if(!stream||!input||!send)return;
   const nearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<90;
-  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button type="button" id="dmSearchToggle" class="btn ghost" aria-expanded="false">⌕ Cari</button><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
+  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"><button type="button" id="dmSearchToggle" class="btn ghost" aria-expanded="false">⌕ Cari</button><button type="button" id="dmThemeToggle" class="btn ghost">Warna chat</button><button id="peerProfile" class="btn ghost">Profil ↗</button></div>';
   $("#dmBack").onclick=()=>{stopDm();S.peer=null;messages()};
+  $("#dmThemeToggle").onclick=openChatThemePicker;
   $("#peerProfile").onclick=()=>{stopDm();viewProfile(p.friend_tag)};
   $("#dmSearchToggle").setAttribute("aria-expanded",String(dmSearchOpen));
   $("#dmSearchToggle").onclick=()=>{dmSearchOpen=!dmSearchOpen;const panel=$("#dmSearchPanel"),button=$("#dmSearchToggle");panel.classList.toggle("hidden",!dmSearchOpen);button.setAttribute("aria-expanded",String(dmSearchOpen));if(dmSearchOpen){$("#dmSearchResults").textContent="Cari isi pesan dalam percakapan ini. Maksimal 50 hasil." ;$("#dmMessageSearch").focus()}};
@@ -1480,5 +1498,6 @@ async function closeRoom(){
     go("home",{historyMode:"replace"});
   }catch(e){notice(e.message)}
 }
+try{applyChatTheme(localStorage.getItem("wt_chat_theme")||"terracotta",false)}catch{applyChatTheme("terracotta",false)}
 boot();
 </script></body></html>
