@@ -98,6 +98,8 @@ const checks = [
   ["auth modal stays scrollable and avoids centering jumps on mobile", html.includes('#auth.auth-overlay{overflow-y:auto') && html.includes('place-items:safe center') && html.includes('max-height:560px')],
   ["Android keyboard resizes the viewport and auth inputs use a readable size", html.includes('interactive-widget=resizes-content') && html.includes('#auth .field input{min-height:47px;padding:12px;font-size:16px')],
   ["login does not enforce registration password minimum length", html.includes('password.minLength=reg?10:0') && html.includes('authMode(false);')],
+
+  ["private DM messages never flex-shrink inside long scroll histories", html.includes(".dm-stream>.dm-bubble{flex:0 0 auto") && html.includes(".dm-stream>.dm-day{flex:0 0 auto") && html.includes("min-height:max-content")],
 ];
 
 let failed = 0;
