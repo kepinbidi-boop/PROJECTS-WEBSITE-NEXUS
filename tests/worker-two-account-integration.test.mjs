@@ -365,3 +365,16 @@ test("viewing a friend's profile closes stale watch sessions and reports a truth
     assert.equal(second.data.stats.watchSeconds,profile.data.stats.watchSeconds,"reopening the profile must not keep accumulating time");
   }finally{close()}
 });
+test("service worker endpoint serves persistent notification handling on mobile",async()=>{
+  const {env,close}=environment();
+  try{
+    const response=await worker.fetch(new Request("https://watch-together.test/sw.js"),env);
+    assert.equal(response.status,200);
+    assert.match(response.headers.get("content-type")||"",/javascript/i);
+    assert.equal(response.headers.get("service-worker-allowed"),"/");
+    const source=await response.text();
+    assert.match(source,/notificationclick/);
+    assert.match(source,/showNotification/);
+    assert.match(source,/addEventListener\("push"/);
+  }finally{close()}
+});
