@@ -87,6 +87,13 @@ const checks = [
   ["shared profile stats and history never expose private-room sessions", worker.includes("PROFILE_HISTORY_STATS_SQL") && worker.includes("PROFILE_HISTORY_SQL") && worker.includes("r.visibility='public'") && worker.includes("isOwnProfile?1:0")],
   ["stale watch sessions close only after ten minutes without any live account session", worker.includes("FINALIZE_STALE_WATCH_SESSIONS_SQL") && worker.includes("datetime('now','-10 minutes')")],
   ["room detail reload recreates a missing active watch session for authorized members", worker.includes("await finalizeStaleWatchSessions(env.DB,user.id)") && worker.includes("ENSURE_ACTIVE_WATCH_SESSION_SQL") && worker.includes("ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id)") && worker.includes("INSERT INTO watch_sessions(id,room_id,user_id,video_id)")],
+
+  ["global light/dark mode is persistent and accessible", html.includes('id="uiThemeToggle"') && html.includes("function applyUiTheme") && html.includes('localStorage.setItem("wt_ui_theme"') && html.includes(':root[data-ui-theme="dark"]')],
+  ["DM header actions use visible SVG icons rather than text glyphs", html.includes('aria-label="Cari pesan"') && html.includes("<svg viewBox=") && html.includes("dm-header-actions svg")],
+  ["Bingo Nobar has a 3x3 card, room-scoped persistence and share-to-chat action", html.includes("function openWatchBingo") && html.includes("wt_bingo_") && html.includes("watch-bingo-grid") && html.includes('id="shareBingo"') && html.includes('api("/rooms/"+S.room.id+"/messages"')],
+  ["room theme colors cover the player caption and chat composer", html.includes(".player-caption{background:#fffaf2") && html.includes(".room-chat .compose{background:#f1e8da")],
+  ["dashboard first room is highlighted as the featured room", html.includes(".dashboard-room-grid .card:first-child") && html.includes("ROOM PILIHAN")],
+  ["new modern font families are loaded", html.includes("family=Manrope") && html.includes("Plus Jakarta Sans")],
 ];
 
 let failed = 0;
