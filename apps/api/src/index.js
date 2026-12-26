@@ -278,7 +278,29 @@ const DM_STICKERS = Object.freeze({
   cat:{emoji:"🐱",label:"Meow"},
   popcorn:{emoji:"🍿",label:"Nonton yuk"},
   eyes:{emoji:"👀",label:"Lihat nih"},
-  ok:{emoji:"👌",label:"Oke"}
+  ok:{emoji:"👌",label:"Oke"},
+  facepalm:{emoji:"🤦",label:"Aduh..."},
+  dance:{emoji:"🕺",label:"Auto joget"},
+  panic:{emoji:"😵‍💫",label:"Panik dulu"},
+  salute:{emoji:"🫡",label:"Siap, bos"},
+  sideeye:{emoji:"🙄",label:"Yakin nih?"},
+  nope:{emoji:"🙅",label:"Big no"},
+  yes:{emoji:"🙆",label:"Gaskeun"},
+  sleepcat:{emoji:"🐈‍⬛",label:"Kucing rebahan"},
+  ghost:{emoji:"👻",label:"Hantu lewat"},
+  robot:{emoji:"🤖",label:"Beep boop"},
+  wink:{emoji:"😉",label:"Kedip dulu"},
+  scream:{emoji:"😱",label:"AAAA!"},
+  brain:{emoji:"🧠",label:"Pakai otak"},
+  mindblown:{emoji:"🤯",label:"MIND BLOWN"},
+  shrug:{emoji:"🤷",label:"Ya gimana"},
+  sweat:{emoji:"😅",label:"Waduh"},
+  beg:{emoji:"🥺",label:"Plis dong"},
+  hearteyes:{emoji:"😍",label:"Cakep banget"},
+  doge:{emoji:"🐶",label:"Guk guk"},
+  star:{emoji:"🌟",label:"Kamu bersinar"},
+  angry:{emoji:"😤",label:"Kesel nih"},
+  money:{emoji:"🤑",label:"Cuan!"}
 });
 const DM_REACTIONS = Object.freeze(["👍","❤️","😂","🔥","😮","😢","🎉","👏"]);
 async function isFriend(env, a, b) {
