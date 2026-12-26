@@ -1039,11 +1039,21 @@ export class RoomHub {
   }
 }
 
+const SERVICE_WORKER_JS = "self.addEventListener(\"install\",event=>event.waitUntil(self.skipWaiting()));\nself.addEventListener(\"activate\",event=>event.waitUntil(self.clients.claim()));\nself.addEventListener(\"notificationclick\",event=>{\n  const friendId=event.notification?.data?.friendId||null;\n  event.notification?.close();\n  event.waitUntil((async()=>{\n    const clientsList=await self.clients.matchAll({type:\"window\",includeUncontrolled:true});\n    for(const client of clientsList){\n      if(friendId)client.postMessage({type:\"open-dm\",peerId:friendId});\n      if(\"focus\" in client)return client.focus();\n    }\n    return self.clients.openWindow(\"/\");\n  })());\n});\nself.addEventListener(\"push\",event=>{\n  let payload={title:\"Watch Together\",body:\"Ada kabar baru dari temanmu.\"};\n  try{if(event.data)payload={...payload,...event.data.json()}}catch{}\n  event.waitUntil(self.registration.showNotification(payload.title||\"Watch Together\",{\n    body:payload.body||\"Ada kabar baru dari temanmu.\",\n    tag:payload.tag||\"wt-push\",\n    data:payload.data||{}\n  }));\n});\n";
+
 export default {
   async fetch(request, env) {
     const corsHeaders = cors(request);
     const origin = request.headers.get("Origin");
     const pathname = new URL(request.url).pathname;
+    if (request.method === "GET" && pathname === "/sw.js") {
+      return new Response(SERVICE_WORKER_JS,{status:200,headers:{
+        "content-type":"application/javascript; charset=utf-8",
+        "cache-control":"no-cache",
+        "service-worker-allowed":"/",
+        "x-content-type-options":"nosniff"
+      }});
+    }
     if (request.method === "GET" && (pathname === "/" || pathname === "/app")) {
       const headers = new Headers({
         "content-type":"text/html; charset=utf-8",
