@@ -2157,6 +2157,7 @@ async function sendRoomInvite(roomId,inviteeId,button){
 function createRoomDialog(){$("#modal").innerHTML='<div class="auth-overlay" id="createOverlay"><div class="auth-card"><div class="eyebrow">CREATE YOUR SPACE</div><h2 style="font:700 24px Space Grotesk">Buat watch party</h2><form id="createForm" class="form"><div class="field"><label>Nama room</label><input name="title" maxlength="80" placeholder="Movie night bareng teman"></div><div class="field"><label>Link YouTube / YouTube Live</label><input name="videoUrl" type="url" required placeholder="https://youtu.be/..."></div><div class="field"><label>Jenis tontonan</label><select name="videoKind"><option value="auto">Deteksi otomatis</option><option value="video">Video biasa</option><option value="live">YouTube Live / Siaran langsung</option></select><small class="muted">Pilih YouTube Live bila link memakai format watch?v= tetapi sumbernya sedang live.</small></div><div class="field"><label>Privasi</label><select name="visibility"><option value="public">Public — dapat ditemukan orang lain</option><option value="private">Private — hanya melalui undangan</option></select></div><button class="btn primary">Buat room ↗</button><button type="button" class="btn ghost" id="cancelCreate">Batal</button></form><div class="note">Sebagian video melarang embedding atau membutuhkan login di YouTube.</div></div></div>';$("#cancelCreate").onclick=()=>$("#modal").innerHTML="";$("#createForm").onsubmit=async e=>{e.preventDefault();try{const r=await api("/rooms",{method:"POST",body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget).entries()))});$("#modal").innerHTML="";await joinRoom(r.room.id,"",r.inviteToken)}catch(x){notice(x.message)}}}
 async function joinRoom(id,invite="",newToken=null,historyMode="push"){
   try{
+    await loadRoomRtcConfig();
     if(invite)await api("/rooms/"+id+"/join",{method:"POST",body:JSON.stringify({inviteToken:invite})});
     const r=await api("/rooms/"+id);
     stopRoom();S.room=r.room;S.room.inviteToken=newToken||invite;
@@ -2339,6 +2340,37 @@ const ROOM_RTC_CONFIG={iceServers:[
   {urls:"stun:stun.l.google.com:19302"},
   {urls:"stun:stun1.l.google.com:19302"}
 ],iceCandidatePoolSize:4,bundlePolicy:"max-bundle"};
+let roomRtcConfigPromise=null,roomRtcTurnReady=false;
+async function loadRoomRtcConfig(){
+  if(roomRtcTurnReady)return true;
+  if(roomRtcConfigPromise)return roomRtcConfigPromise;
+  roomRtcConfigPromise=(async()=>{
+    try{
+      const result=await api("/rtc/ice-servers");
+      const remote=Array.isArray(result.iceServers)?result.iceServers.filter(server=>{
+        if(!server||typeof server!=="object")return false;
+        const urls=Array.isArray(server.urls)?server.urls:[server.urls];
+        return urls.some(url=>typeof url==="string"&&/^(turn|turns):/i.test(url))&&
+          !!server.username&&!!server.credential;
+      }):[];
+      if(!remote.length)throw new Error("TURN relay tidak tersedia dari server.");
+      const merged=[...remote,...ROOM_RTC_CONFIG.iceServers];
+      const seen=new Set();
+      ROOM_RTC_CONFIG.iceServers=merged.filter(server=>{
+        const key=JSON.stringify(server);
+        if(seen.has(key))return false;
+        seen.add(key);return true;
+      });
+      roomRtcTurnReady=true;
+      return true;
+    }catch(error){
+      console.warn("TURN relay unavailable; using STUN fallback only.",error);
+      roomRtcConfigPromise=null;
+      return false;
+    }
+  })();
+  return roomRtcConfigPromise;
+}
 function sendRoomWire(data){
   const socket=S.roomSocket;
   if(!socket||socket.readyState!==WebSocket.OPEN)return false;
