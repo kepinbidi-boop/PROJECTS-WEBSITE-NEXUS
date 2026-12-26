@@ -623,6 +623,23 @@ html,body{background:var(--bg);color:var(--text);font-family:"DM Sans",Arial,san
 .dm-bubble.mine{background:var(--chat-self-bg);color:var(--chat-self-text);border-color:var(--chat-bubble-border)}
 .dm-bubble-text{color:inherit}
 @media(max-width:600px){.chat-theme-options{grid-template-columns:1fr 1fr}}
+
+.room-chat{background:#fffaf2;border-color:#d9cebd}
+.room-chat-header{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.room-chat-tools{display:flex;gap:5px;flex-wrap:wrap}
+.room-chat-tools .btn{font-size:10px;padding:7px 9px;min-height:32px}
+.room-chat .stream{background:#f9f4eb}
+.msg-body{background:var(--chat-other-bg);border:1px solid var(--chat-bubble-border);border-radius:12px 12px 12px 4px;color:var(--chat-other-text)}
+.msg.own .msg-body{background:var(--chat-self-bg);color:var(--chat-self-text);border-radius:12px 12px 4px 12px}
+.msg-body p{color:inherit}.msg-meta b{color:#355443}.msg.own .msg-meta b{color:var(--chat-self-text)}
+.room-sticker-panel{padding:9px 11px;border-top:1px solid #e6ddcf;background:#fffaf2}
+.room-sticker-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.room-sticker-option{border:1px solid #e4dacb;border-radius:9px;padding:7px 3px;background:#fffdf8;color:#304839;display:grid;justify-items:center;gap:3px}
+.room-sticker-option span{font-size:24px}.room-sticker-option small{font-size:9px}
+.room-sticker-render{display:grid;justify-items:center;padding:4px 2px;gap:2px}
+.room-sticker-render strong{font-size:37px;line-height:1.25}.room-sticker-render small{font-size:10px;color:inherit}
+.room-sticker-toggle{padding:7px 10px!important;min-width:39px;justify-content:center}
+@media(max-width:600px){.room-chat-header{align-items:flex-start}.room-chat-tools{width:100%}.room-chat-tools .btn{flex:1;justify-content:center}.room-sticker-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 </style></head><body>
 <div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" minlength="10" required placeholder="Minimal 10 karakter"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><button class="btn" disabled style="width:100%;justify-content:center;margin-top:12px;opacity:.5">◎ Google Login — belum dikonfigurasi</button><div class="note">Gunakan password unik. Google OAuth, reset password, dan verifikasi email belum aktif.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="activity">◷ &nbsp; Aktivitas teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button><button data-screen="about">✦ &nbsp; Tentang developer</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
@@ -1247,13 +1264,20 @@ async function joinRoom(id,invite="",newToken=null,historyMode="push"){
 }
 function renderRoom(r){
   const host=r.ownerId===S.me.user_id;
-  $("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div class="room-actions"><button id="inviteFriends" class="btn primary">＋ Undang teman online</button><button id="share" class="btn ghost">↗ Salin link alternatif</button>'+(host?'<button id="closeRoom" class="btn danger">Tutup room</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small id="roomRealtimeStatus" class="muted">Menghubungkan realtime · cadangan polling aktif</small></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><form id="roomForm" class="compose"><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';
+  $("#content").innerHTML='<div class="room-head"><div><button id="back" class="btn ghost">← Kembali</button><div class="eyebrow" style="margin-top:12px">WATCH ROOM / '+r.visibility.toUpperCase()+'</div><h1>'+esc(r.title)+'</h1><div class="room-sub" id="memberCount">YouTube · Memuat peserta</div></div><div class="room-actions"><button id="inviteFriends" class="btn primary">＋ Undang teman online</button><button id="share" class="btn ghost">↗ Salin link alternatif</button>'+(host?'<button id="closeRoom" class="btn danger">Tutup room</button>':'<button id="leave" class="btn danger">Keluar</button>')+'</div></div><div class="watch-grid"><section><div class="player-card"><div class="player-frame"><div id="yt-player"></div></div><div class="player-caption"><div><b id="videoCaption">YouTube</b><div class="muted" style="font-size:11px;margin-top:4px">Kontrol pemutar mengikuti host. Sedikit perbedaan posisi dapat terjadi karena jaringan.</div></div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span id="syncStatus" class="pill">● Menyambungkan</span><a id="ytFallback" class="pill hidden" href="#" target="_blank" rel="noopener noreferrer">Buka di YouTube ↗</a></div></div></div><div class="panel" style="margin-top:13px"><h3>Yang sedang menonton</h3><div id="memberNames" class="muted" style="font-size:12px">Memuat peserta...</div></div></section><aside class="room-chat"><header class="room-chat-header"><div><h3 style="margin:0">Room chat <span class="pill" style="float:right">LIVE FEED</span></h3><small id="roomRealtimeStatus" class="muted">Menghubungkan realtime · cadangan polling aktif</small></div><div class="room-chat-tools"><button type="button" id="roomPromptToggle" class="btn ghost" title="Pemantik obrolan">✦ Ide chat</button><button type="button" id="roomThemeToggle" class="btn ghost">Warna chat</button></div></header><div class="stream" id="roomStream" role="log" aria-live="polite" aria-relevant="additions text"></div><div class="room-sticker-panel hidden" id="roomStickerPanel" aria-label="Pilih stiker room"><div class="room-sticker-grid">'+ROOM_STICKERS.map(s=>'<button type="button" class="room-sticker-option" data-room-sticker="'+esc(s.id)+'"><span>'+s.emoji+'</span><small>'+esc(s.label)+'</small></button>').join("")+'</div></div><form id="roomForm" class="compose"><button type="button" id="roomStickerToggle" class="btn ghost room-sticker-toggle" aria-label="Buka stiker">☺</button><input id="roomInput" class="search" placeholder="Tulis pesan..." maxlength="1000" aria-label="Tulis pesan ke room"><button class="btn primary" aria-label="Kirim pesan">➤</button></form></aside></div>';
   $("#back").onclick=()=>{if(history.state?.watchTogether&&history.state.screen==="room")history.back();else void leaveRoom()};
   $("#inviteFriends")?.addEventListener("click",()=>openRoomInviteDialog(r.id));
   $("#share").onclick=()=>{const link=location.origin+location.pathname+"?room="+r.id+(r.visibility==="private"&&S.room.inviteToken?"&invite="+S.room.inviteToken:"");navigator.clipboard?.writeText(link).then(()=>notice("Tautan room disalin.")).catch(()=>prompt("Salin link:",link))};
   $("#closeRoom")?.addEventListener("click",closeRoom);
   $("#leave")?.addEventListener("click",leaveRoom);
   $("#roomForm").onsubmit=sendRoom;
+  $("#roomStickerToggle").onclick=()=>{
+    const panel=$("#roomStickerPanel");panel.classList.toggle("hidden");
+    $("#roomStickerToggle").setAttribute("aria-expanded",String(!panel.classList.contains("hidden")));
+  };
+  $("#roomStickerPanel").querySelectorAll("[data-room-sticker]").forEach(button=>button.onclick=()=>sendRoomSticker(button.dataset.roomSticker));
+  $("#roomThemeToggle").onclick=openChatThemePicker;
+  $("#roomPromptToggle").onclick=openRoomPrompts;
   player(r.videoId);
 }
 function player(videoId){
@@ -1368,6 +1392,16 @@ async function sendRoom(e){
     if(send?.isConnected)send.disabled=false;
   }
 }
+async function sendRoomSticker(stickerId){
+  const sticker=ROOM_STICKERS.find(item=>item.id===stickerId);
+  if(!sticker||!S.room)return;
+  try{
+    await api("/rooms/"+S.room.id+"/messages",{method:"POST",body:JSON.stringify({body:sticker.emoji+" "+sticker.label})});
+    $("#roomStickerPanel")?.classList.add("hidden");
+    $("#roomStickerToggle")?.setAttribute("aria-expanded","false");
+    await roomMessages();
+  }catch(error){notice(error.message)}
+}
 async function roomMessages(){
   if(!S.room)return;
   try{
@@ -1378,7 +1412,11 @@ async function roomMessages(){
     stream.innerHTML=(r.messages||[]).map(m=>{
       const stamp=new Date(String(m.created_at||"").replace(" ","T")+"Z");
       const time=Number.isNaN(stamp.getTime())?"":stamp.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
-      return '<div class="msg" data-message-id="'+esc(m.id)+'"><div class="mini">'+(m.avatar_url?'<img src="'+esc(m.avatar_url)+'" alt="">':esc(initials(m.display_name)))+'</div><div class="msg-body"><div class="msg-meta"><b>'+esc(m.display_name)+'</b><time>'+esc(time)+'</time></div><p>'+esc(m.body)+'</p></div></div>';
+      const mine=String(m.user_id)===String(S.me.user_id||S.me.id);
+      const body=String(m.body||"");
+      const sticker=ROOM_STICKERS.find(item=>body===item.emoji+" "+item.label);
+      const rendered=sticker?'<div class="room-sticker-render" role="img" aria-label="'+esc(sticker.label)+'"><strong>'+sticker.emoji+'</strong><small>'+esc(sticker.label)+'</small></div>':'<p>'+esc(body)+'</p>';
+      return '<div class="msg '+(mine?"own":"")+'" data-message-id="'+esc(m.id)+'"><div class="mini">'+(m.avatar_url?'<img src="'+esc(m.avatar_url)+'" alt="">':esc(initials(m.display_name)))+'</div><div class="msg-body"><div class="msg-meta"><b>'+esc(m.display_name)+'</b><time>'+esc(time)+'</time></div>'+rendered+'</div></div>';
     }).join("")||'<div class="muted">Belum ada pesan. Katakan halo 👋</div>';
     if(nearBottom)stream.scrollTop=stream.scrollHeight;
   }catch{}
