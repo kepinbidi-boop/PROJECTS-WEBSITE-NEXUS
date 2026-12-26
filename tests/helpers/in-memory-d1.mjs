@@ -8,7 +8,8 @@ const migrationPaths=[
   "0003_live_presence_room_invites.sql",
   "0004_dm_stickers.sql",
   "0005_dm_read_receipts.sql",
-  "0006_dm_message_reactions.sql"
+  "0006_dm_message_reactions.sql",
+  "0007_google_oauth_accounts.sql"
 ];
 
 export function createInMemoryD1({migrations=migrationPaths}={}){
