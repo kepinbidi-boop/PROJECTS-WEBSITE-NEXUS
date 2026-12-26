@@ -242,16 +242,28 @@ LIMIT 20
 `;
 
 const FINALIZE_STALE_WATCH_SESSIONS_SQL = `
-UPDATE watch_sessions
-SET ended_at=CURRENT_TIMESTAMP,
-    duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER))
-WHERE user_id=? AND ended_at IS NULL
-  AND NOT EXISTS (
-    SELECT 1 FROM sessions s
-    WHERE s.user_id=? AND unixepoch(s.expires_at)>unixepoch('now')
-      AND s.last_seen_at>=datetime('now','-10 minutes')
-  )
-`;
+  UPDATE watch_sessions
+  SET ended_at=CURRENT_TIMESTAMP,
+      duration_seconds=MAX(0,CAST((julianday(CURRENT_TIMESTAMP)-julianday(started_at))*86400 AS INTEGER))
+  WHERE user_id=? AND ended_at IS NULL
+    AND (
+      NOT EXISTS (
+        SELECT 1 FROM room_members rm
+        WHERE rm.room_id=watch_sessions.room_id
+          AND rm.user_id=watch_sessions.user_id
+          AND rm.left_at IS NULL
+      )
+      OR NOT EXISTS (
+        SELECT 1 FROM rooms r
+        WHERE r.id=watch_sessions.room_id AND r.closed_at IS NULL
+      )
+      OR NOT EXISTS (
+        SELECT 1 FROM sessions s
+        WHERE s.user_id=? AND unixepoch(s.expires_at)>unixepoch('now')
+          AND s.last_seen_at>=datetime('now','-10 minutes')
+      )
+    )
+  `;
 const ENSURE_ACTIVE_WATCH_SESSION_SQL = `
 INSERT INTO watch_sessions(id,room_id,user_id,video_id)
 SELECT ?,?,?,?
