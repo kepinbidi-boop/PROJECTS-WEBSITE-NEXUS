@@ -501,7 +501,7 @@
 }
 
 :root{color-scheme:light;--bg:#f6f0e6;--panel:#fffaf2;--panel2:#f0e7d9;--line:#ded3c2;--text:#20362f;--muted:#718077;--purple:#1d493b;--blue:#447767;--green:#39865c;--red:#c95e42;--chat-self-bg:#f2c6b1;--chat-other-bg:#fffaf2;--chat-self-text:#503127;--chat-other-text:#263c34;--chat-bubble-border:#dfaa92}
-html,body{background:var(--bg);color:var(--text);font-family:"DM Sans",Arial,sans-serif}body{background:var(--bg)}
+html,body{background:var(--bg);color:var(--text);font-family:"Manrope",Arial,sans-serif}body{background:var(--bg)}
 .layout{grid-template-columns:258px minmax(0,1fr);background:var(--bg)}
 .sidebar{background:#173f34;color:#f8f4eb;border-right:0;padding:26px 17px;gap:25px;box-shadow:4px 0 22px #203b2c0d}
 .sidebar .brand{color:#fffaf2;font:700 20px "Space Grotesk",sans-serif}.sidebar .logo{background:#e7a078;color:#173f34;box-shadow:none;border-radius:10px}
@@ -948,8 +948,78 @@ button,input,textarea,select{font-family:inherit}
 .dm-stream>.dm-bubble{flex:0 0 auto;min-height:max-content;height:auto;max-height:none;align-self:flex-start}
 .dm-stream>.dm-bubble.mine{align-self:flex-end}
 .dm-bubble-sender,.dm-bubble-text,.dm-bubble-meta,.dm-reactions{flex-shrink:0}
+
+/* Watch Together visual system 2.0: Manrope body, Plus Jakarta headings */
+html,body,button,input,textarea,select{font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,.brand,.sidebar .brand,.welcome h1,.hero h2,.section-head h2,.ident h1,.auth-card h1,.dm-intro h1,.dashboard-heading h1,.dashboard-section-head h2,.dashboard-panel-head h3,.developer-heading h1,.developer-card h2{font-family:"Plus Jakarta Sans","Manrope",system-ui,sans-serif}
+.welcome h1,.hero h2,.section-head h2,.ident h1,.auth-card h1,.dm-intro h1{letter-spacing:-.035em}
+.panel,.card,.person-card,.dashboard-panel,.dashboard-stat,.dashboard-history{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover,.person-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px #314b3517;border-color:#c6d6c4}
+.btn,.search,.field input,.field textarea,.field select{transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease}
+.btn:focus-visible,.search:focus-visible,.field input:focus-visible,.field textarea:focus-visible,.field select:focus-visible{outline:3px solid #8db99a88;outline-offset:2px}
+.auth-card{border-color:#d8cbbb;box-shadow:0 24px 75px #3b33231f}
+.auth-card h1{color:#224a3a}
+.auth-card .eyebrow{color:#a46c4d}
+.google-login-mount{width:100%;min-height:42px;margin-top:12px;display:flex;justify-content:center;align-items:center}
+.google-login-mount>div{max-width:100%}
+.google-login-placeholder{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #e2d8ca;border-radius:13px;background:#fffdf8;color:#7e8981;font:700 13px "Manrope",sans-serif;opacity:.9}
+.google-mark{font:800 19px "Plus Jakarta Sans",sans-serif;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.google-login-hint{margin:8px 0 0;text-align:center;color:#829087;font-size:10px;line-height:1.5}
+.chat-personalizer{width:min(100%,620px);max-height:min(92dvh,860px);overflow:auto}
+.personalizer-label{margin:17px 0 9px;color:#4a6355;font:800 11px "Manrope",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.chat-theme-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chat-theme-option{min-width:0}
+.chat-theme-option strong{font-size:10px}
+.theme-preview{height:35px}
+.bubble-style-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.bubble-style-option{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px;border:1px solid #e2d8ca;border-radius:13px;background:#fffdf8;color:#314b3d;text-align:left}
+.bubble-style-option.selected{border-color:#3f8b62;background:#eef6ed;box-shadow:0 0 0 2px #3f8b6222}
+.bubble-style-option strong{font-size:11px}
+.bubble-style-option small{font-size:9px;color:#839087;line-height:1.3}
+.bubble-style-preview{height:52px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;overflow:hidden}
+.bubble-style-preview i,.bubble-style-preview b{width:max-content;max-width:92%;padding:5px 9px;background:#fffaf2;border:1px solid #ddd4c6;color:#52675b;font-size:9px;font-weight:600;font-style:normal}
+.bubble-style-preview b{align-self:flex-end;background:#f2c6b1;color:#503127}
+.bubble-style-preview.whatsapp i{border-radius:12px 12px 12px 3px}
+.bubble-style-preview.whatsapp b{border-radius:12px 12px 3px 12px}
+.bubble-style-preview.soft i,.bubble-style-preview.soft b{border-radius:16px}
+.bubble-style-preview.cloud i,.bubble-style-preview.cloud b{border-radius:22px}
+.bubble-style-preview.comic i,.bubble-style-preview.comic b{border:2px solid #536858;border-radius:7px;box-shadow:2px 2px 0 #b6c7b0}
+.bubble-style-preview.minimal i,.bubble-style-preview.minimal b{border-color:transparent;box-shadow:none;border-radius:10px}
+.bubble-style-preview.capsule i,.bubble-style-preview.capsule b{border-radius:99px}
+:root[data-dm-bubble-style="whatsapp"] .dm-bubble{border-radius:17px 17px 17px 5px}
+:root[data-dm-bubble-style="whatsapp"] .dm-bubble.mine{border-radius:17px 17px 5px 17px}
+:root[data-dm-bubble-style="soft"] .dm-bubble,:root[data-dm-bubble-style="soft"] .dm-bubble.mine{border-radius:19px;padding:11px 14px 8px;box-shadow:0 5px 15px #594b3512}
+:root[data-dm-bubble-style="cloud"] .dm-bubble,:root[data-dm-bubble-style="cloud"] .dm-bubble.mine{border-radius:24px;padding:12px 15px 9px;box-shadow:0 7px 18px #594b3518}
+:root[data-dm-bubble-style="comic"] .dm-bubble{border:2px solid #748c75;border-radius:10px 14px 14px 14px;box-shadow:3px 3px 0 #b3c5a9}
+:root[data-dm-bubble-style="comic"] .dm-bubble.mine{border-color:#b56a50;border-radius:14px 10px 14px 14px;box-shadow:-3px 3px 0 #edc2a5}
+:root[data-dm-bubble-style="minimal"] .dm-bubble,:root[data-dm-bubble-style="minimal"] .dm-bubble.mine{border-color:transparent;border-radius:12px;box-shadow:none}
+:root[data-dm-bubble-style="capsule"] .dm-bubble,:root[data-dm-bubble-style="capsule"] .dm-bubble.mine{border-radius:24px;padding:11px 16px 8px}
+:root[data-ui-theme="dark"] .personalizer-label{color:#b9d0bd}
+:root[data-ui-theme="dark"] .bubble-style-option{background:#1b2c21;border-color:#304638;color:#e4eee3}
+:root[data-ui-theme="dark"] .bubble-style-option.selected{background:#203d2b;border-color:#79aa83}
+:root[data-ui-theme="dark"] .bubble-style-option small{color:#a3b4a4}
+:root[data-ui-theme="dark"] .google-login-placeholder{background:#18281f;border-color:#36513f;color:#c8d8cb}
+:root[data-ui-theme="dark"] .google-login-hint{color:#a9b9aa}
+.dm-icebreaker-modal{width:min(100%,460px)}
+.dm-icebreaker-modal h2{font:800 23px "Plus Jakarta Sans",sans-serif;color:#224a3a}
+.dm-icebreaker-modal>p{color:#78857c;font-size:12px;line-height:1.6}
+.dm-icebreaker-card{min-height:155px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;border:1px solid #e5c89d;border-radius:18px;background:radial-gradient(circle at 88% 15%,#fff2ce 0 12%,transparent 12.5%),linear-gradient(135deg,#fff6e6,#f1dfc4);color:#354a3c}
+.dm-icebreaker-card span{font-size:9px;font-weight:800;letter-spacing:.15em;color:#a06b4a}
+.dm-icebreaker-card strong{font:700 16px/1.45 "Plus Jakarta Sans",sans-serif;color:#294737}
+.dm-icebreaker-card small{font-size:10px;color:#8d8e78;text-align:right}
+.dm-icebreaker-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+:root[data-ui-theme="dark"] .dm-icebreaker-modal h2{color:#e1eee1}
+:root[data-ui-theme="dark"] .dm-icebreaker-modal>p{color:#a4b6a5}
+:root[data-ui-theme="dark"] .dm-icebreaker-card{background:linear-gradient(135deg,#283c2c,#26392f);border-color:#57734f}
+:root[data-ui-theme="dark"] .dm-icebreaker-card strong{color:#e8f3e7}
+@media(max-width:560px){
+  .chat-personalizer{padding:19px 15px}
+  .chat-theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bubble-style-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dm-icebreaker-card{min-height:135px}
+}
 </style></head><body>
-<div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required placeholder="Password akun kamu"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><button class="btn" disabled style="width:100%;justify-content:center;margin-top:12px;opacity:.5">◎ Google Login — belum dikonfigurasi</button><div class="note">Gunakan password unik. Google OAuth, reset password, dan verifikasi email belum aktif.</div></div></div>
+<div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required placeholder="Password akun kamu"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><div id="googleLoginMount" class="google-login-mount"><button class="google-login-placeholder" type="button" disabled><span class="google-mark">G</span> Google Login — menunggu konfigurasi</button></div><p id="googleLoginHint" class="google-login-hint">Login Google akan tersedia setelah Client ID resmi dikonfigurasi.</p><div class="note">Gunakan password unik. Login Google akan memverifikasi identitas langsung di server; jangan pernah membagikan password Google kepada situs.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="activity">◷ &nbsp; Aktivitas teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button><button data-screen="about">✦ &nbsp; Tentang developer</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
 <main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button id="mobileMenu" class="btn ghost mobile-menu">☰</button><div><div class="eyebrow">WATCH TOGETHER / SOCIAL WATCH PARTY</div><div class="muted" style="font-size:11px;margin-top:3px">Watch together, stay connected.</div></div></div><div style="display:flex;gap:9px;align-items:center"><input id="quickSearch" class="search" style="width:210px" placeholder="Cari teman / Friend Tag..."><button id="uiThemeToggle" class="btn ghost ui-theme-toggle" type="button" aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.3A8.5 8.5 0 0 1 8.7 3.5 8.5 8.5 0 1 0 20.5 15.3Z"></path></svg></button><button id="inviteInbox" class="btn ghost" title="Undangan nobar">✉ <span id="inviteBadge" class="invite-badge hidden">0</span></button><button id="topCreate" class="btn primary">＋ Buat room</button></div></header><div id="content" class="content"></div><div class="muted" style="font-size:10px;text-align:center;margin-top:26px">YouTube playback tunduk pada izin embed dan kondisi jaringan. Sinkronisasi realtime via WebSocket dengan polling sebagai cadangan.</div><div class="developer-credit"><span>Dirancang dan dikembangkan dengan dedikasi oleh <strong>Narevv</strong>.</span><span>Setiap ruang yang dibangun adalah ajakan untuk berbagi cerita dan waktu bersama.</span><a href="https://www.youtube.com/@narevvsky" target="_blank" rel="noopener noreferrer">Dukung developer · YouTube @narevvsky ↗</a></div></main></div><div id="toast" class="toast hidden"></div><div id="modal"></div><div id="inviteLayer"></div>
 <script>
@@ -983,9 +1053,21 @@ const ROOM_STICKERS=[
 ];
 const CHAT_THEMES=[
   {id:"terracotta",label:"Terracotta",mine:"#f2c6b1",other:"#fffaf2",mineText:"#503127",otherText:"#263c34",border:"#dfaa92"},
-  {id:"sage",label:"Sage",mine:"#c9ddc9",other:"#fffdf4",mineText:"#20392d",otherText:"#263c34",border:"#b5cdb8"},
+  {id:"sage",label:"Sage Garden",mine:"#c9ddc9",other:"#fffdf4",mineText:"#20392d",otherText:"#263c34",border:"#b5cdb8"},
   {id:"ocean",label:"Coastal",mine:"#c8dce0",other:"#fffaf0",mineText:"#173943",otherText:"#263c34",border:"#a9cbd0"},
-  {id:"honey",label:"Honey",mine:"#f1d9a7",other:"#fffaf2",mineText:"#513e1f",otherText:"#263c34",border:"#e1c17b"}
+  {id:"honey",label:"Honey",mine:"#f1d9a7",other:"#fffaf2",mineText:"#513e1f",otherText:"#263c34",border:"#e1c17b"},
+  {id:"lavender",label:"Lavender",mine:"#dfd7f4",other:"#fffaff",mineText:"#3f3458",otherText:"#373148",border:"#c8b9e7"},
+  {id:"mint",label:"Mint Pop",mine:"#bfe8d8",other:"#f8fffb",mineText:"#174c3b",otherText:"#23483b",border:"#9bd7be"},
+  {id:"berry",label:"Berry Milk",mine:"#f2c9dc",other:"#fff8fb",mineText:"#612c49",otherText:"#483342",border:"#e8aeca"},
+  {id:"midnight",label:"Midnight",mine:"#344f4a",other:"#20312e",mineText:"#eef8f0",otherText:"#e2eee6",border:"#567a70"}
+];
+const DM_BUBBLE_STYLES=[
+  {id:"whatsapp",label:"WhatsApp",note:"Rapi dan familiar"},
+  {id:"soft",label:"Soft Cloud",note:"Lembut dan membulat"},
+  {id:"cloud",label:"Cloud Pop",note:"Besar dan ringan"},
+  {id:"comic",label:"Comic Pop",note:"Tepi tegas dan playful"},
+  {id:"minimal",label:"Minimal",note:"Bersih tanpa bayangan"},
+  {id:"capsule",label:"Capsule",note:"Bulat seperti kapsul"}
 ];
 
 function applyUiTheme(mode,save=true){
@@ -1062,9 +1144,15 @@ function applyChatTheme(id,save=true){
   root.dataset.chatTheme=selected.id;
   if(save){try{localStorage.setItem("wt_chat_theme",selected.id)}catch{}}
 }
+function applyChatBubbleStyle(id,save=true){
+  const selected=DM_BUBBLE_STYLES.find(style=>style.id===id)||DM_BUBBLE_STYLES[0];
+  document.documentElement.dataset.dmBubbleStyle=selected.id;
+  if(save){try{localStorage.setItem("wt_dm_bubble_style",selected.id)}catch{}}
+}
 function openChatThemePicker(){
   const active=document.documentElement.dataset.chatTheme||"terracotta";
-  $("#modal").innerHTML='<div class="auth-overlay" id="chatThemeOverlay"><section class="auth-card chat-theme-modal" role="dialog" aria-modal="true" aria-labelledby="chatThemeTitle"><button class="modal-close" type="button" id="closeChatTheme" aria-label="Tutup">×</button><span class="eyebrow">MAKE IT YOURS</span><h2 id="chatThemeTitle">Atur tampilan chat</h2><p>Pilih warna bubble yang nyaman dibaca. Pengaturan ini disimpan di perangkat ini.</p><div class="chat-theme-options">'+CHAT_THEMES.map(theme=>'<button type="button" class="chat-theme-option '+(active===theme.id?"selected":"")+'" data-chat-theme="'+theme.id+'"><span class="theme-preview"><i style="background:'+theme.other+'"></i><i style="background:'+theme.mine+'"></i></span><strong>'+theme.label+'</strong></button>').join("")+'</div><button type="button" class="btn" id="closeChatThemeBottom">Selesai</button></section></div>';
+  const activeStyle=document.documentElement.dataset.dmBubbleStyle||"whatsapp";
+  $("#modal").innerHTML='<div class="auth-overlay" id="chatThemeOverlay"><section class="auth-card chat-theme-modal chat-personalizer" role="dialog" aria-modal="true" aria-labelledby="chatThemeTitle"><button class="modal-close" type="button" id="closeChatTheme" aria-label="Tutup">×</button><span class="eyebrow">MAKE IT YOURS</span><h2 id="chatThemeTitle">Studio chat kamu</h2><p>Atur warna dan bentuk bubble. Pilihan disimpan di perangkat ini.</p><h3 class="personalizer-label">Palet warna</h3><div class="chat-theme-options">'+CHAT_THEMES.map(theme=>'<button type="button" class="chat-theme-option '+(active===theme.id?"selected":"")+'" data-chat-theme="'+theme.id+'"><span class="theme-preview"><i style="background:'+theme.other+'"></i><i style="background:'+theme.mine+'"></i></span><strong>'+theme.label+'</strong></button>').join("")+'</div><h3 class="personalizer-label">Bentuk bubble</h3><div class="bubble-style-options">'+DM_BUBBLE_STYLES.map(style=>'<button type="button" class="bubble-style-option '+(activeStyle===style.id?"selected":"")+'" data-bubble-style="'+style.id+'"><span class="bubble-style-preview '+style.id+'"><i>Hai!</i><b>Halo 👋</b></span><strong>'+style.label+'</strong><small>'+style.note+'</small></button>').join("")+'</div><button type="button" class="btn primary" id="closeChatThemeBottom">Simpan tampilan</button></section></div>';
   const close=()=>$("#modal").innerHTML="";
   $("#closeChatTheme").onclick=close;
   $("#closeChatThemeBottom").onclick=close;
@@ -1073,6 +1161,43 @@ function openChatThemePicker(){
     applyChatTheme(button.dataset.chatTheme);
     $("#chatThemeOverlay").querySelectorAll("[data-chat-theme]").forEach(option=>option.classList.toggle("selected",option===button));
   });
+  $("#chatThemeOverlay").querySelectorAll("[data-bubble-style]").forEach(button=>button.onclick=()=>{
+    applyChatBubbleStyle(button.dataset.bubbleStyle);
+    $("#chatThemeOverlay").querySelectorAll("[data-bubble-style]").forEach(option=>option.classList.toggle("selected",option===button));
+  });
+}
+const DM_ICEBREAKER_PROMPTS=[
+  "Kalau hidupmu jadi film, siapa yang cocok jadi pemeran utamanya? 🎬",
+  "Pilih satu: bisa teleport atau pause waktu? Jangan curang 😆",
+  "Makanan apa yang tetap enak walau dimakan tiap hari?",
+  "Karakter fiksi mana yang paling mirip sifatmu?",
+  "Kalau kita bikin room nobar sekarang, genre apa yang wajib diputar? 🍿",
+  "Sebutkan satu opini receh yang siap kamu bela mati-matian.",
+  "Kalau punya 1 tombol ajaib, tombol apa yang kamu pilih?",
+  "Rating hari ini dari 1–10, plus alasan paling random.",
+  "Apa judul episode hidupmu hari ini?",
+  "Mending ketemu naga kecil atau kucing yang bisa bicara? 🐉",
+  "Lagu apa yang cocok jadi soundtrack perjalanan pulangmu?",
+  "Kalau kamu jadi villain sehari, rencana jahat paling receh apa?"
+];
+function openDmIcebreakers(){
+  if(!S.peer)return;
+  let index=Math.floor(Math.random()*DM_ICEBREAKER_PROMPTS.length);
+  const close=()=>$("#modal").innerHTML="";
+  const draw=()=>{
+    $("#dmIcebreakerPrompt").textContent=DM_ICEBREAKER_PROMPTS[index];
+    $("#dmIcebreakerCount").textContent=(index+1)+" / "+DM_ICEBREAKER_PROMPTS.length;
+  };
+  $("#modal").innerHTML='<div class="auth-overlay" id="dmIcebreakerOverlay"><section class="auth-card dm-icebreaker-modal" role="dialog" aria-modal="true" aria-labelledby="dmIcebreakerTitle"><button class="modal-close" type="button" id="closeDmIcebreaker" aria-label="Tutup">×</button><span class="eyebrow">ANTI CHAT KAKU CLUB</span><h2 id="dmIcebreakerTitle">🎲 Kartu obrolan random</h2><p>Ambil satu pertanyaan ringan buat memulai obrolan. Tidak akan terkirim sebelum kamu menekan tombol kirim.</p><div class="dm-icebreaker-card"><span>PERTANYAAN ACAK</span><strong id="dmIcebreakerPrompt"></strong><small id="dmIcebreakerCount"></small></div><div class="dm-icebreaker-actions"><button type="button" class="btn" id="rerollDmIcebreaker">↻ Acak lagi</button><button type="button" class="btn primary" id="useDmIcebreaker">Pakai di chat ↗</button></div></section></div>';
+  $("#closeDmIcebreaker").onclick=close;
+  $("#dmIcebreakerOverlay").addEventListener("click",event=>{if(event.target.id==="dmIcebreakerOverlay")close()});
+  $("#rerollDmIcebreaker").onclick=()=>{index=(index+1+Math.floor(Math.random()*(DM_ICEBREAKER_PROMPTS.length-1)))%DM_ICEBREAKER_PROMPTS.length;draw();};
+  $("#useDmIcebreaker").onclick=()=>{
+    const input=$("#dmInput");
+    if(input){input.value=DM_ICEBREAKER_PROMPTS[index];input.focus();}
+    close();
+  };
+  draw();
 }
 function openRoomPrompts(){
   const prompts=[
@@ -1099,7 +1224,70 @@ const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").
 const duration=s=>{s=Math.max(0,+s||0);return s>=3600?Math.floor(s/3600)+"j "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+"m"};
 function notice(t){const x=$("#toast");x.textContent=t;x.classList.remove("hidden");clearTimeout(notice.timer);notice.timer=setTimeout(()=>x.classList.add("hidden"),3200)}
 async function api(path,opt={}){const headers={...(opt.headers||{})};if(S.token)headers.Authorization="Bearer "+S.token;if(opt.body)headers["Content-Type"]="application/json";const r=await fetch(API+path,{...opt,headers});let d={};try{d=await r.json()}catch{}if(r.status===401&&S.token){S.token="";sessionStorage.removeItem("wt_token");showAuth()}if(!r.ok)throw new Error(d.error||"Request gagal ("+r.status+")");return d}
-function showAuth(){$("#auth").classList.remove("hidden")}
+let googleLoginConfigChecked=false,googleLoginLoading=false,googleLoginReady=false;
+function loadGoogleIdentityScript(){
+  if(window.google?.accounts?.id)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    let script=document.querySelector('script[data-google-identity="true"]');
+    if(script){script.addEventListener("load",resolve,{once:true});script.addEventListener("error",reject,{once:true});return;}
+    script=document.createElement("script");
+    script.src="https://accounts.google.com/gsi/client";
+    script.async=true;script.defer=true;script.dataset.googleIdentity="true";
+    script.onload=resolve;script.onerror=()=>reject(new Error("Library Google tidak dapat dimuat."));
+    document.head.appendChild(script);
+  });
+}
+async function initGoogleLogin(){
+  if(googleLoginConfigChecked||googleLoginLoading)return;
+  googleLoginLoading=true;
+  const mount=$("#googleLoginMount"),hint=$("#googleLoginHint");
+  if(!mount){googleLoginLoading=false;return;}
+  try{
+    const config=await api("/auth/config");
+    googleLoginConfigChecked=true;
+    if(!config.googleEnabled||!config.googleClientId){
+      mount.innerHTML='<button class="google-login-placeholder" type="button" disabled><span class="google-mark">G</span> Google Login — menunggu konfigurasi</button>';
+      if(hint)hint.textContent="Fitur Google sudah disiapkan, menunggu Google Web Client ID resmi.";
+      return;
+    }
+    await loadGoogleIdentityScript();
+    if(!window.google?.accounts?.id)throw new Error("Google Identity Services belum siap.");
+    window.google.accounts.id.initialize({
+      client_id:config.googleClientId,
+      auto_select:false,
+      cancel_on_tap_outside:true,
+      context:"signin",
+      callback:async credentialResponse=>{
+        const credential=credentialResponse?.credential;
+        if(!credential){if(hint)hint.textContent="Google tidak mengirim token masuk. Coba lagi.";return;}
+        if(hint)hint.textContent="Memverifikasi akun Google dengan aman…";
+        try{
+          const result=await api("/auth/google",{method:"POST",body:JSON.stringify({credential})});
+          S.token=result.token;
+          sessionStorage.setItem("wt_token",S.token);
+          $("#auth").classList.add("hidden");
+          await boot();
+          notice("Berhasil masuk dengan Google.");
+        }catch(error){
+          if(hint)hint.textContent=error.message||"Login Google gagal. Coba lagi.";
+        }
+      }
+    });
+    mount.innerHTML="";
+    window.google.accounts.id.renderButton(mount,{
+      type:"standard",theme:document.documentElement.dataset.uiTheme==="dark"?"filled_black":"outline",
+      size:"large",shape:"pill",text:"continue_with",logo_alignment:"left",
+      width:Math.max(230,Math.min(380,Math.round(mount.getBoundingClientRect().width||300)))
+    });
+    googleLoginReady=true;
+    if(hint)hint.textContent="Google hanya dipakai untuk masuk. Password Google tidak dibagikan ke Watch Together.";
+  }catch(error){
+    googleLoginConfigChecked=false;
+    mount.innerHTML='<button class="google-login-placeholder" type="button" disabled><span class="google-mark">G</span> Google Login belum tersedia</button>';
+    if(hint)hint.textContent=error.message||"Belum dapat menghubungi layanan Google.";
+  }finally{googleLoginLoading=false;}
+}
+function showAuth(){$("#auth").classList.remove("hidden");void initGoogleLogin()}
 function authMode(reg){$("#tabLogin").classList.toggle("active",!reg);$("#tabRegister").classList.toggle("active",reg);$("#displayField").classList.toggle("hidden",!reg);$("#usernameField").classList.toggle("hidden",!reg);$("#authTitle").textContent=reg?"Mulai ruang nobarmu.":"Nonton bareng, lebih dekat.";$("#authSub").textContent=reg?"Buat identitasmu dan temukan teman untuk menonton.":"Masuk dan lanjutkan sesi menonton bersama.";$("#authForm").dataset.mode=reg?"register":"login";const password=$("#authForm").elements.namedItem("password");password.minLength=reg?10:0;password.placeholder=reg?"Minimal 10 karakter":"Password akun kamu";password.autocomplete=reg?"new-password":"current-password"}
 $("#tabLogin").onclick=()=>authMode(false);$("#tabRegister").onclick=()=>authMode(true);authMode(false);
 $("#authForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),reg=e.currentTarget.dataset.mode==="register",d={email:f.get("email"),password:f.get("password")};if(reg){d.username=f.get("username");d.displayName=f.get("displayName")}try{const r=await api("/auth/"+(reg?"register":"login"),{method:"POST",body:JSON.stringify(d)});S.token=r.token;sessionStorage.setItem("wt_token",S.token);$("#auth").classList.add("hidden");await boot();notice("Berhasil masuk.")}catch(x){notice(x.message)}};
@@ -1407,9 +1595,10 @@ async function dmLoad(){
   const send=$("#dmSend");
   if(!stream||!input||!send)return;
   const nearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<90;
-  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"> <button type="button" id="dmSearchToggle" class="btn ghost" aria-label="Cari pesan" title="Cari pesan" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.4 4.4"></path></svg></button> <button type="button" id="dmThemeToggle" class="btn ghost" aria-label="Ubah warna chat" title="Ubah warna chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.2a2.1 2.1 0 0 0 1.4-3.7 1.5 1.5 0 0 1 1-2.6h1.1A4.8 4.8 0 0 0 21.5 9c0-3-4.2-5.5-9.5-5.5Z"></path><path d="M7.5 10h.1M10.5 7.5h.1M15 8.5h.1M7.8 14.3h.1"></path></svg></button> <button id="peerProfile" class="btn ghost" aria-label="Lihat profil teman" title="Lihat profil teman"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path></svg></button> </div>';
+  $("#dmHeader").innerHTML='<button type="button" id="dmBack" class="dm-back" aria-label="Kembali ke daftar chat">←</button><div class="dm-header-person"><div class="dm-header-avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><div class="dm-header-info"><strong>'+esc(p.display_name)+'</strong><small>'+esc(p.friend_tag)+' · Percakapan pribadi</small></div></div><div class="dm-header-actions"> <button type="button" id="dmSearchToggle" class="btn ghost" aria-label="Cari pesan" title="Cari pesan" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 4.4 4.4"></path></svg></button> <button type="button" id="dmThemeToggle" class="btn ghost" aria-label="Ubah warna chat" title="Ubah warna chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.2a2.1 2.1 0 0 0 1.4-3.7 1.5 1.5 0 0 1 1-2.6h1.1A4.8 4.8 0 0 0 21.5 9c0-3-4.2-5.5-9.5-5.5Z"></path><path d="M7.5 10h.1M10.5 7.5h.1M15 8.5h.1M7.8 14.3h.1"></path></svg></button> <button type="button" id="dmIcebreakerToggle" class="btn ghost" aria-label="Kartu obrolan random" title="Kartu obrolan random"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-5 5"></path><path d="M21 8h-5a5 5 0 0 0-5 5v1a5 5 0 0 1-5 5H3"></path><path d="M3 16v6m0-6h6"></path></svg></button><button id="peerProfile" class="btn ghost" aria-label="Lihat profil teman" title="Lihat profil teman"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path></svg></button> </div>';
   $("#dmBack").onclick=()=>{stopDm();S.peer=null;messages()};
   $("#dmThemeToggle").onclick=openChatThemePicker;
+  $("#dmIcebreakerToggle").onclick=openDmIcebreakers;
   $("#peerProfile").onclick=()=>{stopDm();viewProfile(p.friend_tag)};
   $("#dmSearchToggle").setAttribute("aria-expanded",String(dmSearchOpen));
   $("#dmSearchToggle").onclick=()=>{dmSearchOpen=!dmSearchOpen;const panel=$("#dmSearchPanel"),button=$("#dmSearchToggle");panel.classList.toggle("hidden",!dmSearchOpen);button.setAttribute("aria-expanded",String(dmSearchOpen));if(dmSearchOpen){$("#dmSearchResults").textContent="Cari isi pesan dalam percakapan ini. Maksimal 50 hasil." ;$("#dmMessageSearch").focus()}};
@@ -1957,5 +2146,6 @@ async function closeRoom(){
 }
 try{applyUiTheme(localStorage.getItem("wt_ui_theme")||"light",false)}catch{applyUiTheme("light",false)}
 try{applyChatTheme(localStorage.getItem("wt_chat_theme")||"terracotta",false)}catch{applyChatTheme("terracotta",false)}
+try{applyChatBubbleStyle(localStorage.getItem("wt_dm_bubble_style")||"whatsapp",false)}catch{applyChatBubbleStyle("whatsapp",false)}
 boot();
 </script></body></html>
