@@ -252,7 +252,7 @@ function isSafeImageUrl(value) {
   }
   try {
     const u = new URL(value);
-    return (u.protocol === "https:" && ["images.unsplash.com","i.imgur.com","lh3.googleusercontent.com","avatars.githubusercontent.com","cdn.discordapp.com"].includes(u.hostname))
+    return (u.protocol === "https:" && ["images.unsplash.com","i.imgur.com","lh3.googleusercontent.com","avatars.githubusercontent.com","cdn.discordapp.com","watch-together-api.nexus-tav-online.workers.dev"].includes(u.hostname))
       || (u.protocol === "https:" && u.hostname.endsWith(".supabase.co"));
   } catch { return false; }
 }
@@ -557,9 +557,25 @@ async function handle(request, env) {
   if(path.startsWith("/api/profile-media/") && request.method === "GET"){
     const mediaId=path.slice("/api/profile-media/".length);
     if(!/^[0-9a-f-]{36}$/i.test(mediaId))return fail("Gambar profil tidak ditemukan.",404);
-    const media=await env.DB.prepare("SELECT content_type,image_data FROM profile_media WHERE media_id=?").bind(mediaId).first();
+    const media=await env.DB.prepare("SELECT content_type,image_data,file_size FROM profile_media WHERE media_id=?").bind(mediaId).first();
     if(!media)return fail("Gambar profil tidak ditemukan.",404);
-    return new Response(media.image_data,{headers:{...cors(request),"Content-Type":media.content_type,"Cache-Control":"public, max-age=86400, immutable","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-site"}});
+    let imageBytes;
+    const stored=media.image_data;
+    if(stored instanceof ArrayBuffer)imageBytes=new Uint8Array(stored);
+    else if(ArrayBuffer.isView(stored))imageBytes=new Uint8Array(stored.buffer,stored.byteOffset,stored.byteLength);
+    else if(Array.isArray(stored))imageBytes=Uint8Array.from(stored);
+    else return fail("Data gambar profil tidak dapat dibaca.",500);
+    if(!imageBytes.byteLength||imageBytes.byteLength!==Number(media.file_size))return fail("Data gambar profil tidak lengkap.",500);
+    const headers={
+      ...cors(request),
+      "Content-Type":media.content_type,
+      "Content-Length":String(imageBytes.byteLength),
+      "Cache-Control":"public, max-age=31536000, immutable",
+      "X-Content-Type-Options":"nosniff",
+      "Cross-Origin-Resource-Policy":"cross-origin",
+      "Access-Control-Expose-Headers":"Content-Type, Content-Length"
+    };
+    return new Response(imageBytes,{status:200,headers});
   }
 
   if (path === "/api/health" && request.method === "GET") {
@@ -755,7 +771,7 @@ async function handle(request, env) {
       ON CONFLICT(user_id,media_type) DO UPDATE SET media_id=excluded.media_id,content_type=excluded.content_type,
       image_data=excluded.image_data,file_size=excluded.file_size,updated_at=CURRENT_TIMESTAMP`)
       .bind(mediaId,user.id,mediaType,contentType,imageData,imageData.byteLength).run();
-    const imageUrl="/api/profile-media/"+mediaId;
+    const imageUrl="https://watch-together-api.nexus-tav-online.workers.dev/api/profile-media/"+mediaId;
     const column=mediaType==="avatar"?"avatar_url":"cover_url";
     await env.DB.prepare("UPDATE profiles SET "+column+"=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(imageUrl,user.id).run();
     return response({ok:true,type:mediaType,url:imageUrl,bytes:imageData.byteLength});
