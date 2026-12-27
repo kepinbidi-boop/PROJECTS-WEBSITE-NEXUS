@@ -1439,56 +1439,7 @@ button,.btn{font-weight:700;letter-spacing:-.015em;transition:transform .16s eas
 @media(prefers-reduced-motion:reduce){
  .profile-avatar-wrap::before,.profile-avatar-wrap::after,.profile-border-sample{animation:none!important}
 }
-
-/* MLBB-inspired profile frames and direct gallery uploads */
-.profile-frame-label{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #dfd3b7;border-radius:20px;background:#f5efe0;color:#8a713e;font-size:8px;font-weight:900;letter-spacing:.08em}
-.profile-avatar-new{position:relative;border:4px solid transparent!important;background:linear-gradient(#6d9078,#6d9078) padding-box,linear-gradient(135deg,var(--frame-a,#b6c2b5),var(--frame-b,#f8f5e9),var(--frame-c,#7d907e)) border-box!important;box-shadow:0 9px 22px #1a322c24,0 0 0 2px var(--frame-halo,#ffffff80)!important;overflow:hidden}
-.profile-avatar-new img{width:100%;height:100%;object-fit:cover;border-radius:20px}
-.avatar-frame-classic{--frame-a:#b5c2b1;--frame-b:#fffdf1;--frame-c:#78927d;--frame-halo:#ffffff70}
-.avatar-frame-bronze{--frame-a:#6c351d;--frame-b:#f2be83;--frame-c:#9c542c;--frame-halo:#b977442e}
-.avatar-frame-silver{--frame-a:#647581;--frame-b:#f3fbff;--frame-c:#9aabb8;--frame-halo:#9aabb84a}
-.avatar-frame-gold{--frame-a:#815711;--frame-b:#fff0a8;--frame-c:#c18a23;--frame-halo:#e0b84a61}
-.avatar-frame-emerald{--frame-a:#07533f;--frame-b:#a5f3c8;--frame-c:#268e68;--frame-halo:#37b98255}
-.avatar-frame-royal{--frame-a:#3c286e;--frame-b:#f8d98f;--frame-c:#9474d8;--frame-halo:#9373d855}
-.avatar-frame-mythic{--frame-a:#60152e;--frame-b:#ffd1a0;--frame-c:#c34b6e;--frame-halo:#e65e8255}
-.profile-edit-card{width:min(100%,650px);max-height:min(92dvh,900px);overflow:auto;background:#fffaf2;color:#263f33;border:1px solid #dcd2c2;border-radius:22px;padding:clamp(17px,4vw,27px);box-shadow:0 25px 80px #1b2a1e36}
-.profile-edit-title{margin:7px 0 17px;color:#204234;font:700 25px "Space Grotesk"}
-.profile-edit-card .field label{color:#526b5b}
-.profile-upload-card{min-width:0;padding:13px;border:1px solid #e1d8c9;border-radius:15px;background:#fffdf8}
-.profile-upload-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
-.profile-upload-head b{display:block;color:#345641;font-size:12px}
-.profile-upload-head small{display:block;margin-top:4px;color:#839087;font-size:9px}
-.profile-upload-head>span{padding:5px 8px;border-radius:20px;background:#edf3e9;color:#628069;font-size:8px;font-weight:800}
-.profile-upload-row{display:flex;align-items:center;gap:13px}
-.profile-upload-avatar{width:88px;height:88px;flex:none;display:grid;place-items:center;overflow:hidden;border:4px solid transparent;border-radius:26px;background:linear-gradient(#6d9078,#6d9078) padding-box,linear-gradient(135deg,var(--frame-a),var(--frame-b),var(--frame-c)) border-box;color:white;font-size:30px;font-weight:800;box-shadow:0 4px 15px #273d2c22}
-.profile-upload-avatar img{width:100%;height:100%;object-fit:cover}
-.profile-upload-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
-.profile-upload-actions .btn{min-height:36px;padding:8px 11px;font-size:10px}
-.profile-upload-actions small{flex-basis:100%;color:#849087;font-size:9px;line-height:1.5}
-.profile-upload-banner{height:130px;display:grid;place-items:center;overflow:hidden;border:1px dashed #cfc8b8;border-radius:12px;background:linear-gradient(120deg,#234b3d,#8ca98b,#d9d8ba);color:#f7f6e9;font-size:11px;text-align:center}
-.profile-upload-banner img{width:100%;height:100%;object-fit:cover}
-.profile-banner-actions{margin-top:10px}
-.profile-frame-help{margin:-2px 0 10px;color:#7b8a7f;font-size:10px;line-height:1.55}
-.profile-frame-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.profile-frame-choice{min-width:0;display:flex;align-items:center;flex-direction:column;gap:5px;padding:9px 4px;border:1px solid #e3dacb;border-radius:12px;background:#fffdf8;color:#4a6253}
-.profile-frame-choice.selected{border-color:#72967a;background:#eef6eb;box-shadow:0 0 0 2px #72967a20}
-.profile-frame-sample{width:47px;height:47px;display:grid;place-items:center;overflow:hidden;border:4px solid transparent;border-radius:15px;background:linear-gradient(#6d9078,#6d9078) padding-box,linear-gradient(135deg,var(--frame-a),var(--frame-b),var(--frame-c)) border-box;color:white;font-size:17px;font-weight:900;box-shadow:0 4px 9px #31442f22}
-.profile-frame-choice b{font-size:10px}
-.profile-frame-choice small{color:#879288;font-size:8px}
-.profile-edit-actions{display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:-1px;padding:10px 0 0;background:#fffaf2}
-.profile-upload-note{font-size:9px;line-height:1.6}
-@media(max-width:560px){
- .profile-frame-label{font-size:7px;padding:4px 6px}
- .profile-edit-card{max-height:88dvh;padding:16px;border-radius:17px}
- .profile-frame-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
- .profile-frame-choice{padding:8px 2px}
- .profile-frame-sample{width:42px;height:42px}
- .profile-upload-banner{height:105px}
- .profile-upload-row{align-items:flex-start}
- .profile-upload-actions{gap:6px}
- .profile-upload-actions .btn{flex:1;justify-content:center}
- .profile-upload-avatar{width:78px;height:78px}
-}</style></head><body>
+</style></head><body>
 <div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required placeholder="Password akun kamu"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><div id="googleLoginMount" class="google-login-mount"><button class="google-login-placeholder" type="button" disabled><span class="google-mark">G</span> Google Login — menunggu konfigurasi</button></div><p id="googleLoginHint" class="google-login-hint">Login Google akan tersedia setelah Client ID resmi dikonfigurasi.</p><div class="note">Gunakan password unik. Login Google akan memverifikasi identitas langsung di server; jangan pernah membagikan password Google kepada situs.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="activity">◷ &nbsp; Aktivitas teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button><button data-screen="about">✦ &nbsp; Tentang developer</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
 <main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button id="mobileMenu" class="btn ghost mobile-menu">☰</button><div><div class="eyebrow">WATCH TOGETHER / SOCIAL WATCH PARTY</div><div class="muted" style="font-size:11px;margin-top:3px">Watch together, stay connected.</div></div></div><div style="display:flex;gap:9px;align-items:center"><input id="quickSearch" class="search" style="width:210px" placeholder="Cari teman / Friend Tag..."><button id="uiThemeToggle" class="btn ghost ui-theme-toggle" type="button" aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.3A8.5 8.5 0 0 1 8.7 3.5 8.5 8.5 0 1 0 20.5 15.3Z"></path></svg></button><button id="inviteInbox" class="btn ghost" title="Undangan nobar">✉ <span id="inviteBadge" class="invite-badge hidden">0</span></button><button id="topCreate" class="btn primary">＋ Buat room</button></div></header><div id="content" class="content"></div><div class="muted" style="font-size:10px;text-align:center;margin-top:26px">YouTube playback tunduk pada izin embed dan kondisi jaringan. Sinkronisasi realtime via WebSocket dengan polling sebagai cadangan.</div><div class="developer-credit"><span>Dirancang dan dikembangkan dengan dedikasi oleh <strong>Narevv</strong>.</span><span>Setiap ruang yang dibangun adalah ajakan untuk berbagi cerita dan waktu bersama.</span><a href="https://www.youtube.com/@narevvsky" target="_blank" rel="noopener noreferrer">Dukung developer · YouTube @narevvsky ↗</a></div></main></div><div id="toast" class="toast hidden"></div><div id="modal"></div><div id="inviteLayer"></div>
@@ -2122,64 +2073,17 @@ const PROFILE_BORDERS=[
   {id:"forest",label:"Forest",desc:"Emerald nature",icon:"🌿"},
   {id:"moon",label:"Moonlight",desc:"Silver starlight",icon:"☾"}
 ];
-const AVATAR_FRAME_OPTIONS=[
-  {id:"classic",label:"Classic",tier:"Basic"},
-  {id:"bronze",label:"Bronze",tier:"Warrior"},
-  {id:"silver",label:"Silver",tier:"Elite"},
-  {id:"gold",label:"Gold",tier:"Legend"},
-  {id:"emerald",label:"Emerald",tier:"Mythic"},
-  {id:"royal",label:"Royal",tier:"Epic"},
-  {id:"mythic",label:"Mythic",tier:"Immortal"}
-];
-function safeAvatarFrame(value){return AVATAR_FRAME_OPTIONS.some(frame=>frame.id===value)?value:"classic"}
-function avatarFrameClass(value){return "avatar-frame-"+safeAvatarFrame(value)}
-function avatarFrameLabel(value){return AVATAR_FRAME_OPTIONS.find(frame=>frame.id===safeAvatarFrame(value))?.label||"Classic"}
-async function compressProfileImageFile(file,kind){
-  if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type||""))throw new Error("Pilih gambar JPG, PNG, atau WebP.");
-  if(file.size>10*1024*1024)throw new Error("Ukuran file asli maksimal 10 MB.");
-  if(typeof createImageBitmap!=="function")throw new Error("Browser ini belum mendukung pemrosesan gambar. Coba Chrome versi terbaru.");
-  const bitmap=await createImageBitmap(file);
-  try{
-    const maxWidth=kind==="avatar"?512:1440;
-    const maxHeight=kind==="avatar"?512:620;
-    const maxBytes=kind==="avatar"?65*1024:150*1024;
-    const ratio=Math.min(1,maxWidth/bitmap.width,maxHeight/bitmap.height);
-    let width=Math.max(1,Math.round(bitmap.width*ratio));
-    let height=Math.max(1,Math.round(bitmap.height*ratio));
-    let output=null;
-    for(let attempt=0;attempt<8;attempt++){
-      const canvas=document.createElement("canvas");
-      canvas.width=width;canvas.height=height;
-      const context=canvas.getContext("2d",{alpha:false});
-      if(!context)throw new Error("Gagal menyiapkan editor gambar.");
-      context.fillStyle="#ffffff";context.fillRect(0,0,width,height);
-      context.drawImage(bitmap,0,0,width,height);
-      const quality=Math.max(.48,.84-attempt*.05);
-      output=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
-      if(output&&output.type==="image/webp"&&output.size<=maxBytes)break;
-      width=Math.max(96,Math.floor(width*.88));
-      height=Math.max(96,Math.floor(height*.88));
-    }
-    if(!output||output.type!=="image/webp"||output.size>maxBytes)throw new Error("Gambar masih terlalu besar setelah kompresi. Coba foto lain.");
-    return await new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>typeof reader.result==="string"?resolve(reader.result):reject(new Error("Gagal membaca hasil gambar."));
-      reader.onerror=()=>reject(new Error("Gagal membaca hasil gambar."));
-      reader.readAsDataURL(output);
-    });
-  }finally{bitmap.close?.()}
-}
 function profile(p){
   const own=String(p.user_id)===String(S.me?.user_id||S.me?.id);
-  const frame=safeAvatarFrame(p.avatar_frame);
+  const frame=PROFILE_BORDERS.find(item=>item.id===p.profile_border)||PROFILE_BORDERS[0];
   $("#content").innerHTML=
     '<div class="profile-page">'+
       '<header class="profile-page-heading"><div><div class="eyebrow">YOUR WATCH IDENTITY</div><h1>'+(own?"Ruang personalmu":"Ruang personal")+'</h1><p>Identitas, pencapaian, dan cerita dari setiap sesi yang kamu bagikan.</p></div><span class="profile-live-mark"><i></i> WATCH TOGETHER</span></header>'+
       '<section class="profile-showcase">'+
         '<div class="profile-cover-art" id="cover"><span class="profile-cover-orb profile-orb-one"></span><span class="profile-cover-orb profile-orb-two"></span><span class="profile-cover-grid"></span><span class="profile-cover-label">EST. WATCH TOGETHER</span></div>'+
         '<div class="profile-showcase-body">'+
-          '<div class="profile-main-row"><div class="profile-avatar-wrap"><div class="avatar avatar-xl profile-avatar-new '+avatarFrameClass(frame)+'" id="avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div></div>'+
-            '<div class="profile-identity"><div class="profile-name-line"><h2>'+esc(p.display_name)+'</h2><span class="profile-frame-label">✧ '+esc(avatarFrameLabel(frame))+' FRAME</span></div><button type="button" class="profile-tag-button" id="copyProfileTag" title="Salin Friend Tag"><span>@'+esc(p.username)+'</span><b>'+esc(p.friend_tag)+'</b><span>⧉</span></button></div>'+
+          '<div class="profile-main-row"><div class="profile-avatar-wrap profile-frame profile-frame-'+frame.id+'"><div class="avatar avatar-xl profile-avatar-new" id="avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div></div>'+
+            '<div class="profile-identity"><div class="profile-name-line"><h2>'+esc(p.display_name)+'</h2><span class="profile-frame-chip">'+frame.icon+' '+frame.label+' FRAME</span></div><button type="button" class="profile-tag-button" id="copyProfileTag" title="Salin Friend Tag"><span>@'+esc(p.username)+'</span><b>'+esc(p.friend_tag)+'</b><span>⧉</span></button></div>'+
             '<div class="profile-main-actions">'+(own?'<button class="btn primary" id="editProfile">✎ Edit profil</button>':'<button class="btn primary" id="addProfileFriend">＋ Tambah teman</button><button class="btn ghost" id="profileMessage">✉ Pesan</button>')+'</div>'+
           '</div>'+
           '<p class="profile-bio-new">'+esc(p.bio||"Belum ada cerita di sini. Tambahkan bio singkat agar teman mengenalmu.")+'</p>'+
@@ -2194,7 +2098,7 @@ function profile(p){
         '<section class="profile-content-card profile-history-card"><div class="profile-section-heading compact"><div><div class="eyebrow">RECENT SESSIONS</div><h3>Baru saja ditonton</h3></div><span class="profile-card-icon">▶</span></div><div id="profileHistory" class="profile-history-list"><div class="profile-muted-empty">Riwayat nobar akan muncul di sini.</div></div></section>'+
         '<section class="profile-content-card profile-about-card"><div class="profile-section-heading compact"><div><div class="eyebrow">PROFILE DETAILS</div><h3>Tentang pengguna</h3></div><span class="profile-card-icon">✦</span></div>'+
           '<div class="profile-detail-list"><div><span>Username</span><b>'+esc(p.username)+'</b></div><div><span>Friend Tag</span><b>'+esc(p.friend_tag)+'</b></div><div><span>Privasi profil</span><b>'+esc(p.profile_visibility)+'</b></div><div><span>Privasi riwayat</span><b>'+esc(p.history_visibility)+'</b></div></div>'+
-          (own?'<button type="button" class="profile-edit-shortcut" id="profileEditShortcut">Atur identitas & privasi <span>↗</span></button>':'')+
+          (own?'<button type="button" class="profile-edit-shortcut" id="profileEditShortcut">Atur identitas, foto & border <span>↗</span></button>':'')+
         '</section>'+
       '</section>'+
       '<div class="profile-footnote">Dibangun dari momen, bukan sekadar angka. ✦</div>'+
@@ -2218,93 +2122,176 @@ function profile(p){
     }catch{notice("Friend Tag: "+value)}
   };
 }
-function editProfile(p){
-  let avatarValue=p.avatar_url||"";
-  let coverValue=p.cover_url||"";
-  let selectedFrame=safeAvatarFrame(p.avatar_frame);
-  const imageMarkup=(url,empty)=>url?'<img src="'+esc(url)+'" alt="Preview gambar">':'<span>'+empty+'</span>';
-  const frameChoices=AVATAR_FRAME_OPTIONS.map(frame=>'<button type="button" class="profile-frame-choice '+(frame.id===selectedFrame?"selected":"")+'" data-avatar-frame="'+frame.id+'" aria-pressed="'+(frame.id===selectedFrame)+'"><span class="profile-frame-sample '+avatarFrameClass(frame.id)+'">N</span><b>'+frame.label+'</b><small>'+frame.tier+'</small></button>').join("");
-  $("#modal").innerHTML=
-    '<div class="auth-overlay" id="editOverlay"><div class="auth-card profile-edit-card"><div class="eyebrow">PERSONALIZE YOUR SPACE</div><h2 class="profile-edit-title">Edit profil</h2>'+
-    '<form id="editForm" class="edit-grid">'+
-      '<div class="field wide"><label>Nama tampilan</label><input name="displayName" maxlength="40" required value="'+esc(p.display_name)+'"></div>'+
-      '<div class="field wide"><label>Bio</label><textarea name="bio" maxlength="240">'+esc(p.bio||"")+'</textarea></div>'+
-      '<section class="profile-upload-card wide"><div class="profile-upload-head"><div><b>Foto profil</b><small>JPG, PNG, WebP · otomatis dikompres</small></div><span>1:1</span></div><div class="profile-upload-row"><div id="avatarUploadPreview" class="profile-upload-avatar '+avatarFrameClass(selectedFrame)+'">'+imageMarkup(avatarValue,"N")+'</div><div class="profile-upload-actions"><button type="button" class="btn primary" id="chooseAvatarFile">Pilih dari galeri</button><button type="button" class="btn ghost" id="removeAvatarFile">Hapus foto</button><small id="avatarUploadStatus">Maks. 65 KB setelah kompresi.</small></div></div><input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></section>'+
-      '<section class="profile-upload-card wide"><div class="profile-upload-head"><div><b>Banner profil</b><small>Foto landscape untuk cover profil</small></div><span>Landscape</span></div><div id="coverUploadPreview" class="profile-upload-banner">'+imageMarkup(coverValue,"Pilih banner untuk menghias ruang profil")+'</div><div class="profile-upload-actions profile-banner-actions"><button type="button" class="btn primary" id="chooseCoverFile">Pilih banner dari galeri</button><button type="button" class="btn ghost" id="removeCoverFile">Hapus banner</button><small id="coverUploadStatus">Maks. 150 KB setelah kompresi.</small></div><input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp" hidden></section>'+
-      '<section class="field wide"><label>Bingkai foto profil</label><p class="profile-frame-help">Pilih border avatar ala kartu hero MLBB. Bingkai terlihat di profil publikmu.</p><div class="profile-frame-grid" id="profileFrameGrid">'+frameChoices+'</div></section>'+
-      '<div class="field"><label>Visibilitas profil</label><select name="profileVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div>'+
-      '<div class="field"><label>Visibilitas riwayat</label><select name="historyVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div>'+
-      '<div class="wide profile-edit-actions"><button type="button" id="cancelEdit" class="btn">Batal</button><button class="btn primary" id="saveProfileChanges">Simpan perubahan</button></div>'+
-    '</form><div class="note profile-upload-note">Foto dan banner dikompres menjadi WebP sebelum dikirim. Gambar disimpan pada profil akun dan mengikuti pengaturan privasimu. Status Online tidak diubah dari editor.</div></div></div>';
-  const form=$("#editForm");
-  form.elements.profileVisibility.value=p.profile_visibility||"public";
-  form.elements.historyVisibility.value=p.history_visibility||"friends";
-  const renderAvatarPreview=()=>{
-    const preview=$("#avatarUploadPreview");
-    preview.className="profile-upload-avatar "+avatarFrameClass(selectedFrame);
-    preview.innerHTML=imageMarkup(avatarValue,"N");
-  };
-  const renderCoverPreview=()=>{
-    $("#coverUploadPreview").innerHTML=imageMarkup(coverValue,"Pilih banner untuk menghias ruang profil");
-  };
-  const bindPicker=(kind)=>{
-    const input=$("#"+kind+"File");
-    const choose=$("#choose"+(kind==="avatar"?"Avatar":"Cover")+"File");
-    const clear=$("#remove"+(kind==="avatar"?"Avatar":"Cover")+"File");
-    choose.onclick=()=>input.click();
-    clear.onclick=()=>{
-      if(kind==="avatar"){avatarValue="";$("#avatarUploadStatus").textContent="Foto profil akan menggunakan inisial."}
-      else{coverValue="";$("#coverUploadStatus").textContent="Banner dihapus."}
-      kind==="avatar"?renderAvatarPreview():renderCoverPreview();
-    };
-    input.onchange=async()=>{
-      const file=input.files?.[0];if(!file)return;
-      const status=$("#"+(kind==="avatar"?"avatar":"cover")+"UploadStatus");
-      choose.disabled=true;status.textContent="Mengompres gambar...";
-      try{
-        const data=await compressProfileImageFile(file,kind);
-        if(kind==="avatar"){avatarValue=data;renderAvatarPreview()}
-        else{coverValue=data;renderCoverPreview()}
-        status.textContent="Siap disimpan · "+Math.max(1,Math.round(data.length*3/4/1024))+" KB";
-      }catch(error){status.textContent=error.message;notice(error.message)}
-      finally{choose.disabled=false;input.value=""}
-    };
-  };
-  bindPicker("avatar");bindPicker("cover");
-  $("#profileFrameGrid").querySelectorAll("[data-avatar-frame]").forEach(button=>button.onclick=()=>{
-    selectedFrame=safeAvatarFrame(button.dataset.avatarFrame);
-    $("#profileFrameGrid").querySelectorAll("[data-avatar-frame]").forEach(option=>{
-      const active=option.dataset.avatarFrame===selectedFrame;
-      option.classList.toggle("selected",active);
-      option.setAttribute("aria-pressed",String(active));
-    });
-    renderAvatarPreview();
+async function ownStats(){
+  try{
+    const [s,h]=await Promise.all([api("/stats"),api("/history")]);
+    profileStats({stats:s,history:h.sessions||[]});
+  }catch{
+    if($("#profileHistory"))$("#profileHistory").innerHTML='<div class="profile-muted-empty">Statistik belum dapat dimuat. Coba buka ulang profil.</div>';
+  }
+}
+function profileStats(r){
+  const stats=r?.stats||null,history=Array.isArray(r?.history)?r.history:[];
+  const statsBox=$("#profileStats"),badgesBox=$("#profileBadges"),milestoneBox=$("#profileMilestone"),historyBox=$("#profileHistory");
+  if(!stats){
+    if(statsBox)statsBox.innerHTML='<article class="profile-stat-tile"><span>🎬</span><div><strong>—</strong><small>Sesi nobar</small></div></article><article class="profile-stat-tile"><span>⏱</span><div><strong>Privat</strong><small>Waktu bersama</small></div></article><article class="profile-stat-tile"><span>✦</span><div><strong>Privat</strong><small>Teman</small></div></article>';
+    if(badgesBox)badgesBox.innerHTML='<div class="profile-achievement-empty">Pencapaian disembunyikan mengikuti pengaturan privasi akun ini.</div>';
+    if(milestoneBox)milestoneBox.innerHTML='<div class="profile-milestone-icon">🔒</div><div class="profile-milestone-copy"><small>PROGRES PRIVAT</small><strong>Informasi tidak tersedia</strong><span>Pemilik profil membatasi visibilitas statistik.</span></div>';
+    if(historyBox)historyBox.innerHTML='<div class="profile-muted-empty">Riwayat mengikuti pengaturan privasi pemilik akun.</div>';
+    return;
+  }
+  const sessions=Math.max(0,Number(stats.sessions)||0),watchSeconds=Math.max(0,Number(stats.watchSeconds)||0),friends=Math.max(0,Number(stats.friends)||0);
+  if(statsBox)statsBox.innerHTML='<article class="profile-stat-tile"><span>🎬</span><div><strong>'+sessions.toLocaleString("id-ID")+'</strong><small>Sesi nobar</small></div></article><article class="profile-stat-tile"><span>⏱</span><div><strong>'+duration(watchSeconds)+'</strong><small>Waktu bersama</small></div></article><article class="profile-stat-tile"><span>✦</span><div><strong>'+friends.toLocaleString("id-ID")+'</strong><small>Teman</small></div></article>';
+  const badgeRules=[
+    {id:"first",icon:"🍿",title:"First Watch",desc:"Catat sesi nobar pertama",earned:sessions>=1,progress:sessions,goal:1},
+    {id:"regular",icon:"🎞️",title:"Langganan Nobar",desc:"Selesaikan 10 sesi nobar",earned:sessions>=10,progress:sessions,goal:10},
+    {id:"veteran",icon:"🏆",title:"Veteran Room",desc:"Selesaikan 25 sesi nobar",earned:sessions>=25,progress:sessions,goal:25},
+    {id:"marathon",icon:"🌙",title:"Marathon Mode",desc:"Habiskan 1 jam untuk nobar",earned:watchSeconds>=3600,progress:watchSeconds,goal:3600},
+    {id:"social",icon:"🫂",title:"Circle Builder",desc:"Miliki 5 teman",earned:friends>=5,progress:friends,goal:5},
+    {id:"longplay",icon:"🪐",title:"Long Watcher",desc:"Habiskan 5 jam untuk nobar",earned:watchSeconds>=18000,progress:watchSeconds,goal:18000}
+  ];
+  const earned=badgeRules.filter(b=>b.earned).length;
+  if(badgesBox)badgesBox.innerHTML=badgeRules.map(b=>'<article class="profile-achievement '+(b.earned?"earned":"locked")+'"><div class="profile-achievement-icon">'+b.icon+'</div><div class="profile-achievement-copy"><strong>'+b.title+'</strong><small>'+b.desc+'</small></div><span class="profile-achievement-state">'+(b.earned?"✓":"LOCKED")+'</span></article>').join("");
+  const next=badgeRules.filter(b=>!b.earned).sort((a,b)=>Math.min(1,b.progress/b.goal)-Math.min(1,a.progress/a.goal))[0];
+  if(milestoneBox){
+    if(next){
+      const value=Math.min(100,Math.round(next.progress/next.goal*100));
+      const current=next.id==="marathon"||next.id==="longplay"?duration(watchSeconds):next.progress;
+      const target=next.id==="marathon"?"1 jam":next.id==="longplay"?"5 jam":next.goal.toLocaleString("id-ID")+(next.id==="social"?" teman":" sesi");
+      milestoneBox.innerHTML='<div class="profile-milestone-icon">🏁</div><div class="profile-milestone-main"><div class="profile-milestone-copy"><small>LANGKAH BERIKUTNYA · '+earned+'/6 BADGE</small><strong>'+next.title+'</strong><span>'+next.desc+' · '+(next.id==="marathon"||next.id==="longplay"?current+" / "+target:next.progress+" / "+target)+'</span></div><div class="profile-progress-track"><i style="width:'+value+'%"></i></div><small class="profile-progress-label">'+value+'% menuju pencapaian</small></div>';
+    }else milestoneBox.innerHTML='<div class="profile-milestone-icon">👑</div><div class="profile-milestone-copy"><small>SEMUA BADGE TERBUKA</small><strong>Legendary Watcher</strong><span>Kamu sudah mengumpulkan seluruh pencapaian saat ini.</span></div>';
+  }
+  if(historyBox){
+    historyBox.innerHTML=history.slice(0,5).map(item=>{
+      const title=String(item.video_title||"Video nobar");
+      const room=String(item.room_title||"Room Watch Together");
+      const timeRaw=String(item.started_at||"").replace(" ","T");
+      const date=new Date(/[zZ]|[+-]\d\d:\d\d$/.test(timeRaw)?timeRaw:timeRaw+"Z");
+      const when=Number.isNaN(date.getTime())?"":date.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"});
+      const thumb=item.video_id?"https://img.youtube.com/vi/"+encodeURIComponent(item.video_id)+"/mqdefault.jpg":"";
+      return '<article class="profile-history-item">'+(thumb?'<img src="'+thumb+'" alt="" loading="lazy">':'<span class="profile-history-fallback">▶</span>')+'<div class="profile-history-copy"><strong>'+esc(title)+'</strong><small>'+esc(room)+'</small><span>'+esc(when)+' · '+duration(Number(item.duration_seconds)||0)+'</span></div></article>';
+    }).join("")||'<div class="profile-muted-empty">Belum ada sesi tercatat. Mulai nobar untuk mengisi perjalananmu.</div>';
+  }
+}
+async function compressProfileImage(file,type){
+  if(!file||!file.type?.startsWith("image/"))throw new Error("Pilih file gambar yang valid.");
+  const maxWidth=type==="avatar"?640:1600,maxHeight=type==="avatar"?640:720;
+  let bitmap;
+  if("createImageBitmap" in window)bitmap=await createImageBitmap(file);
+  else bitmap=await new Promise((resolve,reject)=>{
+    const image=new Image(),url=URL.createObjectURL(file);
+    image.onload=()=>{URL.revokeObjectURL(url);resolve(image)};
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Gambar tidak dapat dibuka."))};
+    image.src=url;
   });
-  $("#cancelEdit").onclick=()=>$("#modal").innerHTML="";
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    const submit=$("#saveProfileChanges");
+  const sourceWidth=bitmap.width||bitmap.naturalWidth,sourceHeight=bitmap.height||bitmap.naturalHeight;
+  if(!sourceWidth||!sourceHeight)throw new Error("Ukuran gambar tidak terbaca.");
+  let scale=Math.min(1,maxWidth/sourceWidth,maxHeight/sourceHeight);
+  let width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
+  const targetBytes=type==="avatar"?190*1024:460*1024;
+  let output=null;
+  for(let attempt=0;attempt<7;attempt++){
+    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext("2d",{alpha:type==="avatar"});
+    if(!ctx)throw new Error("Browser tidak mendukung pemrosesan gambar.");
+    if(type==="avatar"){ctx.clearRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height)}
+    else{ctx.fillStyle="#173f34";ctx.fillRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height)}
+    const quality=Math.max(.48,.84-attempt*.07);
+    output=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+    if(!output)output=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+    if(output&&output.size<=targetBytes)break;
+    width=Math.max(type==="avatar"?256:720,Math.round(width*.84));
+    height=Math.max(type==="avatar"?256:320,Math.round(height*.84));
+  }
+  if(bitmap.close)bitmap.close();
+  if(!output)throw new Error("Gambar gagal dikompresi.");
+  const limit=type==="avatar"?220*1024:520*1024;
+  if(output.size>limit)throw new Error("Gambar masih terlalu besar setelah kompresi. Pilih foto lain.");
+  return output;
+}
+async function uploadProfileMedia(file,type){
+  const blob=await compressProfileImage(file,type);
+  const result=await fetch(API+"/profile-media/upload?type="+encodeURIComponent(type),{
+    method:"POST",
+    headers:{Authorization:"Bearer "+S.token,"Content-Type":blob.type},
+    body:blob
+  });
+  let data={};try{data=await result.json()}catch{}
+  if(!result.ok)throw new Error(data.error||"Upload gambar gagal ("+result.status+").");
+  return data.url;
+}
+function editProfile(p){
+  const currentFrame=PROFILE_BORDERS.some(item=>item.id===p.profile_border)?p.profile_border:"aurora";
+  const avatarPreview=p.avatar_url||"";
+  const coverPreview=p.cover_url||"";
+  $("#modal").innerHTML=
+    '<div class="auth-overlay" id="editOverlay"><div class="auth-card profile-edit-card"><div class="eyebrow">PERSONALIZE YOUR SPACE</div><h2>Edit profil</h2>'+
+      '<form id="editForm" class="profile-edit-form">'+
+        '<div class="field wide"><label>Nama tampilan</label><input name="displayName" maxlength="40" required value="'+esc(p.display_name)+'"></div>'+
+        '<div class="field wide"><label>Bio</label><textarea name="bio" maxlength="240">'+esc(p.bio)+'</textarea></div>'+
+        '<div class="profile-upload-grid">'+
+          '<label class="profile-upload-card" for="avatarFile"><span class="profile-upload-preview profile-avatar-preview '+(avatarPreview?"has-image":"")+'" id="avatarPreview">'+(avatarPreview?'<img src="'+esc(avatarPreview)+'" alt="">':'<b>＋</b>')+'</span><strong>Foto profil</strong><small>Ambil dari galeri · JPG, PNG, WebP</small><input id="avatarFile" name="avatarFile" type="file" accept="image/*"></label>'+
+          '<label class="profile-upload-card" for="coverFile"><span class="profile-upload-preview profile-cover-preview '+(coverPreview?"has-image":"")+'" id="coverPreview">'+(coverPreview?'<img src="'+esc(coverPreview)+'" alt="">':'<b>＋</b>')+'</span><strong>Banner profil</strong><small>Pilih gambar dari galeri</small><input id="coverFile" name="coverFile" type="file" accept="image/*"></label>'+
+        '</div>'+
+        '<div class="field wide"><div class="profile-border-heading"><label>Border foto profil</label><small>Efek animasi · pilih gaya favoritmu</small></div><div class="profile-border-picker" id="profileBorderPicker">'+PROFILE_BORDERS.map(item=>'<button type="button" class="profile-border-option '+(item.id===currentFrame?"selected":"")+'" data-profile-border="'+item.id+'" aria-pressed="'+(item.id===currentFrame)+'"><span class="profile-border-sample profile-frame-'+item.id+'"><i>'+item.icon+'</i></span><strong>'+item.label+'</strong><small>'+item.desc+'</small></button>').join("")+'</div><input type="hidden" name="profileBorder" value="'+currentFrame+'"></div>'+
+        '<div class="field"><label>Visibilitas profil</label><select name="profileVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div>'+
+        '<div class="field"><label>Visibilitas riwayat</label><select name="historyVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div>'+
+        '<div class="profile-upload-status" id="profileUploadStatus">Foto akan otomatis dikompresi sebelum disimpan. Maksimal 220 KB untuk avatar dan 520 KB untuk banner.</div>'+
+        '<div class="profile-edit-actions"><button type="button" id="cancelEdit" class="btn">Batal</button><button type="submit" class="btn primary">Simpan perubahan</button></div>'+
+      '</form><div class="note">Foto disimpan pada akunmu. Border profil tetap terlihat oleh orang yang dapat melihat profilmu.</div></div></div>';
+  const f=$("#editForm");
+  f.elements.profileVisibility.value=p.profile_visibility;
+  f.elements.historyVisibility.value=p.history_visibility;
+  const picker=$("#profileBorderPicker");
+  picker.querySelectorAll("[data-profile-border]").forEach(button=>button.onclick=()=>{
+    f.elements.profileBorder.value=button.dataset.profileBorder;
+    picker.querySelectorAll("[data-profile-border]").forEach(item=>{
+      const active=item===button;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));
+    });
+  });
+  let avatarObjectUrl="",coverObjectUrl="";
+  const previewFile=(inputId,previewId,type)=>{
+    const input=$("#"+inputId),preview=$("#"+previewId);
+    input.addEventListener("change",()=>{
+      const file=input.files?.[0];if(!file)return;
+      const old=type==="avatar"?avatarObjectUrl:coverObjectUrl;
+      if(old)URL.revokeObjectURL(old);
+      const next=URL.createObjectURL(file);
+      if(type==="avatar")avatarObjectUrl=next;else coverObjectUrl=next;
+      preview.innerHTML='<img src="'+next+'" alt="Preview gambar pilihan">';
+      preview.classList.add("has-image");
+    });
+  };
+  previewFile("avatarFile","avatarPreview","avatar");
+  previewFile("coverFile","coverPreview","cover");
+  $("#cancelEdit").onclick=()=>{$("#modal").innerHTML="";if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);if(coverObjectUrl)URL.revokeObjectURL(coverObjectUrl)};
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const submit=f.querySelector('button[type="submit"]'),status=$("#profileUploadStatus");
     submit.disabled=true;submit.textContent="Menyimpan...";
     try{
-      const payload={
-        displayName:form.elements.displayName.value.trim(),
-        bio:form.elements.bio.value,
-        avatarUrl:avatarValue,
-        coverUrl:coverValue,
-        avatarFrame:selectedFrame,
-        profileVisibility:form.elements.profileVisibility.value,
-        historyVisibility:form.elements.historyVisibility.value
-      };
-      const result=await api("/profile",{method:"PATCH",body:JSON.stringify(payload)});
-      S.me=result.user;
-      $("#modal").innerHTML="";
-      $("#sideName").textContent=S.me.display_name;
-      $("#sideTag").textContent=S.me.friend_tag;
-      profile(S.me);
-      notice("Profil, foto, banner, dan bingkai berhasil diperbarui.");
-    }catch(error){notice(error.message);submit.disabled=false;submit.textContent="Simpan perubahan"}
+      let avatarUrl=p.avatar_url||"",coverUrl=p.cover_url||"";
+      const avatarFile=f.elements.avatarFile.files?.[0],coverFile=f.elements.coverFile.files?.[0];
+      if(avatarFile){status.textContent="Mengompresi dan mengunggah foto profil...";avatarUrl=await uploadProfileMedia(avatarFile,"avatar")}
+      if(coverFile){status.textContent="Mengompresi dan mengunggah banner...";coverUrl=await uploadProfileMedia(coverFile,"cover")}
+      status.textContent="Menyimpan pengaturan profil...";
+      const result=await api("/profile",{method:"PATCH",body:JSON.stringify({
+        displayName:f.elements.displayName.value,
+        bio:f.elements.bio.value,
+        avatarUrl,coverUrl,
+        profileBorder:f.elements.profileBorder.value,
+        profileVisibility:f.elements.profileVisibility.value,
+        historyVisibility:f.elements.historyVisibility.value
+      })});
+      S.me=result.user;$("#modal").innerHTML="";
+      $("#sideName").textContent=S.me.display_name;$("#sideTag").textContent=S.me.friend_tag;
+      profile(S.me);notice("Profil dan border berhasil diperbarui.");
+    }catch(error){notice(error.message);status.textContent=error.message;submit.disabled=false;submit.textContent="Coba simpan lagi"}
+    if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);
+    if(coverObjectUrl)URL.revokeObjectURL(coverObjectUrl);
   };
 }
+
 function friendPage(){const c=$("#content");c.innerHTML='<div class="welcome"><div><div class="eyebrow">YOUR CIRCLE</div><h1>Teman & koneksi</h1><p>Temukan teman lewat Friend Tag unik mereka.</p></div></div><section class="panel" style="margin-bottom:16px"><h3>＋ Tambahkan teman</h3><div style="display:flex;gap:8px;max-width:560px"><input id="friendTag" class="search" placeholder="contoh: narev#4821"><button class="btn primary" id="findFriend">Cari</button></div><div id="searchResult" style="margin-top:12px"></div></section><div class="profile-lower"><section class="panel"><h3>Temanmu ('+S.friends.length+')</h3><div class="people" id="people">'+S.friends.map(personCard).join("")+'</div></section><section class="panel"><h3>Permintaan masuk</h3><div id="requests">Memuat...</div></section></div>';$("#findFriend").onclick=()=>searchUser($("#friendTag").value.trim());$("#friendTag").onkeydown=e=>{if(e.key==="Enter")searchUser(e.target.value.trim())};$("#people").querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>viewProfile(b.dataset.tag));requests()}
 function personCard(p){
   const state=p.presence==="online"?"online":p.presence==="away"?"away":"offline";
