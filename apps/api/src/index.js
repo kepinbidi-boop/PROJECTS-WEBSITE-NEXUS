@@ -82,7 +82,7 @@ async function currentUser(request, env) {
   const digest = await sha256(token);
   const row = await env.DB.prepare(`
     SELECT u.id,u.id AS user_id,u.email,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,p.cover_url,
-           p.presence,p.profile_visibility,p.history_visibility
+           p.presence,p.profile_visibility,p.history_visibility,p.profile_border
     FROM sessions s
     JOIN users u ON u.id=s.user_id
     JOIN profiles p ON p.user_id=u.id
@@ -552,6 +552,14 @@ async function handle(request, env) {
     if (!headers["Access-Control-Allow-Origin"]) return fail("Origin not allowed", 403);
     return new Response(null, { status: 204, headers });
   }
+  if(path.startsWith("/api/profile-media/") && request.method === "GET"){
+    const mediaId=path.slice("/api/profile-media/".length);
+    if(!/^[0-9a-f-]{36}$/i.test(mediaId))return fail("Gambar profil tidak ditemukan.",404);
+    const media=await env.DB.prepare("SELECT content_type,image_data FROM profile_media WHERE media_id=?").bind(mediaId).first();
+    if(!media)return fail("Gambar profil tidak ditemukan.",404);
+    return new Response(media.image_data,{headers:{...cors(request),"Content-Type":media.content_type,"Cache-Control":"public, max-age=86400, immutable","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-site"}});
+  }
+
   if (path === "/api/health" && request.method === "GET") {
     const databaseReady = await checkDatabase(env.DB);
     if (!databaseReady) {
@@ -627,7 +635,7 @@ async function handle(request, env) {
     await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(userId).run();
     const session=await issueSession(userId,env);
     const profile=await env.DB.prepare(
-      "SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?"
+      "SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?"
     ).bind(userId).first();
     if(!profile)return response({error:"Profil akun tidak ditemukan."},500,{"Set-Cookie":clearCookie});
     return response({user:profile,...session,provider:"google"},200,{"Set-Cookie":clearCookie});
@@ -671,7 +679,7 @@ async function handle(request, env) {
       }
     }
     const session = await issueSession(id,env);
-    return response({ user: await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(id).first(), ...session },201);
+    return response({ user: await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?").bind(id).first(), ...session },201);
   }
 
   if (path === "/api/auth/login" && request.method === "POST") {
@@ -713,12 +721,43 @@ async function handle(request, env) {
     await clearAuthLimit(env.DB, accountBucket);
     await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
     const session = await issueSession(user.id,env);
-    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
+    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?").bind(user.id).first();
     return response({ user: profile, ...session });
   }
 
   const user = await currentUser(request,env);
   if (!user) return fail("Silakan login terlebih dahulu.",401);
+
+  if(path==="/api/profile-media/upload" && request.method==="POST"){
+    const mediaType=url.searchParams.get("type");
+    if(!["avatar","cover"].includes(mediaType))return fail("Jenis gambar tidak valid.");
+    const contentType=(request.headers.get("Content-Type")||"").split(";")[0].trim().toLowerCase();
+    if(!["image/webp","image/jpeg","image/png"].includes(contentType))return fail("Gunakan gambar JPG, PNG, atau WebP.");
+    const maxBytes=mediaType==="avatar"?220*1024:520*1024;
+    const declaredLength=Number(request.headers.get("Content-Length")||0);
+    if(declaredLength>maxBytes)return fail(mediaType==="avatar"?"Foto profil terlalu besar. Maksimal 220 KB setelah kompresi.":"Banner terlalu besar. Maksimal 520 KB setelah kompresi.",413);
+    const limited=await enforceUserActionLimit(env.DB,user.id,"profile-media-"+mediaType,8,600,"Terlalu banyak mengganti gambar. Coba lagi beberapa menit.");
+    if(limited)return limited;
+    const imageData=await request.arrayBuffer();
+    if(!imageData.byteLength||imageData.byteLength>maxBytes)return fail("Ukuran gambar tidak sesuai batas.",413);
+    const bytes=new Uint8Array(imageData);
+    const signatureOk=contentType==="image/webp"
+      ? bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP"
+      : contentType==="image/jpeg"
+        ? bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff
+        : bytes.length>=8&&bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47&&bytes[4]===0x0d&&bytes[5]===0x0a&&bytes[6]===0x1a&&bytes[7]===0x0a;
+    if(!signatureOk)return fail("Format file gambar tidak cocok atau file rusak.");
+    const mediaId=crypto.randomUUID();
+    await env.DB.prepare(`INSERT INTO profile_media(media_id,user_id,media_type,content_type,image_data,file_size)
+      VALUES(?,?,?,?,?,?)
+      ON CONFLICT(user_id,media_type) DO UPDATE SET media_id=excluded.media_id,content_type=excluded.content_type,
+      image_data=excluded.image_data,file_size=excluded.file_size,updated_at=CURRENT_TIMESTAMP`)
+      .bind(mediaId,user.id,mediaType,contentType,imageData,imageData.byteLength).run();
+    const imageUrl="/api/profile-media/"+mediaId;
+    const column=mediaType==="avatar"?"avatar_url":"cover_url";
+    await env.DB.prepare("UPDATE profiles SET "+column+"=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(imageUrl,user.id).run();
+    return response({ok:true,type:mediaType,url:imageUrl,bytes:imageData.byteLength});
+  }
 
   if (path === "/api/auth/logout" && request.method === "POST") {
     const token = bearer(request);
@@ -794,7 +833,7 @@ async function handle(request, env) {
           AND unixepoch(s.expires_at)>unixepoch('now')
           AND s.last_seen_at>=datetime('now','-30 seconds')) THEN presence
         ELSE 'offline' END AS presence,
-      profile_visibility,history_visibility
+      profile_visibility,history_visibility,profile_border
       FROM profiles WHERE friend_tag=? COLLATE NOCASE`).bind(tag).first();
     if (!target) return fail("Profil tidak ditemukan.",404);
     const areFriends = target.user_id === user.id || await isFriend(env,user.id,target.user_id);
@@ -815,21 +854,19 @@ async function handle(request, env) {
     const data = await body(request) || {};
     const displayName = cleanText(data.displayName ?? user.display_name,40);
     const bio = cleanText(data.bio ?? user.bio,240);
-    const avatarUrl = data.avatarUrl ?? user.avatar_url ?? "";
-    const coverUrl = data.coverUrl ?? user.cover_url ?? "";
-    const avatarFrame = cleanText(data.avatarFrame ?? user.avatar_frame ?? "classic",24);
+    const avatarUrl = data.avatarUrl ?? user.avatar_url;
+    const coverUrl = data.coverUrl ?? user.cover_url;
     const profileVisibility = data.profileVisibility ?? user.profile_visibility;
     const historyVisibility = data.historyVisibility ?? user.history_visibility;
-    const avatarValid = typeof avatarUrl === "string" && avatarUrl.length <= 125000 && isSafeImageUrl(avatarUrl);
-    const coverValid = typeof coverUrl === "string" && coverUrl.length <= 235000 && isSafeImageUrl(coverUrl);
-    if (!displayName || !avatarValid || !coverValid || !AVATAR_FRAME_IDS.has(avatarFrame) ||
+    const profileBorder = data.profileBorder ?? user.profile_border ?? "aurora";
+    const validBorders = new Set(["aurora","neon","ember","royal","ocean","forest","moon"]);
+    const safeProfileImage = value => isSafeImageUrl(value) || /^\/api\/profile-media\/[0-9a-f-]{36}$/i.test(String(value||""));
+    if (!displayName || !safeProfileImage(avatarUrl) || !safeProfileImage(coverUrl) || !validBorders.has(profileBorder) ||
       !["public","friends","private"].includes(profileVisibility) ||
-      !["public","friends","private"].includes(historyVisibility)) {
-      return fail("Data profil tidak valid. Foto harus JPG, PNG, atau WebP dan akan dikompres otomatis sebelum disimpan.");
-    }
-    await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,avatar_frame=?,profile_visibility=?,history_visibility=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .bind(displayName,bio,avatarUrl,coverUrl,avatarFrame,profileVisibility,historyVisibility,user.id).run();
-    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
+      !["public","friends","private"].includes(historyVisibility)) return fail("Data profil tidak valid.");
+    await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,profile_visibility=?,history_visibility=?,profile_border=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .bind(displayName,bio,avatarUrl,coverUrl,profileVisibility,historyVisibility,profileBorder,user.id).run();
+    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?").bind(user.id).first();
     return response({ user:profile });
   }
 
