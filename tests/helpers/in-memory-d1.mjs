@@ -10,7 +10,9 @@ const migrationPaths=[
   "0005_dm_read_receipts.sql",
   "0006_dm_message_reactions.sql",
   "0007_google_oauth_accounts.sql",
-  "0008_unique_oauth_account_per_user.sql"
+  "0008_unique_oauth_account_per_user.sql",
+  "0009_profile_avatar_frames.sql",
+  "0010_profile_media_and_rtc_signals.sql"
 ];
 
 export function createInMemoryD1({migrations=migrationPaths}={}){
