@@ -2624,14 +2624,19 @@ function createRoomDialog(){$("#modal").innerHTML='<div class="auth-overlay" id=
 async function joinRoom(id,invite="",newToken=null,historyMode="push"){
   try{
     await loadRoomRtcConfig();
-    if(invite)await api("/rooms/"+id+"/join",{method:"POST",body:JSON.stringify({inviteToken:invite})});
+    let rtcSignalCursor=null;
+    if(invite){
+      const joined=await api("/rooms/"+id+"/join",{method:"POST",body:JSON.stringify({inviteToken:invite})});
+      if(Number.isSafeInteger(Number(joined.rtcSignalCursor)))rtcSignalCursor=Number(joined.rtcSignalCursor);
+    }
     const r=await api("/rooms/"+id);
+    if(rtcSignalCursor===null&&Number.isSafeInteger(Number(r.rtcSignalCursor)))rtcSignalCursor=Number(r.rtcSignalCursor);
     stopRoom();S.room=r.room;S.room.inviteToken=newToken||invite;
     S.cursor=Math.max(0,...(r.events||[]).map(x=>x.id));S.screen="room";
     renderRoom(S.room);
     if(historyMode==="push")setAppHistory("room",id,S.room.visibility==="private"?S.room.inviteToken:null);
     else if(historyMode==="replace")setAppHistory("room",id,S.room.visibility==="private"?S.room.inviteToken:null,true);
-    pollRoom();
+    pollRoom(rtcSignalCursor);
   }catch(e){notice(e.message)}
 }
 function renderRoom(r){
@@ -2984,7 +2989,7 @@ function ensureRoomPeer(member){
   return record;
 }
 async function startRoomOffer(peerId,record,iceRestart=false){
-  if(!record||record.makingOffer||(!iceRestart&&record.offerStarted)||record.pc.signalingState!=="stable"||!S.rtcSignalReady)return;
+  if(!record||!shouldInitiateRoomOffer(peerId)||record.makingOffer||(!iceRestart&&record.offerStarted)||record.pc.signalingState!=="stable"||!S.rtcSignalReady)return;
   record.makingOffer=true;record.offerStarted=true;
   try{
     const offer=await record.pc.createOffer(iceRestart?{iceRestart:true}:undefined);
@@ -3155,11 +3160,13 @@ async function pollRoomRtcSignals(){
     updateRoomAudioUI();
   }finally{S.rtcSignalBusy=false}
 }
-async function startRoomRtcSignalPolling(){
+async function startRoomRtcSignalPolling(initialCursor=null){
   if(!S.room||S.rtcSignalStarting||S.rtcSignalReady)return;
   const roomId=S.room.id;S.rtcSignalStarting=true;
   try{
-    const baseline=await api("/rooms/"+encodeURIComponent(roomId)+"/rtc-signals");
+    const baseline=initialCursor!==null&&Number.isSafeInteger(Number(initialCursor))
+      ?{cursor:Number(initialCursor)}
+      :await api("/rooms/"+encodeURIComponent(roomId)+"/rtc-signals");
     if(S.room?.id!==roomId)return;
     S.rtcSignalCursor=Math.max(0,Number(baseline.cursor)||0);
     S.rtcSignalReady=true;
@@ -3177,7 +3184,7 @@ async function startRoomRtcSignalPolling(){
     const status=$("#roomAudioStatus");
     if(status)status.textContent="Signaling audio gagal dimulai: "+S.rtcSignalLastError;
     console.warn("WatchTogether D1 signal bootstrap failed",error);
-    setTimeout(()=>{if(S.room?.id===roomId&&!S.rtcSignalReady)void startRoomRtcSignalPolling()},2200);
+    setTimeout(()=>{if(S.room?.id===roomId&&!S.rtcSignalReady)void startRoomRtcSignalPolling(initialCursor)},2200);
   }finally{S.rtcSignalStarting=false}
 }
 function connectRoomSocket(){
@@ -3229,11 +3236,11 @@ function connectRoomSocket(){
     S.roomSocketRetry=setTimeout(()=>connectRoomSocket(),delay);
   };
 }
-function pollRoom(){
+function pollRoom(initialCursor=null){
   clearInterval(S.poll);clearInterval(S.memberPoll);
   roomMessages();members();
   setRoomPollInterval(1600);setMemberPollInterval(5000);
-  void startRoomRtcSignalPolling();
+  void startRoomRtcSignalPolling(initialCursor);
   connectRoomSocket();
 }
 function playbackTargetSeconds(seconds,state,createdAt){

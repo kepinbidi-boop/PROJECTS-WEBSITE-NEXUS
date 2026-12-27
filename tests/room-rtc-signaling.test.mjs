@@ -31,3 +31,40 @@ test("RTC signaling validates destination membership before writing a signal",()
   assert.ok(memberCheck>=0);
   assert.ok(insert>memberCheck,"signal insertion must happen after recipient membership is checked");
 });
+
+test("new public-room members capture the RTC cursor before peers are notified",()=>{
+  const start=api.indexOf('if (!action && request.method === "GET")');
+  const end=api.indexOf('if (action === "join" && request.method === "POST")',start);
+  const route=api.slice(start,end);
+  const cursor=route.indexOf('SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals');
+  const notify=route.indexOf('notifyRoom(env,roomId,"member.joined"');
+  assert.ok(cursor>=0&&notify>cursor,"cursor must be captured before notifying existing room members");
+  assert.match(route,/events:\(events\.results \|\| \[\]\)\.reverse\(\),rtcSignalCursor/);
+});
+
+test("private-room joins return a cursor captured before notifying existing peers",()=>{
+  const start=api.indexOf('if (action === "join" && request.method === "POST")');
+  const end=api.indexOf('const membership = await roomMember(env,roomId,user.id);',start);
+  const route=api.slice(start,end);
+  const cursor=route.indexOf('SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals');
+  const notify=route.indexOf('notifyRoom(env,roomId,"member.joined"');
+  assert.ok(cursor>=0&&notify>cursor);
+  assert.match(route,/return response\(\{ok:true,rtcSignalCursor\}\)/);
+});
+
+test("the client polls from the server cursor instead of skipping signals sent during join",()=>{
+  assert.match(web,/let rtcSignalCursor=null;/);
+  assert.match(web,/pollRoom\(rtcSignalCursor\)/);
+  assert.match(web,/function pollRoom\(initialCursor=null\)/);
+  assert.match(web,/async function startRoomRtcSignalPolling\(initialCursor=null\)/);
+  assert.match(web,/initialCursor!==null&&Number\.isSafeInteger\(Number\(initialCursor\)\)/);
+  assert.match(web,/startRoomRtcSignalPolling\(initialCursor\)/);
+});
+
+test("only the deterministic room peer initiates an SDP offer",()=>{
+  const start=web.indexOf("async function startRoomOffer");
+  const end=web.indexOf("\nfunction reconcileRoomPeers",start);
+  const offer=web.slice(start,end);
+  assert.match(offer,/!shouldInitiateRoomOffer\(peerId\)/);
+  assert.match(web,/function shouldInitiateRoomOffer\(peerId\)/);
+});
