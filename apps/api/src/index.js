@@ -1523,7 +1523,16 @@ export default {
       for (const [key,value] of Object.entries(corsHeaders)) headers.set(key,value);
       return new Response(result.body,{status:result.status,headers});
     } catch (error) {
-      console.error(JSON.stringify({event:"api_error",message:error instanceof Error ? error.message : "unknown"}));
+      const message=error instanceof Error ? error.message : "unknown";
+      console.error(JSON.stringify({event:"api_error",path:pathname,message}));
+      // Keep the general API error opaque, but expose a narrowly scoped RTC diagnostic
+      // so audio signaling failures can be fixed from their actual D1/Worker cause.
+      if(pathname.includes("/rtc-signals")){
+        const diagnostic=String(message).replace(/[\\r\\n]/g," ").slice(0,220);
+        return new Response(JSON.stringify({error:"RTC signaling server error: "+diagnostic}),{
+          status:500,headers:{"content-type":"application/json; charset=utf-8",...corsHeaders}
+        });
+      }
       const out = response({error:"Terjadi kesalahan pada server. Coba lagi."},500,corsHeaders);
       return out;
     }
