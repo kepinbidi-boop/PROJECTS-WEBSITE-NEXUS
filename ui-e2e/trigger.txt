@@ -17,3 +17,5 @@ retry-room-e2e-typed-submit-and-browser-notifications
 service-worker-notifications-android-regression
 retry-service-worker-after-html-module-delimiter-fix
 room-membership-stats-finalizer-regression
+
+UI E2E voice update: Chromium runs with a synthetic microphone and explicit microphone permissions; two separate desktop/mobile sessions activate mic/listen and assert connected ICE, remote audio tracks, and inbound/outbound audio RTP packets. This is synthetic browser media only, not physical Android microphone QA.

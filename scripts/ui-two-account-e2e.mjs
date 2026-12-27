@@ -31,6 +31,7 @@ async function newPage(role,viewport){
     deviceScaleFactor:viewport.width<=500?2:1
   });
   browserContexts.push(context);
+  await context.grantPermissions(["microphone"],{origin:baseUrl});
   const page=await context.newPage();
   browserPages.push(page);
   page.on("pageerror",error=>console.error("BROWSER_PAGE_ERROR",role,error.message));
@@ -137,6 +138,76 @@ async function testDmFlow(hostPage,guestPage,host,guest){
   console.log("PASS  private DM bubble theme changes and persists locally");
 }
 
+async function testRoomVoice(hostPage,guestPage){
+  for(const [role,page] of [["desktop host",hostPage],["mobile guest",guestPage]]){
+    await page.locator("#roomMicToggle").waitFor({state:"visible",timeout:10000});
+    await page.locator("#roomMicToggle").click();
+    await page.locator("#roomListenToggle").click();
+    await page.waitForFunction(()=>!!window.S&&S.audioMicOn&&S.audioListen,{timeout:10000});
+    console.log("PASS  "+role+" microphone and listening toggles activated");
+  }
+
+  const assertVoice=async(page,role)=>{
+    await page.waitForFunction(async()=>{
+      if(!window.S||!S.audioMicOn||!S.audioListen)return false;
+      const peers=[...S.audioPeers.values()];
+      if(peers.length!==1)return false;
+      const record=peers[0],pc=record.pc;
+      if(pc.connectionState!=="connected"||pc.iceConnectionState!=="connected")return false;
+      const tracks=record.audio?.srcObject?.getAudioTracks?.()||[];
+      if(!tracks.some(track=>track.readyState==="live"))return false;
+      const stats=await pc.getStats();
+      let sent=0,received=0;
+      stats.forEach(item=>{
+        if(item.type==="outbound-rtp"&&(item.kind==="audio"||item.mediaType==="audio"))sent+=Number(item.packetsSent||0);
+        if(item.type==="inbound-rtp"&&(item.kind==="audio"||item.mediaType==="audio"))received+=Number(item.packetsReceived||0);
+      });
+      return sent>0&&received>0;
+    },null,{timeout:45000,polling:500});
+
+    const result=await page.evaluate(async()=>{
+      return await Promise.all([...S.audioPeers.entries()].map(async([peerId,record])=>{
+        const stats=await record.pc.getStats();
+        let outboundPackets=0,inboundPackets=0,outboundBytes=0,inboundBytes=0;
+        stats.forEach(item=>{
+          if(item.type==="outbound-rtp"&&(item.kind==="audio"||item.mediaType==="audio")){
+            outboundPackets+=Number(item.packetsSent||0);outboundBytes+=Number(item.bytesSent||0);
+          }
+          if(item.type==="inbound-rtp"&&(item.kind==="audio"||item.mediaType==="audio")){
+            inboundPackets+=Number(item.packetsReceived||0);inboundBytes+=Number(item.bytesReceived||0);
+          }
+        });
+        return {
+          peerId,
+          connectionState:record.pc.connectionState,
+          iceConnectionState:record.pc.iceConnectionState,
+          signalingState:record.pc.signalingState,
+          sentDescriptions:record.sentDescriptions||0,
+          receivedDescriptions:record.receivedDescriptions||0,
+          sentCandidates:record.sentCandidates||0,
+          receivedCandidates:record.receivedCandidates||0,
+          remoteAudioTracks:record.audio?.srcObject?.getAudioTracks?.().map(track=>({readyState:track.readyState,muted:track.muted}))||[],
+          outboundPackets,outboundBytes,inboundPackets,inboundBytes,
+          lastSignalError:record.lastSignalError||""
+        };
+      }));
+    });
+    assert.equal(result.length,1,role+" should have exactly one remote peer");
+    const peer=result[0];
+    assert.equal(peer.connectionState,"connected",role+" peer connection");
+    assert.equal(peer.iceConnectionState,"connected",role+" ICE connection");
+    assert.ok(peer.remoteAudioTracks.some(track=>track.readyState==="live"),role+" remote audio track");
+    assert.ok(peer.outboundPackets>0,role+" outbound RTP packets");
+    assert.ok(peer.inboundPackets>0,role+" inbound RTP packets");
+    console.log("PASS  "+role+" bidirectional WebRTC audio media",JSON.stringify(peer));
+  };
+
+  await Promise.all([
+    assertVoice(hostPage,"desktop host"),
+    assertVoice(guestPage,"mobile guest")
+  ]);
+}
+
 async function testPublicRoomChat(hostPage,guestPage,host,guest){
   const title=`Local browser room ${nonce}`;
   await hostPage.locator("#topCreate").click();
@@ -190,7 +261,7 @@ async function testPublicRoomChat(hostPage,guestPage,host,guest){
   console.log("PASS  public room is created from UI and joined by the second browser");
   console.log("PASS  two-browser room chat delivers messages in both directions through Worker polling fallback");
   console.log("PASS  mobile room layout has no horizontal overflow",JSON.stringify(mobileWidth));
-
+  await testRoomVoice(hostPage,guestPage);
   await api(`/api/rooms/${encodeURIComponent(roomId)}/close`,{method:"POST",token:host.token,body:{}});
 }
 
@@ -211,7 +282,13 @@ async function verifyMobileLayout(page){
 }
 
 try{
-  browser=await chromium.launch({headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+  browser=await chromium.launch({headless:true,args:[
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    "--autoplay-policy=no-user-gesture-required"
+  ]});
   const hostPage=await newPage("desktop-host",{width:1440,height:900});
   const guestPage=await newPage("mobile-guest",{width:390,height:844});
 
@@ -248,7 +325,22 @@ try{
       dmFriends:document.querySelectorAll(".dm-friend").length,
       dmBubbles:document.querySelectorAll(".dm-bubble").length,
       viewport:innerWidth,
-      documentWidth:document.documentElement.scrollWidth
+      documentWidth:document.documentElement.scrollWidth,
+      audioMicOn:!!window.S?.audioMicOn,
+      audioListen:!!window.S?.audioListen,
+      rtcSignalSent:window.S?.rtcSignalSent??null,
+      rtcSignalReceived:window.S?.rtcSignalReceived??null,
+      rtcSignalErrors:window.S?.rtcSignalErrors??null,
+      peers:[...(window.S?.audioPeers?.values?.()||[])].map(record=>({
+        connectionState:record.pc?.connectionState,
+        iceConnectionState:record.pc?.iceConnectionState,
+        signalingState:record.pc?.signalingState,
+        sentDescriptions:record.sentDescriptions,
+        receivedDescriptions:record.receivedDescriptions,
+        sentCandidates:record.sentCandidates,
+        receivedCandidates:record.receivedCandidates,
+        lastSignalError:record.lastSignalError
+      }))
     })).catch(e=>({error:e.message}));
     console.error("LOCAL_UI_DIAGNOSTICS",index+1,JSON.stringify(diagnostics));
   }
