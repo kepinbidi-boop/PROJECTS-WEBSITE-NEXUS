@@ -345,7 +345,7 @@ try{
     fullPage:true
   }).catch(()=>{})));
   for(const [index,page] of browserPages.entries()){
-    const diagnostics=await page.evaluate(()=>({
+    const diagnostics=await page.evaluate(async()=>({
       url:location.href,
       authVisible:!document.querySelector("#auth")?.classList.contains("hidden"),
       activeScreen:document.querySelector("[data-screen].active")?.dataset.screen||null,
