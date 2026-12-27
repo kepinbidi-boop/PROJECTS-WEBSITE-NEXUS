@@ -2175,6 +2175,7 @@ function profileStats(r){
 }
 async function compressProfileImage(file,type){
   if(!file||!file.type?.startsWith("image/"))throw new Error("Pilih file gambar yang valid.");
+  if(file.size>20*1024*1024)throw new Error("Ukuran foto asli maksimal 20 MB sebelum kompresi.");
   const maxWidth=type==="avatar"?640:1600,maxHeight=type==="avatar"?640:720;
   let bitmap;
   if("createImageBitmap" in window)bitmap=await createImageBitmap(file);
