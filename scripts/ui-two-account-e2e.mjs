@@ -241,6 +241,15 @@ async function testRoomVoice(hostPage,guestPage){
           }:null,
           transceiverDirection:record.transceiver?.direction||null,
           transceiverCurrentDirection:record.transceiver?.currentDirection||null,
+          transceivers:record.pc.getTransceivers().map(t=>({
+            mid:t.mid,direction:t.direction,currentDirection:t.currentDirection,
+            senderTrackId:t.sender.track?.id||null,
+            senderTrackReadyState:t.sender.track?.readyState||null,
+            senderTrackEnabled:t.sender.track?.enabled??null,
+            receiverTrackId:t.receiver.track?.id||null,
+            receiverTrackReadyState:t.receiver.track?.readyState||null
+          })),
+          localMicTrackIds:typeof S!=="undefined"?(S.localAudioStream?.getAudioTracks?.()||[]).map(t=>({id:t.id,readyState:t.readyState,enabled:t.enabled})):[],
           localSdpAudioDirections:(record.pc.localDescription?.sdp.match(/^a=(sendrecv|sendonly|recvonly|inactive)$/gm)||[]),
           remoteSdpAudioDirections:(record.pc.remoteDescription?.sdp.match(/^a=(sendrecv|sendonly|recvonly|inactive)$/gm)||[]),
           outboundPackets,outboundBytes,inboundPackets,inboundBytes,
@@ -413,7 +422,15 @@ try{
         receivedDescriptions:record.receivedDescriptions,
         sentCandidates:record.sentCandidates,
         receivedCandidates:record.receivedCandidates,
-        lastSignalError:record.lastSignalError
+        lastSignalError:record.lastSignalError,
+        transceivers:record.pc?.getTransceivers?.().map(t=>({
+          mid:t.mid,direction:t.direction,currentDirection:t.currentDirection,
+          senderTrackId:t.sender.track?.id||null,
+          senderTrackReadyState:t.sender.track?.readyState||null,
+          senderTrackEnabled:t.sender.track?.enabled??null,
+          receiverTrackId:t.receiver.track?.id||null,
+          receiverTrackReadyState:t.receiver.track?.readyState||null
+        }))||[]
       }))
     })).catch(e=>({error:e.message}));
     console.error("LOCAL_UI_DIAGNOSTICS",index+1,JSON.stringify(diagnostics));

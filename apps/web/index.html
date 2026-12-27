@@ -3034,7 +3034,9 @@ async function handleRoomSignal(peerId,signal){
   const pc=record.pc;
   try{
     if(signal.type==="renegotiate"){
-      if(shouldInitiateRoomOffer(peerId)){
+      // The active offer already carries the mic state of both peers. Do not
+      // queue a second offer for a request that raced with that negotiation.
+      if(shouldInitiateRoomOffer(peerId)&&!record.makingOffer&&pc.signalingState==="stable"){
         record.pendingRenegotiation=true;
         maybeStartRoomRenegotiation(peerId,record);
       }
