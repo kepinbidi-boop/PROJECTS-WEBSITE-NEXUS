@@ -856,19 +856,48 @@ async function handle(request, env) {
     const data = await body(request) || {};
     const displayName = cleanText(data.displayName ?? user.display_name,40);
     const bio = cleanText(data.bio ?? user.bio,240);
-    const avatarUrl = data.avatarUrl ?? user.avatar_url;
-    const coverUrl = data.coverUrl ?? user.cover_url;
     const profileVisibility = data.profileVisibility ?? user.profile_visibility;
     const historyVisibility = data.historyVisibility ?? user.history_visibility;
-    const profileBorder = data.profileBorder ?? user.profile_border ?? "aurora";
-    const validBorders = new Set(["aurora","neon","ember","royal","ocean","forest","moon"]);
-    const safeProfileImage = value => isSafeImageUrl(value) || /^\/api\/profile-media\/[0-9a-f-]{36}$/i.test(String(value||""));
-    if (!displayName || !safeProfileImage(avatarUrl) || !safeProfileImage(coverUrl) || !validBorders.has(profileBorder) ||
+    const avatarFrame = data.avatarFrame ?? user.avatar_frame ?? "classic";
+    const validFrames = new Set(["classic","bronze","silver","gold","emerald","royal","mythic"]);
+    if (!displayName || !validFrames.has(avatarFrame) ||
       !["public","friends","private"].includes(profileVisibility) ||
       !["public","friends","private"].includes(historyVisibility)) return fail("Data profil tidak valid.");
-    await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,profile_visibility=?,history_visibility=?,profile_border=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .bind(displayName,bio,avatarUrl,coverUrl,profileVisibility,historyVisibility,profileBorder,user.id).run();
-    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?").bind(user.id).first();
+    const saveProfileImage = async (value,mediaType,maxBytes) => {
+      const input=typeof value==="string"?value:"";
+      if(input===""){
+        await env.DB.prepare("DELETE FROM profile_media WHERE user_id=? AND media_type=?").bind(user.id,mediaType).run();
+        return "";
+      }
+      const prefix="data:image/webp;base64,";
+      if(input.startsWith(prefix)){
+        const base64=input.slice(prefix.length);
+        if(!base64||base64.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))throw new Error("Format gambar WebP tidak valid.");
+        const estimatedBytes=Math.floor(base64.length*3/4)-(base64.endsWith("==")?2:base64.endsWith("=")?1:0);
+        if(estimatedBytes>maxBytes)throw new Error("Gambar melebihi batas ukuran setelah kompresi.");
+        let binary;
+        try{binary=atob(base64)}catch{throw new Error("Data gambar tidak dapat dibaca.")}
+        if(binary.length<12||binary.slice(0,4)!=="RIFF"||binary.slice(8,12)!=="WEBP")throw new Error("File bukan gambar WebP yang valid.");
+        const bytes=Uint8Array.from(binary,character=>character.charCodeAt(0));
+        const mediaId=crypto.randomUUID();
+        await env.DB.prepare(`INSERT INTO profile_media(media_id,user_id,media_type,content_type,image_data,file_size)
+          VALUES(?,?,?,'image/webp',?,?)
+          ON CONFLICT(user_id,media_type) DO UPDATE SET media_id=excluded.media_id,content_type=excluded.content_type,
+          image_data=excluded.image_data,file_size=excluded.file_size,updated_at=CURRENT_TIMESTAMP`)
+          .bind(mediaId,user.id,mediaType,bytes.buffer,bytes.byteLength).run();
+        return "/api/profile-media/"+mediaId;
+      }
+      if(isSafeImageUrl(input)||/^\/api\/profile-media\/[0-9a-f-]{36}$/i.test(input))return input;
+      throw new Error("Gambar profil tidak valid.");
+    };
+    let avatarUrl,coverUrl;
+    try{
+      avatarUrl=await saveProfileImage(data.avatarUrl??user.avatar_url,"avatar",65*1024);
+      coverUrl=await saveProfileImage(data.coverUrl??user.cover_url,"cover",150*1024);
+    }catch(error){return fail(error?.message||"Gagal menyimpan gambar profil.",400)}
+    await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,profile_visibility=?,history_visibility=?,avatar_frame=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .bind(displayName,bio,avatarUrl,coverUrl,profileVisibility,historyVisibility,avatarFrame,user.id).run();
+    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?").bind(user.id).first();
     return response({ user:profile });
   }
 
