@@ -29,3 +29,5 @@ UI E2E fix: read the app's lexical global S variable rather than window.S when a
 UI E2E media update: feed a continuous 440 Hz synthetic WAV into both Chromium fake microphones and log raw WebRTC sender track/currentDirection plus RTP stats for diagnosis.
 
 UI E2E update: verify microphone activation triggers a second SDP negotiation and two-way RTP audio using deterministic synthetic 440 Hz audio on both peers.
+
+Apply every numbered D1 migration in the isolated test database before asserting RTC renegotiation support.
