@@ -2073,7 +2073,7 @@ function profileStats(r){
   ];
   const earned=badgeRules.filter(b=>b.earned).length;
   if(badgesBox)badgesBox.innerHTML=badgeRules.map(b=>'<article class="profile-achievement '+(b.earned?"earned":"locked")+'"><div class="profile-achievement-icon">'+b.icon+'</div><div class="profile-achievement-copy"><strong>'+b.title+'</strong><small>'+b.desc+'</small></div><span class="profile-achievement-state">'+(b.earned?"✓":"LOCKED")+'</span></article>').join("");
-  const next=badgeRules.filter(b=>!b.earned).sort((a,b)=>(a.goal-a.progress)-(b.goal-b.progress))[0];
+  const next=badgeRules.filter(b=>!b.earned).sort((a,b)=>Math.min(1,b.progress/b.goal)-Math.min(1,a.progress/a.goal))[0];
   if(milestoneBox){
     if(next){
       const value=Math.min(100,Math.round(next.progress/next.goal*100));
