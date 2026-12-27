@@ -198,6 +198,8 @@ async function testRoomVoice(hostPage,guestPage){
       if(peers.length!==1)return false;
       const record=peers[0],pc=record.pc;
       if(pc.connectionState!=="connected"||pc.iceConnectionState!=="connected")return false;
+      if(pc.signalingState!=="stable")return false;
+      if((record.sentDescriptions||0)<2||(record.receivedDescriptions||0)<2)return false;
       const tracks=record.audio?.srcObject?.getAudioTracks?.()||[];
       if(!tracks.some(track=>track.readyState==="live"))return false;
       const stats=await pc.getStats();
@@ -239,6 +241,8 @@ async function testRoomVoice(hostPage,guestPage){
           }:null,
           transceiverDirection:record.transceiver?.direction||null,
           transceiverCurrentDirection:record.transceiver?.currentDirection||null,
+          localSdpAudioDirections:(record.pc.localDescription?.sdp.match(/^a=(sendrecv|sendonly|recvonly|inactive)$/gm)||[]),
+          remoteSdpAudioDirections:(record.pc.remoteDescription?.sdp.match(/^a=(sendrecv|sendonly|recvonly|inactive)$/gm)||[]),
           outboundPackets,outboundBytes,inboundPackets,inboundBytes,
           rawAudioStats:[...stats.values()].filter(item=>item.type.includes("rtp")).map(item=>({
             id:item.id,type:item.type,kind:item.kind,mediaType:item.mediaType,
