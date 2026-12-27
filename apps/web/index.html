@@ -2814,21 +2814,22 @@ async function loadRoomRtcConfig(){
   roomRtcConfigPromise=(async()=>{roomRtcLastResult="Memuat konfigurasi TURN";
     try{
       const result=await api("/rtc/ice-servers");
-      const remote=Array.isArray(result.iceServers)?result.iceServers.filter(server=>{
-        if(!server||typeof server!=="object")return false;
+      const remote=Array.isArray(result.iceServers)?result.iceServers.map(server=>{
+        if(!server||typeof server!=="object"||!server.username||!server.credential)return null;
         const urls=Array.isArray(server.urls)?server.urls:[server.urls];
-        return urls.some(url=>typeof url==="string"&&/^(turn|turns):/i.test(url))&&
-          !!server.username&&!!server.credential;
-      }):[];
+        const turnUrls=urls.filter(url=>typeof url==="string"&&/^(turn|turns):/i.test(url));
+        if(!turnUrls.length)return null;
+        return {...server,urls:turnUrls.length===1?turnUrls[0]:turnUrls};
+      }).filter(Boolean):[];
       if(!remote.length)throw new Error("TURN relay tidak tersedia dari server.");
-      const merged=[...remote,...ROOM_RTC_CONFIG.iceServers];
       const seen=new Set();
-      ROOM_RTC_CONFIG.iceServers=merged.filter(server=>{
+      ROOM_RTC_CONFIG.iceServers=remote.filter(server=>{
         const key=JSON.stringify(server);
         if(seen.has(key))return false;
         seen.add(key);return true;
       });
-      roomRtcTurnReady=true;roomRtcLastResult="TURN siap · "+remote.length+" konfigurasi relay";
+      ROOM_RTC_CONFIG.iceTransportPolicy="relay";
+      roomRtcTurnReady=true;roomRtcLastResult="TURN relay aktif · mode relay-only · "+remote.length+" server";
       return true;
     }catch(error){
       console.warn("TURN relay unavailable; using STUN fallback only.",error);
@@ -2843,7 +2844,18 @@ function sendRoomWire(data){
   if(!socket||socket.readyState!==WebSocket.OPEN)return false;
   try{socket.send(JSON.stringify(data));return true}catch{return false}
 }
-function sendRoomSignal(peerId,signal){return sendRoomWire({type:"rtc.signal",toUserId:String(peerId),signal})}
+function sendRoomSignal(peerId,signal){
+  const record=S.audioPeers.get(String(peerId));
+  const sent=sendRoomWire({type:"rtc.signal",toUserId:String(peerId),signal});
+  if(record){
+    if(sent){
+      if(signal.type==="description")record.sentDescriptions=(record.sentDescriptions||0)+1;
+      if(signal.type==="candidate")record.sentCandidates=(record.sentCandidates||0)+1;
+      record.lastSignalError="";
+    }else record.lastSignalError="WebSocket signaling belum OPEN";
+  }
+  return sent;
+}
 function roomMemberById(id){return (S.roomMembers||[]).find(member=>String(member.user_id)===String(id))||{user_id:String(id),display_name:"Teman"}}
 function updateRoomAudioUI(){
   const mic=$("#roomMicToggle"),listen=$("#roomListenToggle"),status=$("#roomAudioStatus"),connection=$("#roomAudioConnection"),members=$("#roomAudioMembers");
@@ -2855,9 +2867,21 @@ function updateRoomAudioUI(){
   if(connection){
     const states=peerRecords.map(item=>item.pc.iceConnectionState||item.pc.connectionState);
     const failed=states.includes("failed"),connecting=states.some(state=>["checking","new","disconnected"].includes(state));
-    connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room · "+roomRtcLastResult;
-    if(failed)connection.textContent+=" · P2P gagal: jaringan mungkin memerlukan TURN relay";
-    else if(connecting&&active===0)connection.textContent+=" · sedang mencari jalur audio";
+    const diagnostics=peerRecords.map(item=>{
+      const pc=item.pc;
+      return (item.member.display_name||"Teman")+": ICE "+pc.iceConnectionState+
+        " · PC "+pc.connectionState+" · SIG "+pc.signalingState+
+        " · gather "+pc.iceGatheringState+
+        " · local "+(pc.localDescription?.type||"—")+
+        " · remote "+(pc.remoteDescription?.type||"—")+
+        " · SDP "+(item.sentDescriptions||0)+"/"+(item.receivedDescriptions||0)+
+        " · cand "+(item.sentCandidates||0)+"/"+(item.receivedCandidates||0)+
+        (item.lastSignalError?" · "+item.lastSignalError:"");
+    });
+    connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room · "+roomRtcLastResult+
+      (diagnostics.length?" · "+diagnostics.join(" | "):" · menunggu peserta");
+    if(failed)connection.textContent+=" · ICE gagal: periksa jalur TURN";
+    else if(connecting&&active===0)connection.textContent+=" · sedang membangun koneksi";
   }
   if(members){
     const list=(S.roomMembers||[]);
@@ -2893,13 +2917,22 @@ function ensureRoomPeer(member){
   if(existing){existing.member=member;return existing}
   if(S.audioPeers.size>=5){const status=$("#roomAudioConnection");if(status)status.textContent="Audio P2P dibatasi untuk grup kecil (maks. 6 orang termasuk kamu)";return null}
   const pc=new RTCPeerConnection(ROOM_RTC_CONFIG);
-  const record={pc,member,transceiver:null,audio:null,pendingCandidates:[],makingOffer:false,offerStarted:false};
+  const selfId=String(S.me?.user_id||S.me?.id||"");
+  const record={pc,member,transceiver:null,audio:null,pendingCandidates:[],makingOffer:false,offerStarted:false,
+    polite:selfId.localeCompare(peerId)>0,isSettingRemoteAnswerPending:false,ignoreOffer:false,
+    sentDescriptions:0,receivedDescriptions:0,sentCandidates:0,receivedCandidates:0,lastSignalError:""};
+  pc.onnegotiationneeded=()=>{void startRoomOffer(peerId,record)};
+
   try{
     record.transceiver=pc.addTransceiver("audio",{direction:"sendrecv"});
     const track=S.localAudioStream?.getAudioTracks?.()[0];
     if(track)record.transceiver.sender.replaceTrack(track).catch(()=>{});
   }catch{}
-  pc.onicecandidate=event=>{if(event.candidate)sendRoomSignal(peerId,{type:"candidate",candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate})};
+  pc.onicecandidate=event=>{
+    if(event.candidate)sendRoomSignal(peerId,{type:"candidate",candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate});
+  };
+  pc.onicegatheringstatechange=()=>updateRoomAudioUI();
+  pc.onsignalingstatechange=()=>updateRoomAudioUI();
   pc.ontrack=event=>{
     const stream=event.streams?.[0]||new MediaStream([event.track]);
     addRemoteRoomAudio(peerId,stream);
@@ -2922,21 +2955,25 @@ function ensureRoomPeer(member){
     }else if(status&&state==="disconnected")status.textContent="Jaringan terputus · mencoba menyambung ulang";
   };
   pc.onicecandidateerror=event=>{
-    const status=$("#roomAudioConnection");
-    if(status)status.textContent="ICE server error "+(event.errorCode||"")+" · "+(event.errorText||"cek jaringan");
+    record.lastSignalError="ICE "+(event.errorCode||"")+" · "+(event.url||"server tidak dikenal");
+    console.warn("WatchTogether ICE candidate error",{peerId,code:event.errorCode,text:event.errorText,url:event.url,turnReady:roomRtcTurnReady});
+    updateRoomAudioUI();
   };
   S.audioPeers.set(peerId,record);
   return record;
 }
 async function startRoomOffer(peerId,record,iceRestart=false){
-  if(!record||record.makingOffer||record.offerStarted||record.pc.signalingState!=="stable"||!S.roomSocket||S.roomSocket.readyState!==WebSocket.OPEN)return;
-  record.makingOffer=true;record.offerStarted=true;
+  if(!record||record.makingOffer||record.pc.signalingState!=="stable"||!S.roomSocket||S.roomSocket.readyState!==WebSocket.OPEN)return;
+  record.makingOffer=true;
   try{
     const offer=await record.pc.createOffer(iceRestart?{iceRestart:true}:undefined);
     await record.pc.setLocalDescription(offer);
-    if(!sendRoomSignal(peerId,{type:"description",description:record.pc.localDescription}))throw new Error("signaling belum tersambung");
-  }catch(error){record.offerStarted=false;const status=$("#roomAudioConnection");if(status)status.textContent="Gagal memulai audio dengan "+(record.member.display_name||"teman");}
-  finally{record.makingOffer=false}
+    if(!sendRoomSignal(peerId,{type:"description",description:record.pc.localDescription}))throw new Error("WebSocket signaling belum tersambung");
+    const status=$("#roomAudioStatus");if(status)status.textContent="Offer audio dikirim · "+(record.member.display_name||"teman")+" · menunggu jawaban";
+  }catch(error){
+    record.lastSignalError="Offer "+(error?.name||"Error")+" · "+(error?.message||"gagal").slice(0,100);
+    console.warn("WatchTogether offer failed",peerId,error);
+  }finally{record.makingOffer=false;updateRoomAudioUI()}
 }
 function reconcileRoomPeers(list){
   S.roomMembers=Array.isArray(list)?list:[];
@@ -2950,7 +2987,7 @@ function reconcileRoomPeers(list){
   for(const member of S.roomMembers){
     const id=String(member.user_id);if(id===String(S.me?.user_id||S.me?.id))continue;
     const record=ensureRoomPeer(member);
-    if(record&&String(S.room?.ownerId)===String(S.me?.user_id||S.me?.id))void startRoomOffer(id,record);
+    if(record)void startRoomOffer(id,record);
   }
   updateRoomAudioUI();
 }
@@ -2960,26 +2997,53 @@ async function handleRoomSignal(peerId,signal){
   const pc=record.pc;
   try{
     if(signal.type==="description"&&signal.description){
-      await pc.setRemoteDescription(signal.description);
-      for(const candidate of record.pendingCandidates.splice(0))try{await pc.addIceCandidate(candidate)}catch{}
-      if(signal.description.type==="offer"){
-        const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-        sendRoomSignal(peerId,{type:"description",description:pc.localDescription});
+      record.receivedDescriptions=(record.receivedDescriptions||0)+1;
+      const description=signal.description;
+      const readyForOffer=!record.makingOffer&&(pc.signalingState==="stable"||record.isSettingRemoteAnswerPending);
+      const offerCollision=description.type==="offer"&&!readyForOffer;
+      record.ignoreOffer=!record.polite&&offerCollision;
+      if(record.ignoreOffer){
+        record.lastSignalError="Offer collision diabaikan";
+        updateRoomAudioUI();
+        return;
+      }
+      if(offerCollision&&record.polite)await pc.setLocalDescription({type:"rollback"});
+      record.isSettingRemoteAnswerPending=description.type==="answer";
+      await pc.setRemoteDescription(description);
+      record.isSettingRemoteAnswerPending=false;
+      record.ignoreOffer=false;
+      for(const candidate of record.pendingCandidates.splice(0)){
+        try{await pc.addIceCandidate(candidate)}catch(error){record.lastSignalError="ICE candidate tertunda: "+(error?.message||"gagal")}
+      }
+      if(description.type==="offer"){
+        const answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if(!sendRoomSignal(peerId,{type:"description",description:pc.localDescription}))throw new Error("WebSocket gagal mengirim answer");
       }
     }else if(signal.type==="candidate"&&signal.candidate){
-      if(pc.remoteDescription)await pc.addIceCandidate(signal.candidate);
-      else record.pendingCandidates.push(signal.candidate);
+      record.receivedCandidates=(record.receivedCandidates||0)+1;
+      if(record.ignoreOffer)return;
+      if(pc.remoteDescription){
+        try{await pc.addIceCandidate(signal.candidate)}catch(error){record.lastSignalError="ICE candidate: "+(error?.message||"gagal")}
+      }else record.pendingCandidates.push(signal.candidate);
     }
+    updateRoomAudioUI();
   }catch(error){
-    const status=$("#roomAudioConnection");if(status)status.textContent="Signaling/WebRTC error: "+(error?.name||"Error")+" · "+(error?.message||"gagal negosiasi").slice(0,120);
-    const audioStatus=$("#roomAudioStatus");if(audioStatus)audioStatus.textContent="Negosiasi audio gagal · cek status koneksi";
+    record.lastSignalError="Signal "+(error?.name||"Error")+" · "+(error?.message||"gagal").slice(0,110);
     console.warn("WatchTogether WebRTC signaling failed",peerId,error);
+    const audioStatus=$("#roomAudioStatus");if(audioStatus)audioStatus.textContent=record.lastSignalError;
+    updateRoomAudioUI();
   }
+}
+function shouldInitiateRoomOffer(peerId){
+  const self=String(S.me?.user_id||S.me?.id||"");
+  return !!self&&!!peerId&&self.localeCompare(String(peerId))<0;
 }
 function handleRoomHello(peerId){
   const member=roomMemberById(peerId),record=ensureRoomPeer(member);
-  if(record&&String(S.room?.ownerId)===String(S.me?.user_id||S.me?.id))void startRoomOffer(String(peerId),record);
+  if(record)void startRoomOffer(String(peerId),record);
 }
+
 async function toggleRoomMic(){
   if(S.audioMicOn){await stopRoomMic();return}
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){notice("Mikrofon membutuhkan browser HTTPS yang mendukung WebRTC.");return}
