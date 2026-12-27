@@ -242,13 +242,19 @@ function cleanText(value, max) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 function isSafeImageUrl(value) {
-  if (!value) return true;
+  if (value == null || value === "") return true;
+  if (typeof value !== "string") return false;
+  if (value.startsWith("data:")) {
+    const match = /^data:image\\/webp;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+    return !!match && value.length <= 240000 && match[1].length % 4 === 0;
+  }
   try {
     const u = new URL(value);
     return (u.protocol === "https:" && ["images.unsplash.com","i.imgur.com","lh3.googleusercontent.com","avatars.githubusercontent.com","cdn.discordapp.com"].includes(u.hostname))
       || (u.protocol === "https:" && u.hostname.endsWith(".supabase.co"));
   } catch { return false; }
 }
+const AVATAR_FRAME_IDS = new Set(["classic","bronze","silver","gold","emerald","royal","mythic"]);
 function parseYouTube(value) {
   try {
     const url = new URL(value);
@@ -621,7 +627,7 @@ async function handle(request, env) {
     await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(userId).run();
     const session=await issueSession(userId,env);
     const profile=await env.DB.prepare(
-      "SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?"
+      "SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?"
     ).bind(userId).first();
     if(!profile)return response({error:"Profil akun tidak ditemukan."},500,{"Set-Cookie":clearCookie});
     return response({user:profile,...session,provider:"google"},200,{"Set-Cookie":clearCookie});
@@ -665,7 +671,7 @@ async function handle(request, env) {
       }
     }
     const session = await issueSession(id,env);
-    return response({ user: await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(id).first(), ...session },201);
+    return response({ user: await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(id).first(), ...session },201);
   }
 
   if (path === "/api/auth/login" && request.method === "POST") {
@@ -707,7 +713,7 @@ async function handle(request, env) {
     await clearAuthLimit(env.DB, accountBucket);
     await env.DB.prepare("UPDATE profiles SET presence='online',updated_at=CURRENT_TIMESTAMP WHERE user_id=?").bind(user.id).run();
     const session = await issueSession(user.id,env);
-    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
+    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
     return response({ user: profile, ...session });
   }
 
@@ -782,7 +788,7 @@ async function handle(request, env) {
   const profilePrefix = "/api/profiles/";
   if (path.startsWith(profilePrefix) && request.method === "GET") {
     const tag = decodeURIComponent(path.slice(profilePrefix.length));
-    const target = await env.DB.prepare(`SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,
+    const target = await env.DB.prepare(`SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,
       CASE WHEN presence='offline' THEN 'offline'
         WHEN EXISTS(SELECT 1 FROM sessions s WHERE s.user_id=profiles.user_id
           AND unixepoch(s.expires_at)>unixepoch('now')
@@ -809,18 +815,21 @@ async function handle(request, env) {
     const data = await body(request) || {};
     const displayName = cleanText(data.displayName ?? user.display_name,40);
     const bio = cleanText(data.bio ?? user.bio,240);
-    const avatarUrl = data.avatarUrl ?? user.avatar_url;
-    const coverUrl = data.coverUrl ?? user.cover_url;
-    const presence = data.presence ?? user.presence;
+    const avatarUrl = data.avatarUrl ?? user.avatar_url ?? "";
+    const coverUrl = data.coverUrl ?? user.cover_url ?? "";
+    const avatarFrame = cleanText(data.avatarFrame ?? user.avatar_frame ?? "classic",24);
     const profileVisibility = data.profileVisibility ?? user.profile_visibility;
     const historyVisibility = data.historyVisibility ?? user.history_visibility;
-    if (!displayName || !isSafeImageUrl(avatarUrl) || !isSafeImageUrl(coverUrl) ||
-      !["online","away","offline"].includes(presence) ||
+    const avatarValid = typeof avatarUrl === "string" && avatarUrl.length <= 125000 && isSafeImageUrl(avatarUrl);
+    const coverValid = typeof coverUrl === "string" && coverUrl.length <= 235000 && isSafeImageUrl(coverUrl);
+    if (!displayName || !avatarValid || !coverValid || !AVATAR_FRAME_IDS.has(avatarFrame) ||
       !["public","friends","private"].includes(profileVisibility) ||
-      !["public","friends","private"].includes(historyVisibility)) return fail("Data profil tidak valid. Gunakan URL HTTPS dari penyedia gambar yang didukung.");
-    await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,presence=?,profile_visibility=?,history_visibility=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
-      .bind(displayName,bio,avatarUrl,coverUrl,presence,profileVisibility,historyVisibility,user.id).run();
-    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
+      !["public","friends","private"].includes(historyVisibility)) {
+      return fail("Data profil tidak valid. Foto harus JPG, PNG, atau WebP dan akan dikompres otomatis sebelum disimpan.");
+    }
+    await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,avatar_frame=?,profile_visibility=?,history_visibility=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
+      .bind(displayName,bio,avatarUrl,coverUrl,avatarFrame,profileVisibility,historyVisibility,user.id).run();
+    const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility FROM profiles WHERE user_id=?").bind(user.id).first();
     return response({ user:profile });
   }
 
