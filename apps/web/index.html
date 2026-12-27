@@ -2443,8 +2443,16 @@ function ensureRoomPeer(member){
   pc.oniceconnectionstatechange=()=>{
     updateRoomAudioUI();
     const state=pc.iceConnectionState,status=$("#roomAudioConnection");
-    if(status&&state==="failed")status.textContent="ICE gagal · jalur langsung diblokir jaringan; TURN relay diperlukan";
-    else if(status&&state==="disconnected")status.textContent="Jaringan terputus · mencoba menyambung ulang";
+    if(status&&state==="failed"){
+      status.textContent="ICE gagal · mencoba fallback TURN relay dan restart ICE";
+      if(String(S.me?.user_id||S.me?.id).localeCompare(peerId)<0&&!record.relayFallbackTried){
+        record.relayFallbackTried=true;
+        try{pc.setConfiguration({...ROOM_RTC_CONFIG,iceTransportPolicy:"relay"});pc.restartIce();}
+        catch(error){if(status)status.textContent="Fallback relay gagal: "+(error?.message||"cek konfigurasi TURN");}
+        record.offerStarted=false;
+        setTimeout(()=>void startRoomOffer(peerId,record),250);
+      }
+    }else if(status&&state==="disconnected")status.textContent="Jaringan terputus · mencoba menyambung ulang";
   };
   pc.onicecandidateerror=event=>{
     const status=$("#roomAudioConnection");
