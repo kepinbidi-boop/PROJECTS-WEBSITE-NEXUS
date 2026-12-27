@@ -81,7 +81,7 @@ async function currentUser(request, env) {
   if (!token || token.length < 40) return null;
   const digest = await sha256(token);
   const row = await env.DB.prepare(`
-    SELECT u.id,u.id AS user_id,u.email,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,p.cover_url,
+    SELECT u.id,u.id AS user_id,u.email,p.username,p.friend_tag,p.display_name,p.bio,p.avatar_url,p.cover_url,p.avatar_frame,
            p.presence,p.profile_visibility,p.history_visibility,p.profile_border
     FROM sessions s
     JOIN users u ON u.id=s.user_id
@@ -244,9 +244,11 @@ function cleanText(value, max) {
 function isSafeImageUrl(value) {
   if (value == null || value === "") return true;
   if (typeof value !== "string") return false;
+  const dataPrefix = "data:image/webp;base64,";
   if (value.startsWith("data:")) {
-    const match = /^data:image\\/webp;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
-    return !!match && value.length <= 240000 && match[1].length % 4 === 0;
+    if (!value.startsWith(dataPrefix) || value.length > 240000) return false;
+    const encoded = value.slice(dataPrefix.length);
+    return encoded.length > 0 && encoded.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(encoded);
   }
   try {
     const u = new URL(value);
