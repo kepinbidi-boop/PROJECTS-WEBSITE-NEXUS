@@ -71,7 +71,7 @@ test("only the deterministic room peer initiates an SDP offer",()=>{
 });
 
 test("activating a microphone renegotiates the SDP with a single designated offerer",()=>{
-  assert.match(web,/record\.transceiver\.direction="sendrecv"/);
+  assert.match(web,/record\.transceiver\.direction=localTrack\?"sendrecv":"recvonly"/);
   assert.match(web,/requestRoomRenegotiation\(peerId,record\)/);
   assert.match(web,/signal\.type==="renegotiate"/);
   assert.match(web,/maybeStartRoomRenegotiation\(peerId,record\)/);

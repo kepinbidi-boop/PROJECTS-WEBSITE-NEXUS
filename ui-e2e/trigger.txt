@@ -35,3 +35,5 @@ Apply every numbered D1 migration in the isolated test database before asserting
 UI E2E assertion update: wait for the second SDP exchange to complete and both peer connections to return stable before evaluating live remote audio tracks and inbound/outbound RTP.
 
 UI E2E update: confirm the answering peer reattaches the active microphone track and uses sendrecv direction before generating the SDP answer.
+
+Fix RTC regression assertion to match centralized sender sync helper.
