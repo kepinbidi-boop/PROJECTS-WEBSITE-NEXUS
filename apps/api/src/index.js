@@ -1283,7 +1283,7 @@ async function handle(request, env) {
       if(!toUserId||toUserId===user.id||typeof signal!=="object"||!signal||!["description","candidate"].includes(signal.type)){
         return fail("Pesan signaling audio tidak valid.");
       }
-      const recipient=await roomMember(env.DB,roomId,toUserId);
+      const recipient=await roomMember(env,roomId,toUserId);
       if(!recipient)return fail("Teman tujuan tidak lagi berada di room.",409);
       if(signal.type==="description"&&(!signal.description||!["offer","answer"].includes(signal.description.type)||typeof signal.description.sdp!=="string"||signal.description.sdp.length>22000)){
         return fail("SDP audio tidak valid atau terlalu besar.");
