@@ -152,7 +152,7 @@ async function testRoomVoice(hostPage,guestPage){
     else await page.locator("#roomMicToggle").click();
     await page.waitForFunction(()=>{
       const toast=document.querySelector("#toast");
-      return !!window.S&&(S.audioMicOn||!!toast&&!toast.classList.contains("hidden"));
+      return typeof S!=="undefined"&&(S.audioMicOn||!!toast&&!toast.classList.contains("hidden"));
     },null,{timeout:6000}).catch(()=>{});
     const micState=await page.evaluate(()=>{
       const toast=document.querySelector("#toast");
@@ -170,13 +170,13 @@ async function testRoomVoice(hostPage,guestPage){
     if(!micState.audioMicOn)throw new Error(role+" microphone activation failed; permission="+permission+"; diagnostic="+JSON.stringify(micState));
     if(role==="mobile guest")await page.locator("#roomListenToggle").tap();
     else await page.locator("#roomListenToggle").click();
-    await page.waitForFunction(()=>!!window.S&&S.audioListen,{timeout:5000});
+    await page.waitForFunction(()=>typeof S!=="undefined"&&S.audioListen,{timeout:5000});
     console.log("PASS  "+role+" microphone and listening toggles activated; permission="+permission);
   }
 
   const assertVoice=async(page,role)=>{
     await page.waitForFunction(async()=>{
-      if(!window.S||!S.audioMicOn||!S.audioListen)return false;
+      if(typeof S==="undefined"||!S.audioMicOn||!S.audioListen)return false;
       const peers=[...S.audioPeers.values()];
       if(peers.length!==1)return false;
       const record=peers[0],pc=record.pc;
@@ -353,18 +353,18 @@ try{
       dmBubbles:document.querySelectorAll(".dm-bubble").length,
       viewport:innerWidth,
       documentWidth:document.documentElement.scrollWidth,
-      audioMicOn:!!window.S?.audioMicOn,
-      audioListen:!!window.S?.audioListen,
-      rtcSignalSent:window.S?.rtcSignalSent??null,
-      rtcSignalReceived:window.S?.rtcSignalReceived??null,
-      rtcSignalErrors:window.S?.rtcSignalErrors??null,
+      audioMicOn:typeof S!=="undefined"?!!S.audioMicOn:false,
+      audioListen:typeof S!=="undefined"?!!S.audioListen:false,
+      rtcSignalSent:typeof S!=="undefined"?(S.rtcSignalSent??null):null,
+      rtcSignalReceived:typeof S!=="undefined"?(S.rtcSignalReceived??null):null,
+      rtcSignalErrors:typeof S!=="undefined"?(S.rtcSignalErrors??null):null,
       roomAudioStatus:document.querySelector("#roomAudioStatus")?.textContent||"",
       roomAudioConnection:document.querySelector("#roomAudioConnection")?.textContent||"",
       micButton:document.querySelector("#roomMicToggle")?.textContent||"",
       listenButton:document.querySelector("#roomListenToggle")?.textContent||"",
       toast:document.querySelector("#toast")?.textContent||"",
       micPermission:await navigator.permissions?.query?.({name:"microphone"}).then(result=>result.state).catch(()=> "unavailable"),
-      peers:[...(window.S?.audioPeers?.values?.()||[])].map(record=>({
+      peers:[...(typeof S!=="undefined"?S.audioPeers.values():[])].map(record=>({
         connectionState:record.pc?.connectionState,
         iceConnectionState:record.pc?.iceConnectionState,
         signalingState:record.pc?.signalingState,

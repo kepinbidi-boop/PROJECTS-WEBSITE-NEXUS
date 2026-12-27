@@ -23,3 +23,5 @@ UI E2E voice update: Chromium runs with a synthetic microphone and explicit micr
 UI E2E update: use trusted touchscreen tap for mobile microphone control, log the permission state, toast, mic button and audio status when activation fails.
 
 Rerun local browser E2E after making the diagnostic callback async.
+
+UI E2E fix: read the app's lexical global S variable rather than window.S when asserting mic/listen state and WebRTC statistics.
