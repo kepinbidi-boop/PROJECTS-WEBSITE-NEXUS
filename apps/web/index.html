@@ -1369,6 +1369,76 @@ button,.btn{font-weight:700;letter-spacing:-.015em;transition:transform .16s eas
  .profile-lower-new{gap:10px}
  .profile-content-card{padding:13px}
 }
+
+/* Profile media upload and MLBB-inspired animated avatar frames */
+.profile-frame-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #d7e3d8;border-radius:30px;background:#f0f6ed;color:#4e7458;font-size:8px;font-weight:900;letter-spacing:.06em}
+.profile-avatar-wrap{position:relative;isolation:isolate;flex:none;display:grid;place-items:center;width:124px;height:124px;margin-left:-6px;margin-top:-6px;border-radius:34px}
+.profile-avatar-wrap .profile-avatar-new{position:relative;z-index:2;width:106px;height:106px;border-width:4px;border-color:#fffaf2}
+.profile-avatar-wrap::before{content:"";position:absolute;inset:0;z-index:1;border-radius:34px;padding:4px;background:conic-gradient(from 0deg,#65f6cf,#50a9ff,#bb8cff,#ffb86d,#65f6cf);animation:profile-frame-spin 4.2s linear infinite;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;filter:drop-shadow(0 0 7px #65c8a777)}
+.profile-avatar-wrap::after{content:"";position:absolute;inset:4px;z-index:0;border-radius:30px;background:transparent;box-shadow:0 0 15px 4px #72dcb15c;animation:profile-frame-pulse 2.7s ease-in-out infinite}
+@keyframes profile-frame-spin{to{transform:rotate(1turn)}}
+@keyframes profile-frame-pulse{0%,100%{opacity:.55;filter:blur(3px)}50%{opacity:1;filter:blur(7px)}}
+.profile-frame-neon::before{background:conic-gradient(#35efff,#8d6aff,#ed5dff,#35efff);filter:drop-shadow(0 0 9px #38c9ff)}
+.profile-frame-neon::after{box-shadow:0 0 17px 5px #3bd8ff88}
+.profile-frame-ember::before{background:conic-gradient(#fff0a1,#ff8b36,#ef3f37,#ffce5c,#fff0a1);filter:drop-shadow(0 0 9px #ff762b)}
+.profile-frame-ember::after{box-shadow:0 0 17px 5px #ff6a2788}
+.profile-frame-royal::before{background:conic-gradient(#fff2b3,#c18a32,#fff0a0,#8d5d19,#fff2b3);filter:drop-shadow(0 0 9px #c18a32)}
+.profile-frame-royal::after{box-shadow:0 0 17px 5px #d6ad5788}
+.profile-frame-ocean::before{background:conic-gradient(#b0f7ff,#2499da,#5c69ed,#33d8cb,#b0f7ff);filter:drop-shadow(0 0 9px #36b8db)}
+.profile-frame-ocean::after{box-shadow:0 0 17px 5px #38bbdf88}
+.profile-frame-forest::before{background:conic-gradient(#d4ffae,#50b879,#177c65,#b9ed76,#d4ffae);filter:drop-shadow(0 0 9px #36a66c)}
+.profile-frame-forest::after{box-shadow:0 0 17px 5px #46b97988}
+.profile-frame-moon::before{background:conic-gradient(#fff,#b5b9da,#8e9bd4,#f5e5ff,#fff);filter:drop-shadow(0 0 9px #b6bde9)}
+.profile-frame-moon::after{box-shadow:0 0 17px 5px #a9b4e988}
+.profile-border-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.profile-border-heading small{color:#829084;font-size:10px}
+.profile-edit-card{width:min(100%,650px);max-height:92dvh;overflow:auto;background:#fffaf2!important;color:#243d32!important;border-color:#d9cebd!important}
+.profile-edit-card h2{margin:7px 0 16px;font:700 25px "Space Grotesk"}
+.profile-edit-card .field label{color:#536b5b}
+.profile-edit-form{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.profile-edit-form .wide{grid-column:1/-1}
+.profile-upload-grid{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.profile-upload-card{display:grid;justify-items:start;gap:7px;min-width:0;padding:10px;border:1px solid #e2d9ca;border-radius:14px;background:#fffdf8;color:#385442;cursor:pointer}
+.profile-upload-card strong{font-size:11px}
+.profile-upload-card>small{color:#859087;font-size:9px;line-height:1.4}
+.profile-upload-card input{width:100%;min-width:0;padding:6px;border:0;background:transparent;color:#647369;font-size:10px}
+.profile-upload-preview{position:relative;display:grid;place-items:center;width:100%;height:105px;overflow:hidden;border-radius:10px;background:linear-gradient(130deg,#e6f0e4,#d5e2d4);color:#5a8261;font-size:23px}
+.profile-avatar-preview{width:105px;height:105px;border-radius:28px}
+.profile-cover-preview{height:105px}
+.profile-upload-preview img{width:100%;height:100%;object-fit:cover}
+.profile-border-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.profile-border-option{display:grid;justify-items:center;gap:5px;min-width:0;padding:9px 4px;border:1px solid #e2d9ca;border-radius:13px;background:#fffdf8;color:#45624f}
+.profile-border-option.selected{border-color:#5b9872;background:#edf6ec;box-shadow:0 0 0 2px #75a98224}
+.profile-border-sample{position:relative;isolation:isolate;display:grid;place-items:center;width:51px;height:51px;border-radius:17px;background:conic-gradient(#64e6c5,#55a3f1,#b68bff,#f3a86b,#64e6c5);animation:profile-frame-spin 5s linear infinite;box-shadow:0 0 10px #65c8a766}
+.profile-border-sample::before{content:"";position:absolute;inset:4px;border:3px solid #fffaf2;border-radius:13px;background:#6d9078}
+.profile-border-sample i{position:relative;z-index:2;color:white;font-size:19px;font-style:normal;text-shadow:0 2px 5px #0008}
+.profile-border-option .profile-border-sample.profile-frame-neon{background:conic-gradient(#35efff,#8d6aff,#ed5dff,#35efff)}
+.profile-border-option .profile-border-sample.profile-frame-ember{background:conic-gradient(#fff0a1,#ff8b36,#ef3f37,#ffce5c,#fff0a1)}
+.profile-border-option .profile-border-sample.profile-frame-royal{background:conic-gradient(#fff2b3,#c18a32,#fff0a0,#8d5d19,#fff2b3)}
+.profile-border-option .profile-border-sample.profile-frame-ocean{background:conic-gradient(#b0f7ff,#2499da,#5c69ed,#33d8cb,#b0f7ff)}
+.profile-border-option .profile-border-sample.profile-frame-forest{background:conic-gradient(#d4ffae,#50b879,#177c65,#b9ed76,#d4ffae)}
+.profile-border-option .profile-border-sample.profile-frame-moon{background:conic-gradient(#fff,#b5b9da,#8e9bd4,#f5e5ff,#fff)}
+.profile-border-option strong{font-size:9px;text-align:center}
+.profile-border-option small{color:#8b958a;font-size:8px;text-align:center;line-height:1.2}
+.profile-upload-status{grid-column:1/-1;padding:9px 11px;border-radius:10px;background:#f0f5ed;color:#728273;font-size:10px;line-height:1.5}
+.profile-edit-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:560px){
+ .profile-avatar-wrap{width:100px;height:100px;margin-top:-42px;margin-left:-3px;border-radius:29px}
+ .profile-avatar-wrap::before{border-radius:29px}
+ .profile-avatar-wrap .profile-avatar-new{width:86px;height:86px;border-radius:22px}
+ .profile-avatar-wrap::after{border-radius:25px}
+ .profile-main-row{margin-top:-47px}
+ .profile-edit-form{grid-template-columns:1fr}
+ .profile-edit-form .wide{grid-column:auto}
+ .profile-upload-grid{grid-template-columns:1fr 1fr}
+ .profile-upload-preview{height:83px}
+ .profile-avatar-preview{width:83px;height:83px}
+ .profile-border-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .profile-edit-actions{grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ .profile-avatar-wrap::before,.profile-avatar-wrap::after,.profile-border-sample{animation:none!important}
+}
 </style></head><body>
 <div id="auth" class="auth-overlay"><div class="auth-card"><div class="brand"><span class="logo">▶</span> Watch Together</div><div class="eyebrow" style="margin-top:23px">YOUR PEOPLE. YOUR PLAYLIST.</div><h1 id="authTitle">Nonton bareng, lebih dekat.</h1><p id="authSub">Buat room, undang teman, dan nikmati YouTube bersama.</p><div class="tabs"><button id="tabLogin" class="active">Masuk</button><button id="tabRegister">Buat akun</button></div><form id="authForm" class="form"><div id="displayField" class="field hidden"><label>Nama tampilan</label><input name="displayName" maxlength="40" placeholder="Nama yang dilihat teman"></div><div id="usernameField" class="field hidden"><label>Username</label><input name="username" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="contoh: narevv"></div><div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="nama@email.com"></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required placeholder="Password akun kamu"></div><button class="btn primary" type="submit" style="justify-content:center;padding:13px">Lanjutkan →</button></form><div id="googleLoginMount" class="google-login-mount"><button class="google-login-placeholder" type="button" disabled><span class="google-mark">G</span> Google Login — menunggu konfigurasi</button></div><p id="googleLoginHint" class="google-login-hint">Login Google akan tersedia setelah Client ID resmi dikonfigurasi.</p><div class="note">Gunakan password unik. Login Google akan memverifikasi identitas langsung di server; jangan pernah membagikan password Google kepada situs.</div></div></div>
 <div class="layout"><aside class="sidebar" id="sidebar"><div class="brand"><span class="logo">▶</span> Watch Together</div><div><div class="side-label">MENU</div><nav class="nav"><button data-screen="home" class="active">⌂ &nbsp; Beranda</button><button data-screen="friends">♧ &nbsp; Teman</button><button data-screen="activity">◷ &nbsp; Aktivitas teman</button><button data-screen="messages">▤ &nbsp; Pesan pribadi</button><button data-screen="profile">◎ &nbsp; Profil saya</button><button data-screen="about">✦ &nbsp; Tentang developer</button></nav></div><div><div class="side-label">TEMAN</div><div id="sideFriends" class="muted" style="font-size:12px;padding:8px">Masuk untuk melihat daftar teman.</div></div><div class="side-user"><div class="mini" id="sideAvatar">W</div><div class="meta"><strong id="sideName">Welcome</strong><small id="sideTag">Belum masuk</small></div><button id="logout" class="btn ghost" style="padding:7px">↗</button></div></aside>
@@ -1994,17 +2064,26 @@ async function loadHomeSocial(){
 }
 async function roomCards(){try{const r=await api("/rooms"),all=[...(r.myRooms||[]),...(r.publicRooms||[]).filter(x=>!(r.myRooms||[]).some(y=>y.id===x.id))];$("#rooms").innerHTML=all.length?all.slice(0,9).map(x=>'<article class="card" data-room="'+esc(x.id)+'"><div class="thumb"><img src="https://i.ytimg.com/vi/'+esc(x.video_id)+'/hqdefault.jpg"><b>▶</b></div><div class="card-info"><strong>'+esc(x.title)+'</strong><div class="meta-row"><span>'+esc(x.host_name||"Host")+' · '+x.participant_count+' orang</span><span class="pill">'+x.visibility+'</span></div></div></article>').join(""):'<div class="empty">Belum ada room. Buat yang pertama!</div>';$("#rooms").querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>joinRoom(b.dataset.room))}catch(e){$("#rooms").textContent=e.message}}
 async function loadStats(){try{const [s,h]=await Promise.all([api("/stats"),api("/history")]);$("#stats").innerHTML='<article class="dashboard-stat"><small>Sesi nobar</small><strong>'+s.sessions+'</strong></article><article class="dashboard-stat"><small>Waktu bersama</small><strong>'+duration(s.watchSeconds)+'</strong></article><article class="dashboard-stat"><small>Teman</small><strong>'+s.friends+'</strong></article>';$("#history").innerHTML=h.sessions.slice(0,5).map(x=>'<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><strong>'+esc(x.room_title)+'</strong><span class="pill">'+duration(x.duration_seconds)+'</span></div>').join("")||"Belum ada riwayat."}catch{}}
+const PROFILE_BORDERS=[
+  {id:"aurora",label:"Aurora",desc:"Aurora borealis",icon:"✧"},
+  {id:"neon",label:"Neon Pulse",desc:"Cyan electric",icon:"⚡"},
+  {id:"ember",label:"Ember",desc:"Warm fire glow",icon:"🔥"},
+  {id:"royal",label:"Royal Gold",desc:"Gold prestige",icon:"♛"},
+  {id:"ocean",label:"Ocean Wave",desc:"Blue flowing",icon:"🌊"},
+  {id:"forest",label:"Forest",desc:"Emerald nature",icon:"🌿"},
+  {id:"moon",label:"Moonlight",desc:"Silver starlight",icon:"☾"}
+];
 function profile(p){
   const own=String(p.user_id)===String(S.me?.user_id||S.me?.id);
-  const presence=p.presence==="online"?"Online":p.presence==="away"?"Sedang beristirahat":"Offline";
+  const frame=PROFILE_BORDERS.find(item=>item.id===p.profile_border)||PROFILE_BORDERS[0];
   $("#content").innerHTML=
     '<div class="profile-page">'+
       '<header class="profile-page-heading"><div><div class="eyebrow">YOUR WATCH IDENTITY</div><h1>'+(own?"Ruang personalmu":"Ruang personal")+'</h1><p>Identitas, pencapaian, dan cerita dari setiap sesi yang kamu bagikan.</p></div><span class="profile-live-mark"><i></i> WATCH TOGETHER</span></header>'+
       '<section class="profile-showcase">'+
         '<div class="profile-cover-art" id="cover"><span class="profile-cover-orb profile-orb-one"></span><span class="profile-cover-orb profile-orb-two"></span><span class="profile-cover-grid"></span><span class="profile-cover-label">EST. WATCH TOGETHER</span></div>'+
         '<div class="profile-showcase-body">'+
-          '<div class="profile-main-row"><div class="profile-avatar-wrap"><div class="avatar avatar-xl profile-avatar-new" id="avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div><span class="profile-presence-dot '+esc(p.presence)+'"></span></div>'+
-            '<div class="profile-identity"><div class="profile-name-line"><h2>'+esc(p.display_name)+'</h2><span class="profile-presence-pill '+esc(p.presence)+'"><i></i>'+presence+'</span></div><button type="button" class="profile-tag-button" id="copyProfileTag" title="Salin Friend Tag"><span>@'+esc(p.username)+'</span><b>'+esc(p.friend_tag)+'</b><span>⧉</span></button></div>'+
+          '<div class="profile-main-row"><div class="profile-avatar-wrap profile-frame profile-frame-'+frame.id+'"><div class="avatar avatar-xl profile-avatar-new" id="avatar">'+(p.avatar_url?'<img src="'+esc(p.avatar_url)+'" alt="">':esc(initials(p.display_name)))+'</div></div>'+
+            '<div class="profile-identity"><div class="profile-name-line"><h2>'+esc(p.display_name)+'</h2><span class="profile-frame-chip">'+frame.icon+' '+frame.label+' FRAME</span></div><button type="button" class="profile-tag-button" id="copyProfileTag" title="Salin Friend Tag"><span>@'+esc(p.username)+'</span><b>'+esc(p.friend_tag)+'</b><span>⧉</span></button></div>'+
             '<div class="profile-main-actions">'+(own?'<button class="btn primary" id="editProfile">✎ Edit profil</button>':'<button class="btn primary" id="addProfileFriend">＋ Tambah teman</button><button class="btn ghost" id="profileMessage">✉ Pesan</button>')+'</div>'+
           '</div>'+
           '<p class="profile-bio-new">'+esc(p.bio||"Belum ada cerita di sini. Tambahkan bio singkat agar teman mengenalmu.")+'</p>'+
@@ -2019,7 +2098,7 @@ function profile(p){
         '<section class="profile-content-card profile-history-card"><div class="profile-section-heading compact"><div><div class="eyebrow">RECENT SESSIONS</div><h3>Baru saja ditonton</h3></div><span class="profile-card-icon">▶</span></div><div id="profileHistory" class="profile-history-list"><div class="profile-muted-empty">Riwayat nobar akan muncul di sini.</div></div></section>'+
         '<section class="profile-content-card profile-about-card"><div class="profile-section-heading compact"><div><div class="eyebrow">PROFILE DETAILS</div><h3>Tentang pengguna</h3></div><span class="profile-card-icon">✦</span></div>'+
           '<div class="profile-detail-list"><div><span>Username</span><b>'+esc(p.username)+'</b></div><div><span>Friend Tag</span><b>'+esc(p.friend_tag)+'</b></div><div><span>Privasi profil</span><b>'+esc(p.profile_visibility)+'</b></div><div><span>Privasi riwayat</span><b>'+esc(p.history_visibility)+'</b></div></div>'+
-          (own?'<button type="button" class="profile-edit-shortcut" id="profileEditShortcut">Atur identitas & privasi <span>↗</span></button>':'')+
+          (own?'<button type="button" class="profile-edit-shortcut" id="profileEditShortcut">Atur identitas, foto & border <span>↗</span></button>':'')+
         '</section>'+
       '</section>'+
       '<div class="profile-footnote">Dibangun dari momen, bukan sekadar angka. ✦</div>'+
@@ -2094,7 +2173,125 @@ function profileStats(r){
     }).join("")||'<div class="profile-muted-empty">Belum ada sesi tercatat. Mulai nobar untuk mengisi perjalananmu.</div>';
   }
 }
-function editProfile(p){$("#modal").innerHTML='<div class="auth-overlay" id="editOverlay"><div class="auth-card" style="width:min(100%,650px);max-height:92vh;overflow:auto"><div class="eyebrow">PERSONALIZE YOUR SPACE</div><h2 style="font:700 24px Space Grotesk;margin:7px 0 16px">Edit profil</h2><form id="editForm" class="edit-grid"><div class="field wide"><label>Nama tampilan</label><input name="displayName" maxlength="40" required value="'+esc(p.display_name)+'"></div><div class="field wide"><label>Bio</label><textarea name="bio" maxlength="240">'+esc(p.bio)+'</textarea></div><div class="field"><label>Avatar URL</label><input name="avatarUrl" type="url" value="'+esc(p.avatar_url)+'" placeholder="https://..."></div><div class="field"><label>Cover / Banner URL</label><input name="coverUrl" type="url" value="'+esc(p.cover_url)+'" placeholder="https://..."></div><div class="field"><label>Status</label><select name="presence"><option value="online">Online</option><option value="away">Away</option><option value="offline">Offline</option></select></div><div class="field"><label>Visibilitas profil</label><select name="profileVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div><div class="field wide"><label>Visibilitas riwayat</label><select name="historyVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div><div class="wide" style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelEdit" class="btn">Batal</button><button class="btn primary">Simpan perubahan</button></div></form><div class="note">Upload file belum tersedia; saat ini gunakan URL gambar HTTPS yang didukung. Jangan masukkan data pribadi sensitif ke bio.</div></div></div>';const f=$("#editForm");f.elements.presence.value=p.presence;f.elements.profileVisibility.value=p.profile_visibility;f.elements.historyVisibility.value=p.history_visibility;$("#cancelEdit").onclick=()=>$("#modal").innerHTML="";f.onsubmit=async e=>{e.preventDefault();try{const r=await api("/profile",{method:"PATCH",body:JSON.stringify(Object.fromEntries(new FormData(f).entries()))});S.me=r.user;$("#modal").innerHTML="";$("#sideName").textContent=S.me.display_name;$("#sideTag").textContent=S.me.friend_tag;profile(S.me);notice("Profil berhasil diperbarui.")}catch(x){notice(x.message)}}}
+async function compressProfileImage(file,type){
+  if(!file||!file.type?.startsWith("image/"))throw new Error("Pilih file gambar yang valid.");
+  const maxWidth=type==="avatar"?640:1600,maxHeight=type==="avatar"?640:720;
+  let bitmap;
+  if("createImageBitmap" in window)bitmap=await createImageBitmap(file);
+  else bitmap=await new Promise((resolve,reject)=>{
+    const image=new Image(),url=URL.createObjectURL(file);
+    image.onload=()=>{URL.revokeObjectURL(url);resolve(image)};
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Gambar tidak dapat dibuka."))};
+    image.src=url;
+  });
+  const sourceWidth=bitmap.width||bitmap.naturalWidth,sourceHeight=bitmap.height||bitmap.naturalHeight;
+  if(!sourceWidth||!sourceHeight)throw new Error("Ukuran gambar tidak terbaca.");
+  let scale=Math.min(1,maxWidth/sourceWidth,maxHeight/sourceHeight);
+  let width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
+  const targetBytes=type==="avatar"?190*1024:460*1024;
+  let output=null;
+  for(let attempt=0;attempt<7;attempt++){
+    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext("2d",{alpha:type==="avatar"});
+    if(!ctx)throw new Error("Browser tidak mendukung pemrosesan gambar.");
+    if(type==="avatar"){ctx.clearRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height)}
+    else{ctx.fillStyle="#173f34";ctx.fillRect(0,0,width,height);ctx.drawImage(bitmap,0,0,width,height)}
+    const quality=Math.max(.48,.84-attempt*.07);
+    output=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
+    if(!output)output=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+    if(output&&output.size<=targetBytes)break;
+    width=Math.max(type==="avatar"?256:720,Math.round(width*.84));
+    height=Math.max(type==="avatar"?256:320,Math.round(height*.84));
+  }
+  if(bitmap.close)bitmap.close();
+  if(!output)throw new Error("Gambar gagal dikompresi.");
+  const limit=type==="avatar"?220*1024:520*1024;
+  if(output.size>limit)throw new Error("Gambar masih terlalu besar setelah kompresi. Pilih foto lain.");
+  return output;
+}
+async function uploadProfileMedia(file,type){
+  const blob=await compressProfileImage(file,type);
+  const result=await fetch(API+"/profile-media/upload?type="+encodeURIComponent(type),{
+    method:"POST",
+    headers:{Authorization:"Bearer "+S.token,"Content-Type":blob.type},
+    body:blob
+  });
+  let data={};try{data=await result.json()}catch{}
+  if(!result.ok)throw new Error(data.error||"Upload gambar gagal ("+result.status+").");
+  return data.url;
+}
+function editProfile(p){
+  const currentFrame=PROFILE_BORDERS.some(item=>item.id===p.profile_border)?p.profile_border:"aurora";
+  const avatarPreview=p.avatar_url||"";
+  const coverPreview=p.cover_url||"";
+  $("#modal").innerHTML=
+    '<div class="auth-overlay" id="editOverlay"><div class="auth-card profile-edit-card"><div class="eyebrow">PERSONALIZE YOUR SPACE</div><h2>Edit profil</h2>'+
+      '<form id="editForm" class="profile-edit-form">'+
+        '<div class="field wide"><label>Nama tampilan</label><input name="displayName" maxlength="40" required value="'+esc(p.display_name)+'"></div>'+
+        '<div class="field wide"><label>Bio</label><textarea name="bio" maxlength="240">'+esc(p.bio)+'</textarea></div>'+
+        '<div class="profile-upload-grid">'+
+          '<label class="profile-upload-card" for="avatarFile"><span class="profile-upload-preview profile-avatar-preview '+(avatarPreview?"has-image":"")+'" id="avatarPreview">'+(avatarPreview?'<img src="'+esc(avatarPreview)+'" alt="">':'<b>＋</b>')+'</span><strong>Foto profil</strong><small>Ambil dari galeri · JPG, PNG, WebP</small><input id="avatarFile" name="avatarFile" type="file" accept="image/*"></label>'+
+          '<label class="profile-upload-card" for="coverFile"><span class="profile-upload-preview profile-cover-preview '+(coverPreview?"has-image":"")+'" id="coverPreview">'+(coverPreview?'<img src="'+esc(coverPreview)+'" alt="">':'<b>＋</b>')+'</span><strong>Banner profil</strong><small>Pilih gambar dari galeri</small><input id="coverFile" name="coverFile" type="file" accept="image/*"></label>'+
+        '</div>'+
+        '<div class="field wide"><div class="profile-border-heading"><label>Border foto profil</label><small>Efek animasi · pilih gaya favoritmu</small></div><div class="profile-border-picker" id="profileBorderPicker">'+PROFILE_BORDERS.map(item=>'<button type="button" class="profile-border-option '+(item.id===currentFrame?"selected":"")+'" data-profile-border="'+item.id+'" aria-pressed="'+(item.id===currentFrame)+'"><span class="profile-border-sample profile-frame-'+item.id+'"><i>'+item.icon+'</i></span><strong>'+item.label+'</strong><small>'+item.desc+'</small></button>').join("")+'</div><input type="hidden" name="profileBorder" value="'+currentFrame+'"></div>'+
+        '<div class="field"><label>Visibilitas profil</label><select name="profileVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div>'+
+        '<div class="field"><label>Visibilitas riwayat</label><select name="historyVisibility"><option value="public">Publik</option><option value="friends">Teman saja</option><option value="private">Privat</option></select></div>'+
+        '<div class="profile-upload-status" id="profileUploadStatus">Foto akan otomatis dikompresi sebelum disimpan. Maksimal 220 KB untuk avatar dan 520 KB untuk banner.</div>'+
+        '<div class="profile-edit-actions"><button type="button" id="cancelEdit" class="btn">Batal</button><button type="submit" class="btn primary">Simpan perubahan</button></div>'+
+      '</form><div class="note">Foto disimpan pada akunmu. Border profil tetap terlihat oleh orang yang dapat melihat profilmu.</div></div></div>';
+  const f=$("#editForm");
+  f.elements.profileVisibility.value=p.profile_visibility;
+  f.elements.historyVisibility.value=p.history_visibility;
+  const picker=$("#profileBorderPicker");
+  picker.querySelectorAll("[data-profile-border]").forEach(button=>button.onclick=()=>{
+    f.elements.profileBorder.value=button.dataset.profileBorder;
+    picker.querySelectorAll("[data-profile-border]").forEach(item=>{
+      const active=item===button;item.classList.toggle("selected",active);item.setAttribute("aria-pressed",String(active));
+    });
+  });
+  let avatarObjectUrl="",coverObjectUrl="";
+  const previewFile=(inputId,previewId,type)=>{
+    const input=$("#"+inputId),preview=$("#"+previewId);
+    input.addEventListener("change",()=>{
+      const file=input.files?.[0];if(!file)return;
+      const old=type==="avatar"?avatarObjectUrl:coverObjectUrl;
+      if(old)URL.revokeObjectURL(old);
+      const next=URL.createObjectURL(file);
+      if(type==="avatar")avatarObjectUrl=next;else coverObjectUrl=next;
+      preview.innerHTML='<img src="'+next+'" alt="Preview gambar pilihan">';
+      preview.classList.add("has-image");
+    });
+  };
+  previewFile("avatarFile","avatarPreview","avatar");
+  previewFile("coverFile","coverPreview","cover");
+  $("#cancelEdit").onclick=()=>{$("#modal").innerHTML="";if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);if(coverObjectUrl)URL.revokeObjectURL(coverObjectUrl)};
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const submit=f.querySelector('button[type="submit"]'),status=$("#profileUploadStatus");
+    submit.disabled=true;submit.textContent="Menyimpan...";
+    try{
+      let avatarUrl=p.avatar_url||"",coverUrl=p.cover_url||"";
+      const avatarFile=f.elements.avatarFile.files?.[0],coverFile=f.elements.coverFile.files?.[0];
+      if(avatarFile){status.textContent="Mengompresi dan mengunggah foto profil...";avatarUrl=await uploadProfileMedia(avatarFile,"avatar")}
+      if(coverFile){status.textContent="Mengompresi dan mengunggah banner...";coverUrl=await uploadProfileMedia(coverFile,"cover")}
+      status.textContent="Menyimpan pengaturan profil...";
+      const result=await api("/profile",{method:"PATCH",body:JSON.stringify({
+        displayName:f.elements.displayName.value,
+        bio:f.elements.bio.value,
+        avatarUrl,coverUrl,
+        profileBorder:f.elements.profileBorder.value,
+        profileVisibility:f.elements.profileVisibility.value,
+        historyVisibility:f.elements.historyVisibility.value
+      })});
+      S.me=result.user;$("#modal").innerHTML="";
+      $("#sideName").textContent=S.me.display_name;$("#sideTag").textContent=S.me.friend_tag;
+      profile(S.me);notice("Profil dan border berhasil diperbarui.");
+    }catch(error){notice(error.message);status.textContent=error.message;submit.disabled=false;submit.textContent="Coba simpan lagi"}
+    if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);
+    if(coverObjectUrl)URL.revokeObjectURL(coverObjectUrl);
+  };
+}
+
 function friendPage(){const c=$("#content");c.innerHTML='<div class="welcome"><div><div class="eyebrow">YOUR CIRCLE</div><h1>Teman & koneksi</h1><p>Temukan teman lewat Friend Tag unik mereka.</p></div></div><section class="panel" style="margin-bottom:16px"><h3>＋ Tambahkan teman</h3><div style="display:flex;gap:8px;max-width:560px"><input id="friendTag" class="search" placeholder="contoh: narev#4821"><button class="btn primary" id="findFriend">Cari</button></div><div id="searchResult" style="margin-top:12px"></div></section><div class="profile-lower"><section class="panel"><h3>Temanmu ('+S.friends.length+')</h3><div class="people" id="people">'+S.friends.map(personCard).join("")+'</div></section><section class="panel"><h3>Permintaan masuk</h3><div id="requests">Memuat...</div></section></div>';$("#findFriend").onclick=()=>searchUser($("#friendTag").value.trim());$("#friendTag").onkeydown=e=>{if(e.key==="Enter")searchUser(e.target.value.trim())};$("#people").querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>viewProfile(b.dataset.tag));requests()}
 function personCard(p){
   const state=p.presence==="online"?"online":p.presence==="away"?"away":"offline";
