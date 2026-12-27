@@ -884,7 +884,7 @@ async function handle(request, env) {
       !["public","friends","private"].includes(historyVisibility)) return fail("Data profil tidak valid.");
     await env.DB.prepare(`UPDATE profiles SET display_name=?,bio=?,avatar_url=?,cover_url=?,profile_visibility=?,history_visibility=?,profile_border=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?`)
       .bind(displayName,bio,avatarUrl,coverUrl,profileVisibility,historyVisibility,profileBorder,user.id).run();
-    const isStoredProfileMedia=value=>{const path=String(value||"");const prefix="/api/profile-media/";return path.startsWith(prefix)&&/^[0-9a-f-]{36}$/i.test(path.slice(prefix.length))};
+    const isStoredProfileMedia=value=>{try{const url=new URL(String(value||""),"https://watch-together-api.nexus-tav-online.workers.dev");const prefix="/api/profile-media/";return url.hostname==="watch-together-api.nexus-tav-online.workers.dev"&&url.pathname.startsWith(prefix)&&/^[0-9a-f-]{36}$/i.test(url.pathname.slice(prefix.length))}catch{return false}};
     if(!isStoredProfileMedia(avatarUrl))await env.DB.prepare("DELETE FROM profile_media WHERE user_id=? AND media_type='avatar'").bind(user.id).run();
     if(!isStoredProfileMedia(coverUrl))await env.DB.prepare("DELETE FROM profile_media WHERE user_id=? AND media_type='cover'").bind(user.id).run();
     const profile = await env.DB.prepare("SELECT user_id,username,friend_tag,display_name,bio,avatar_url,cover_url,avatar_frame,presence,profile_visibility,history_visibility,profile_border FROM profiles WHERE user_id=?").bind(user.id).first();
