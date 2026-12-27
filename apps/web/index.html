@@ -2340,11 +2340,11 @@ const ROOM_RTC_CONFIG={iceServers:[
   {urls:"stun:stun.l.google.com:19302"},
   {urls:"stun:stun1.l.google.com:19302"}
 ],iceCandidatePoolSize:4,bundlePolicy:"max-bundle"};
-let roomRtcConfigPromise=null,roomRtcTurnReady=false;
+let roomRtcConfigPromise=null,roomRtcTurnReady=false,roomRtcLastResult="TURN belum diperiksa";
 async function loadRoomRtcConfig(){
   if(roomRtcTurnReady)return true;
   if(roomRtcConfigPromise)return roomRtcConfigPromise;
-  roomRtcConfigPromise=(async()=>{
+  roomRtcConfigPromise=(async()=>{roomRtcLastResult="Memuat konfigurasi TURN";
     try{
       const result=await api("/rtc/ice-servers");
       const remote=Array.isArray(result.iceServers)?result.iceServers.filter(server=>{
@@ -2361,11 +2361,11 @@ async function loadRoomRtcConfig(){
         if(seen.has(key))return false;
         seen.add(key);return true;
       });
-      roomRtcTurnReady=true;
+      roomRtcTurnReady=true;roomRtcLastResult="TURN siap · "+remote.length+" konfigurasi relay";
       return true;
     }catch(error){
       console.warn("TURN relay unavailable; using STUN fallback only.",error);
-      roomRtcConfigPromise=null;
+      roomRtcConfigPromise=null;roomRtcLastResult="TURN gagal · "+(error?.message||"gunakan STUN");
       return false;
     }
   })();
@@ -2388,7 +2388,7 @@ function updateRoomAudioUI(){
   if(connection){
     const states=peerRecords.map(item=>item.pc.iceConnectionState||item.pc.connectionState);
     const failed=states.includes("failed"),connecting=states.some(state=>["checking","new","disconnected"].includes(state));
-    connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room";
+    connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room · "+roomRtcLastResult;
     if(failed)connection.textContent+=" · P2P gagal: jaringan mungkin memerlukan TURN relay";
     else if(connecting&&active===0)connection.textContent+=" · sedang mencari jalur audio";
   }
