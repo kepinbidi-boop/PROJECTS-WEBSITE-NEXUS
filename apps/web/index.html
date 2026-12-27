@@ -1742,7 +1742,7 @@ function openRoomPrompts(){
   });
 }
 let dmFocusMessageId="",dmSearchOpen=false;
-const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,roomMembers:[],audioPeers:new Map(),audioPeerStates:{},localAudioStream:null,audioMicOn:false,audioListen:false,viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null,unreadSnapshot:null};
+const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,roomMembers:[],audioPeers:new Map(),audioPeerStates:{},localAudioStream:null,audioMicOn:false,audioListen:false,rtcSignalCursor:0,rtcSignalReady:false,rtcSignalStarting:false,rtcSignalBusy:false,rtcSignalPoll:null,rtcSignalErrors:0,rtcSignalSent:0,rtcSignalReceived:0,rtcSignalLastError:"",viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null,unreadSnapshot:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 const duration=s=>{s=Math.max(0,+s||0);return s>=3600?Math.floor(s/3600)+"j "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+"m"};
@@ -2845,16 +2845,35 @@ function sendRoomWire(data){
   try{socket.send(JSON.stringify(data));return true}catch{return false}
 }
 function sendRoomSignal(peerId,signal){
-  const record=S.audioPeers.get(String(peerId));
-  const sent=sendRoomWire({type:"rtc.signal",toUserId:String(peerId),signal});
-  if(record){
-    if(sent){
+  const roomId=S.room?.id,record=S.audioPeers.get(String(peerId));
+  if(!roomId||!S.rtcSignalReady){
+    if(record)record.lastSignalError="D1 signaling belum siap";
+    return false;
+  }
+  api("/rooms/"+encodeURIComponent(roomId)+"/rtc-signals",{
+    method:"POST",
+    body:JSON.stringify({toUserId:String(peerId),signal})
+  }).then(result=>{
+    S.rtcSignalSent++;
+    if(record){
       if(signal.type==="description")record.sentDescriptions=(record.sentDescriptions||0)+1;
       if(signal.type==="candidate")record.sentCandidates=(record.sentCandidates||0)+1;
       record.lastSignalError="";
-    }else record.lastSignalError="WebSocket signaling belum OPEN";
-  }
-  return sent;
+      if(signal.type==="description"&&signal.description?.type==="offer")record.offerQueued=true;
+    }
+    S.rtcSignalLastError="";
+    updateRoomAudioUI();
+  }).catch(error=>{
+    S.rtcSignalErrors++;
+    S.rtcSignalLastError=error?.message||"D1 signaling gagal";
+    if(record){
+      record.lastSignalError="D1 send gagal: "+S.rtcSignalLastError;
+      if(signal.type==="description"&&signal.description?.type==="offer")record.offerStarted=false;
+    }
+    console.warn("WatchTogether D1 signal send failed",peerId,error);
+    updateRoomAudioUI();
+  });
+  return true;
 }
 function roomMemberById(id){return (S.roomMembers||[]).find(member=>String(member.user_id)===String(id))||{user_id:String(id),display_name:"Teman"}}
 function updateRoomAudioUI(){
@@ -2879,7 +2898,9 @@ function updateRoomAudioUI(){
         (item.lastSignalError?" · "+item.lastSignalError:"");
     });
     connection.textContent=active+" koneksi suara aktif · "+S.audioPeers.size+" teman di room · "+roomRtcLastResult+
-      (diagnostics.length?" · "+diagnostics.join(" | "):" · menunggu peserta");
+      " · D1 signal "+S.rtcSignalSent+"/"+S.rtcSignalReceived+" · error "+S.rtcSignalErrors+
+      (diagnostics.length?" · "+diagnostics.join(" | "):" · menunggu peserta")+
+      (S.rtcSignalLastError?" · "+S.rtcSignalLastError:"");
     if(failed)connection.textContent+=" · ICE gagal: periksa jalur TURN";
     else if(connecting&&active===0)connection.textContent+=" · sedang membangun koneksi";
   }
@@ -2963,14 +2984,15 @@ function ensureRoomPeer(member){
   return record;
 }
 async function startRoomOffer(peerId,record,iceRestart=false){
-  if(!record||record.makingOffer||record.pc.signalingState!=="stable"||!S.roomSocket||S.roomSocket.readyState!==WebSocket.OPEN)return;
-  record.makingOffer=true;
+  if(!record||record.makingOffer||(!iceRestart&&record.offerStarted)||record.pc.signalingState!=="stable"||!S.rtcSignalReady)return;
+  record.makingOffer=true;record.offerStarted=true;
   try{
     const offer=await record.pc.createOffer(iceRestart?{iceRestart:true}:undefined);
     await record.pc.setLocalDescription(offer);
-    if(!sendRoomSignal(peerId,{type:"description",description:record.pc.localDescription}))throw new Error("WebSocket signaling belum tersambung");
-    const status=$("#roomAudioStatus");if(status)status.textContent="Offer audio dikirim · "+(record.member.display_name||"teman")+" · menunggu jawaban";
+    if(!sendRoomSignal(peerId,{type:"description",description:record.pc.localDescription}))throw new Error("D1 signaling belum siap");
+    const status=$("#roomAudioStatus");if(status)status.textContent="Offer audio dimasukkan ke antrean server · "+(record.member.display_name||"teman")+" · menunggu jawaban";
   }catch(error){
+    record.offerStarted=false;
     record.lastSignalError="Offer "+(error?.name||"Error")+" · "+(error?.message||"gagal").slice(0,100);
     console.warn("WatchTogether offer failed",peerId,error);
   }finally{record.makingOffer=false;updateRoomAudioUI()}
@@ -3018,7 +3040,7 @@ async function handleRoomSignal(peerId,signal){
       if(description.type==="offer"){
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        if(!sendRoomSignal(peerId,{type:"description",description:pc.localDescription}))throw new Error("WebSocket gagal mengirim answer");
+        if(!sendRoomSignal(peerId,{type:"description",description:pc.localDescription}))throw new Error("D1 signaling gagal mengirim answer");
       }
     }else if(signal.type==="candidate"&&signal.candidate){
       record.receivedCandidates=(record.receivedCandidates||0)+1;
@@ -3075,6 +3097,9 @@ function toggleRoomListen(){
   updateRoomAudioUI();
 }
 function stopRoomAudio(){
+  clearInterval(S.rtcSignalPoll);S.rtcSignalPoll=null;
+  S.rtcSignalReady=false;S.rtcSignalStarting=false;S.rtcSignalBusy=false;
+  S.rtcSignalCursor=0;S.rtcSignalErrors=0;S.rtcSignalSent=0;S.rtcSignalReceived=0;S.rtcSignalLastError="";
   for(const record of S.audioPeers.values()){try{record.pc.close()}catch{}record.audio?.parentElement?.remove()}
   S.audioPeers.clear();S.roomMembers=[];S.audioPeerStates={};
   for(const track of S.localAudioStream?.getTracks?.()||[])track.stop();
@@ -3109,6 +3134,52 @@ function setMemberPollInterval(ms){
   clearInterval(S.memberPoll);S.memberPoll=null;
   if(S.room)S.memberPoll=setInterval(members,ms);
 }
+async function pollRoomRtcSignals(){
+  if(!S.room||!S.rtcSignalReady||S.rtcSignalBusy)return;
+  const roomId=S.room.id;S.rtcSignalBusy=true;
+  try{
+    const result=await api("/rooms/"+encodeURIComponent(roomId)+"/rtc-signals?after="+S.rtcSignalCursor);
+    if(S.room?.id!==roomId)return;
+    const incoming=Array.isArray(result.signals)?result.signals:[];
+    for(const item of incoming){
+      if(!item?.fromUserId||!item.signal)continue;
+      S.rtcSignalReceived++;
+      await handleRoomSignal(String(item.fromUserId),item.signal);
+    }
+    S.rtcSignalCursor=Math.max(S.rtcSignalCursor,Number(result.cursor)||0);
+    if(incoming.length)updateRoomAudioUI();
+  }catch(error){
+    S.rtcSignalErrors++;
+    S.rtcSignalLastError=error?.message||"Polling signaling gagal";
+    console.warn("WatchTogether D1 signal poll failed",error);
+    updateRoomAudioUI();
+  }finally{S.rtcSignalBusy=false}
+}
+async function startRoomRtcSignalPolling(){
+  if(!S.room||S.rtcSignalStarting||S.rtcSignalReady)return;
+  const roomId=S.room.id;S.rtcSignalStarting=true;
+  try{
+    const baseline=await api("/rooms/"+encodeURIComponent(roomId)+"/rtc-signals");
+    if(S.room?.id!==roomId)return;
+    S.rtcSignalCursor=Math.max(0,Number(baseline.cursor)||0);
+    S.rtcSignalReady=true;
+    S.rtcSignalLastError="";
+    clearInterval(S.rtcSignalPoll);
+    S.rtcSignalPoll=setInterval(()=>void pollRoomRtcSignals(),650);
+    const status=$("#roomAudioStatus");
+    if(status)status.textContent="D1 signaling siap · jalur WebSocket bukan satu-satunya pengantar audio";
+    if(S.roomSocket?.readyState===WebSocket.OPEN)sendRoomWire({type:"rtc.hello"});
+    void members();
+    void pollRoomRtcSignals();
+  }catch(error){
+    S.rtcSignalErrors++;
+    S.rtcSignalLastError=error?.message||"D1 signaling tidak dapat dimulai";
+    const status=$("#roomAudioStatus");
+    if(status)status.textContent="Signaling audio gagal dimulai: "+S.rtcSignalLastError;
+    console.warn("WatchTogether D1 signal bootstrap failed",error);
+    setTimeout(()=>{if(S.room?.id===roomId&&!S.rtcSignalReady)void startRoomRtcSignalPolling()},2200);
+  }finally{S.rtcSignalStarting=false}
+}
 function connectRoomSocket(){
   if(!S.room||!S.token||typeof WebSocket==="undefined")return;
   clearTimeout(S.roomSocketRetry);S.roomSocketRetry=null;
@@ -3128,7 +3199,7 @@ function connectRoomSocket(){
     setRoomPollInterval(10000);
     setMemberPollInterval(15000);
     void pollRoomEvents();
-    sendRoomWire({type:"rtc.hello"});
+    if(S.rtcSignalReady)sendRoomWire({type:"rtc.hello"});
     void members();
     sendRoomWire({type:"audio.state",enabled:S.audioMicOn});
     clearInterval(S.roomSocketPing);
@@ -3162,6 +3233,7 @@ function pollRoom(){
   clearInterval(S.poll);clearInterval(S.memberPoll);
   roomMessages();members();
   setRoomPollInterval(1600);setMemberPollInterval(5000);
+  void startRoomRtcSignalPolling();
   connectRoomSocket();
 }
 function playbackTargetSeconds(seconds,state,createdAt){
