@@ -16,7 +16,7 @@ function section(start, end) {
 }
 
 test("room polling does not destroy the freshly created YouTube player", () => {
-  const poll = section("function pollRoom()", "function sync(");
+  const poll = section("function pollRoom(initialCursor=null)", "function sync(");
   assert.doesNotMatch(poll, /\bstopRoom\s*\(/);
   assert.match(poll, /clearInterval\(S\.poll\)/);
   assert.match(poll, /clearInterval\(S\.memberPoll\)/);
