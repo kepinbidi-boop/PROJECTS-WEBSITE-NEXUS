@@ -495,3 +495,75 @@ test("service worker endpoint serves persistent notification handling on mobile"
     assert.match(source,/addEventListener\("push"/);
   }finally{close()}
 });
+
+
+test("two accounts exchange RTC offers, answers and candidates without losing a signal sent during join",async()=>{
+  const {env,close,sqlite}=environment();
+  try{
+    const host=await register(env,"rtc-host");
+    const guest=await register(env,"rtc-guest");
+    const created=await call(env,"/api/rooms",{
+      method:"POST",token:host.token,
+      body:{title:"RTC signaling integration",videoUrl:"https://youtu.be/jNQXAC9IVRw",visibility:"public"}
+    });
+    assert.equal(created.status,201,JSON.stringify(created.data));
+    const roomId=created.data.room.id;
+    const earlyOffer={
+      type:"description",
+      description:{type:"offer",sdp:"v=0\\r\\no=- 0 0 IN IP4 127.0.0.1\\r\\ns=-\\r\\nt=0 0\\r\\n"}
+    };
+
+    // Simulate the already-connected host reacting immediately to member.joined.
+    // This callback runs after the join route has captured its cursor.
+    env.ROOM_HUB={
+      idFromName:id=>id,
+      get:()=>({
+        fetch:async(_url,options)=>{
+          const event=JSON.parse(options.body||"{}");
+          if(event.eventType==="member.joined"&&event.payload?.userId===guest.id){
+            sqlite.prepare("INSERT INTO room_rtc_signals(room_id,from_user_id,to_user_id,signal_type,payload) VALUES(?,?,?,?,?)")
+              .run(roomId,host.id,guest.id,"description",JSON.stringify(earlyOffer));
+          }
+          return new Response("{}",{status:200});
+        }
+      })
+    };
+
+    const joined=await call(env,`/api/rooms/${roomId}`,{token:guest.token});
+    assert.equal(joined.status,200,JSON.stringify(joined.data));
+    assert.equal(joined.data.rtcSignalCursor,0,"new member cursor must be captured before the host is notified");
+
+    const guestOfferPoll=await call(env,`/api/rooms/${roomId}/rtc-signals?after=${joined.data.rtcSignalCursor}`,{token:guest.token});
+    assert.equal(guestOfferPoll.status,200,JSON.stringify(guestOfferPoll.data));
+    assert.equal(guestOfferPoll.data.signals.length,1,"offer sent during the join notification must not be skipped");
+    assert.equal(guestOfferPoll.data.signals[0].fromUserId,host.id);
+    assert.deepEqual(guestOfferPoll.data.signals[0].signal,earlyOffer);
+
+    const answer={
+      type:"description",
+      description:{type:"answer",sdp:"v=0\\r\\no=- 1 1 IN IP4 127.0.0.1\\r\\ns=-\\r\\nt=0 0\\r\\n"}
+    };
+    const sentAnswer=await call(env,`/api/rooms/${roomId}/rtc-signals`,{
+      method:"POST",token:guest.token,body:{toUserId:host.id,signal:answer}
+    });
+    assert.equal(sentAnswer.status,200,JSON.stringify(sentAnswer.data));
+    const hostAnswerPoll=await call(env,`/api/rooms/${roomId}/rtc-signals?after=0`,{token:host.token});
+    assert.equal(hostAnswerPoll.status,200);
+    assert.equal(hostAnswerPoll.data.signals.length,1);
+    assert.equal(hostAnswerPoll.data.signals[0].fromUserId,guest.id);
+    assert.deepEqual(hostAnswerPoll.data.signals[0].signal,answer);
+
+    const candidate={
+      type:"candidate",
+      candidate:{candidate:"candidate:1 1 UDP 2122260223 192.0.2.1 50000 typ host",sdpMid:"0",sdpMLineIndex:0}
+    };
+    const sentCandidate=await call(env,`/api/rooms/${roomId}/rtc-signals`,{
+      method:"POST",token:host.token,body:{toUserId:guest.id,signal:candidate}
+    });
+    assert.equal(sentCandidate.status,200,JSON.stringify(sentCandidate.data));
+    const guestCandidatePoll=await call(env,`/api/rooms/${roomId}/rtc-signals?after=${guestOfferPoll.data.cursor}`,{token:guest.token});
+    assert.equal(guestCandidatePoll.status,200);
+    assert.equal(guestCandidatePoll.data.signals.length,1);
+    assert.deepEqual(guestCandidatePoll.data.signals[0].signal,candidate);
+  }finally{close()}
+});

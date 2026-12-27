@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const api=readFileSync(resolve(process.cwd(),"apps/api/src/index.js"),"utf8");
-const web=readFileSync(resolve(process.cwd(),"apps/web/index.html"),"utf8");
 
 test("RTC signaling membership lookup passes the full Worker env binding",()=>{
   const memberHelper=api.match(/async function roomMember\(env,\s*roomId,\s*userId\)\s*\{[\s\S]*?\n\}/);
