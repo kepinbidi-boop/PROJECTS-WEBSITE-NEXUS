@@ -37,3 +37,5 @@ UI E2E assertion update: wait for the second SDP exchange to complete and both p
 UI E2E update: confirm the answering peer reattaches the active microphone track and uses sendrecv direction before generating the SDP answer.
 
 Fix RTC regression assertion to match centralized sender sync helper.
+
+UI E2E update: include recipient-scoped D1 cursor and RTC send/poll/receive trace in failure diagnostics.
