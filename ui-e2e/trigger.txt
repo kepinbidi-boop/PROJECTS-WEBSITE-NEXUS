@@ -39,3 +39,5 @@ UI E2E update: confirm the answering peer reattaches the active microphone track
 Fix RTC regression assertion to match centralized sender sync helper.
 
 UI E2E update: include recipient-scoped D1 cursor and RTC send/poll/receive trace in failure diagnostics.
+
+UI E2E diagnostics: persist the last 35 RTC send/poll/receive trace entries and the receiver's cursor for the two-browser audio run.

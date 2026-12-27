@@ -397,6 +397,8 @@ try{
       rtcSignalSent:typeof S!=="undefined"?(S.rtcSignalSent??null):null,
       rtcSignalReceived:typeof S!=="undefined"?(S.rtcSignalReceived??null):null,
       rtcSignalErrors:typeof S!=="undefined"?(S.rtcSignalErrors??null):null,
+      rtcSignalCursor:typeof S!=="undefined"?(S.rtcSignalCursor??null):null,
+      rtcSignalTrace:typeof S!=="undefined"?(S.rtcSignalTrace||[]).slice(-35):[],
       roomAudioStatus:document.querySelector("#roomAudioStatus")?.textContent||"",
       roomAudioConnection:document.querySelector("#roomAudioConnection")?.textContent||"",
       micButton:document.querySelector("#roomMicToggle")?.textContent||"",
