@@ -3054,6 +3054,7 @@ async function handleRoomSignal(peerId,signal){
         try{await pc.addIceCandidate(candidate)}catch(error){record.lastSignalError="ICE candidate tertunda: "+(error?.message||"gagal")}
       }
       if(description.type==="offer"){
+        await syncRoomPeerSender(record);
         const answer=await pc.createAnswer();
         await pc.setLocalDescription(answer);
         if(!sendRoomSignal(peerId,{type:"description",description:pc.localDescription}))throw new Error("D1 signaling gagal mengirim answer");
@@ -3080,6 +3081,12 @@ function maybeStartRoomRenegotiation(peerId,record){
   record.pendingRenegotiation=false;
   record.offerStarted=false;
   void startRoomOffer(peerId,record);
+}
+async function syncRoomPeerSender(record){
+  if(!record?.transceiver)return;
+  const localTrack=S.audioMicOn?S.localAudioStream?.getAudioTracks?.()[0]||null:null;
+  record.transceiver.direction=localTrack?"sendrecv":"recvonly";
+  await record.transceiver.sender.replaceTrack(localTrack);
 }
 function requestRoomRenegotiation(peerId,record){
   if(!record)return;
@@ -3112,8 +3119,7 @@ async function toggleRoomMic(){
     for(const [peerId,record] of S.audioPeers){
       if(!record.transceiver||!track)continue;
       try{
-        record.transceiver.direction="sendrecv";
-        await record.transceiver.sender.replaceTrack(track);
+        await syncRoomPeerSender(record);
         requestRoomRenegotiation(peerId,record);
       }catch(error){
         record.lastSignalError="Aktivasi track audio gagal: "+(error?.message||"perangkat tidak siap").slice(0,100);

@@ -77,3 +77,12 @@ test("activating a microphone renegotiates the SDP with a single designated offe
   assert.match(web,/maybeStartRoomRenegotiation\(peerId,record\)/);
   assert.match(web,/!shouldInitiateRoomOffer\(peerId\)/);
 });
+
+test("answerer refreshes the local audio sender and SDP direction before answering a renegotiation offer",()=>{
+  const handler=web.slice(web.indexOf("async function handleRoomSignal"),web.indexOf("function maybeStartRoomRenegotiation"));
+  const sync=handler.indexOf("await syncRoomPeerSender(record)");
+  const answer=handler.indexOf("await pc.createAnswer()");
+  assert.ok(sync>=0&&answer>sync,"sender refresh must finish before createAnswer");
+  assert.match(web,/record\.transceiver\.direction=localTrack\?"sendrecv":"recvonly"/);
+  assert.match(web,/await record\.transceiver\.sender\.replaceTrack\(localTrack\)/);
+});
