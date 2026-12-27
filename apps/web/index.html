@@ -1742,7 +1742,7 @@ function openRoomPrompts(){
   });
 }
 let dmFocusMessageId="",dmSearchOpen=false;
-const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,roomMembers:[],audioPeers:new Map(),audioPeerStates:{},localAudioStream:null,audioMicOn:false,audioListen:false,rtcSignalCursor:0,rtcSignalReady:false,rtcSignalStarting:false,rtcSignalBusy:false,rtcSignalPoll:null,rtcSignalErrors:0,rtcSignalSent:0,rtcSignalReceived:0,rtcSignalLastError:"",viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null,unreadSnapshot:null};
+const API="/api";const S={token:sessionStorage.getItem("wt_token")||"",me:null,screen:"home",friends:[],peer:null,room:null,cursor:0,poll:null,memberPoll:null,dmPoll:null,player:null,playerLoadId:0,playerTimer:null,ready:false,syncing:false,roomSocket:null,roomSocketRetry:null,roomSocketPing:null,roomSocketAttempts:0,roomMembers:[],audioPeers:new Map(),audioPeerStates:{},localAudioStream:null,audioMicOn:false,audioListen:false,rtcSignalCursor:0,rtcSignalReady:false,rtcSignalStarting:false,rtcSignalBusy:false,rtcSignalPoll:null,rtcSignalErrors:0,rtcSignalSent:0,rtcSignalReceived:0,rtcSignalLastError:"",rtcSignalTrace:[],viewTag:null,presenceTimer:null,inviteTimer:null,friendRefreshTimer:null,activeInviteId:null,roomInviteTimer:null,roomInviteId:null,unreadSnapshot:null};
 const $=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials=s=>(s||"W").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
 const duration=s=>{s=Math.max(0,+s||0);return s>=3600?Math.floor(s/3600)+"j "+Math.floor(s%3600/60)+"m":Math.floor(s/60)+"m"};
@@ -2849,8 +2849,14 @@ function sendRoomWire(data){
   if(!socket||socket.readyState!==WebSocket.OPEN)return false;
   try{socket.send(JSON.stringify(data));return true}catch{return false}
 }
+function traceRoomSignal(entry){
+  if(!Array.isArray(S.rtcSignalTrace))S.rtcSignalTrace=[];
+  S.rtcSignalTrace.push({at:Date.now(),...entry});
+  if(S.rtcSignalTrace.length>80)S.rtcSignalTrace.splice(0,S.rtcSignalTrace.length-80);
+}
 function sendRoomSignal(peerId,signal){
   const roomId=S.room?.id,record=S.audioPeers.get(String(peerId));
+  traceRoomSignal({direction:"out",peerId:String(peerId),type:signal?.type||"unknown",descriptionType:signal?.description?.type||null});
   if(!roomId||!S.rtcSignalReady){
     if(record)record.lastSignalError="D1 signaling belum siap";
     return false;
@@ -3192,9 +3198,11 @@ async function pollRoomRtcSignals(){
     const result=await api("/rooms/"+encodeURIComponent(roomId)+"/rtc-signals?after="+S.rtcSignalCursor);
     if(S.room?.id!==roomId)return;
     const incoming=Array.isArray(result.signals)?result.signals:[];
+    traceRoomSignal({direction:"poll",after:S.rtcSignalCursor,cursor:Number(result.cursor)||0,count:incoming.length});
     for(const item of incoming){
       if(!item?.fromUserId||!item.signal)continue;
       S.rtcSignalReceived++;
+      traceRoomSignal({direction:"in",id:item.id,peerId:String(item.fromUserId),type:item.signal?.type||"unknown",descriptionType:item.signal?.description?.type||null});
       await handleRoomSignal(String(item.fromUserId),item.signal);
     }
     S.rtcSignalCursor=Math.max(S.rtcSignalCursor,Number(result.cursor)||0);

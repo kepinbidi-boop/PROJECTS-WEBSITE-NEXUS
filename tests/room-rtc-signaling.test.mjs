@@ -86,3 +86,13 @@ test("answerer refreshes the local audio sender and SDP direction before answeri
   assert.match(web,/record\.transceiver\.direction=localTrack\?"sendrecv":"recvonly"/);
   assert.match(web,/await record\.transceiver\.sender\.replaceTrack\(localTrack\)/);
 });
+
+test("RTC polling cursor is scoped to the receiving room member",()=>{
+  const start=api.indexOf('if(action==="rtc-signals"&&request.method==="GET"){');
+  const end=api.indexOf('if(action==="rtc-signals"&&request.method==="POST"){',start);
+  const route=api.slice(start,end);
+  assert.match(route,/WHERE room_id=\? AND to_user_id=\?/);
+  assert.match(route,/bind\(roomId,user\.id,after\)/);
+  assert.match(route,/WHERE room_id=\? AND to_user_id=\?/);
+  assert.doesNotMatch(route,/if\(row\.to_user_id!==user\.id\)continue/);
+});
