@@ -2946,6 +2946,7 @@ function ensureRoomPeer(member){
   const selfId=String(S.me?.user_id||S.me?.id||"");
   const record={pc,member,transceiver:null,audio:null,pendingCandidates:[],makingOffer:false,offerStarted:false,
     polite:selfId.localeCompare(peerId)>0,isSettingRemoteAnswerPending:false,ignoreOffer:false,
+    pendingRenegotiation:false,
     sentDescriptions:0,receivedDescriptions:0,sentCandidates:0,receivedCandidates:0,lastSignalError:""};
   pc.onnegotiationneeded=()=>{void startRoomOffer(peerId,record)};
 
@@ -2958,7 +2959,10 @@ function ensureRoomPeer(member){
     if(event.candidate)sendRoomSignal(peerId,{type:"candidate",candidate:event.candidate.toJSON?event.candidate.toJSON():event.candidate});
   };
   pc.onicegatheringstatechange=()=>updateRoomAudioUI();
-  pc.onsignalingstatechange=()=>updateRoomAudioUI();
+  pc.onsignalingstatechange=()=>{
+    updateRoomAudioUI();
+    maybeStartRoomRenegotiation(peerId,record);
+  };
   pc.ontrack=event=>{
     const stream=event.streams?.[0]||new MediaStream([event.track]);
     addRemoteRoomAudio(peerId,stream);
@@ -3023,6 +3027,13 @@ async function handleRoomSignal(peerId,signal){
   const record=ensureRoomPeer(roomMemberById(peerId));if(!record)return;
   const pc=record.pc;
   try{
+    if(signal.type==="renegotiate"){
+      if(shouldInitiateRoomOffer(peerId)){
+        record.pendingRenegotiation=true;
+        maybeStartRoomRenegotiation(peerId,record);
+      }
+      return;
+    }
     if(signal.type==="description"&&signal.description){
       record.receivedDescriptions=(record.receivedDescriptions||0)+1;
       const description=signal.description;
@@ -3054,11 +3065,31 @@ async function handleRoomSignal(peerId,signal){
         try{await pc.addIceCandidate(signal.candidate)}catch(error){record.lastSignalError="ICE candidate: "+(error?.message||"gagal")}
       }else record.pendingCandidates.push(signal.candidate);
     }
+    maybeStartRoomRenegotiation(peerId,record);
     updateRoomAudioUI();
   }catch(error){
     record.lastSignalError="Signal "+(error?.name||"Error")+" · "+(error?.message||"gagal").slice(0,110);
     console.warn("WatchTogether WebRTC signaling failed",peerId,error);
     const audioStatus=$("#roomAudioStatus");if(audioStatus)audioStatus.textContent=record.lastSignalError;
+    updateRoomAudioUI();
+  }
+}
+function maybeStartRoomRenegotiation(peerId,record){
+  if(!record?.pendingRenegotiation||!shouldInitiateRoomOffer(peerId)||
+    record.makingOffer||record.pc.signalingState!=="stable"||!S.rtcSignalReady)return;
+  record.pendingRenegotiation=false;
+  record.offerStarted=false;
+  void startRoomOffer(peerId,record);
+}
+function requestRoomRenegotiation(peerId,record){
+  if(!record)return;
+  record.pendingRenegotiation=true;
+  if(shouldInitiateRoomOffer(peerId)){
+    maybeStartRoomRenegotiation(peerId,record);
+    return;
+  }
+  if(!sendRoomSignal(peerId,{type:"renegotiate"})){
+    record.lastSignalError="Permintaan renegosiasi belum terkirim";
     updateRoomAudioUI();
   }
 }
@@ -3078,7 +3109,16 @@ async function toggleRoomMic(){
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
     S.localAudioStream=stream;S.audioMicOn=true;
     const track=stream.getAudioTracks()[0];
-    for(const record of S.audioPeers.values())if(record.transceiver&&track)try{await record.transceiver.sender.replaceTrack(track)}catch{}
+    for(const [peerId,record] of S.audioPeers){
+      if(!record.transceiver||!track)continue;
+      try{
+        record.transceiver.direction="sendrecv";
+        await record.transceiver.sender.replaceTrack(track);
+        requestRoomRenegotiation(peerId,record);
+      }catch(error){
+        record.lastSignalError="Aktivasi track audio gagal: "+(error?.message||"perangkat tidak siap").slice(0,100);
+      }
+    }
     sendRoomWire({type:"audio.state",enabled:true});
     updateRoomAudioUI();
     notice("Mic aktif. Suaramu dapat didengar peserta yang menyalakan Dengarkan.");

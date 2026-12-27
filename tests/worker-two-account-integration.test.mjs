@@ -565,5 +565,16 @@ test("two accounts exchange RTC offers, answers and candidates without losing a 
     assert.equal(guestCandidatePoll.status,200);
     assert.equal(guestCandidatePoll.data.signals.length,1);
     assert.deepEqual(guestCandidatePoll.data.signals[0].signal,candidate);
+
+    const renegotiate={type:"renegotiate"};
+    const sentRenegotiate=await call(env,`/api/rooms/${roomId}/rtc-signals`,{
+      method:"POST",token:guest.token,body:{toUserId:host.id,signal:renegotiate}
+    });
+    assert.equal(sentRenegotiate.status,200,JSON.stringify(sentRenegotiate.data));
+    const hostRenegotiatePoll=await call(env,`/api/rooms/${roomId}/rtc-signals?after=${guestCandidatePoll.data.cursor}`,{token:host.token});
+    assert.equal(hostRenegotiatePoll.status,200);
+    assert.equal(hostRenegotiatePoll.data.signals.length,1);
+    assert.equal(hostRenegotiatePoll.data.signals[0].fromUserId,guest.id);
+    assert.deepEqual(hostRenegotiatePoll.data.signals[0].signal,renegotiate);
   }finally{close()}
 });
