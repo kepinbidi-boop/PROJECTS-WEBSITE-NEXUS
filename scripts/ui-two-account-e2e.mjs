@@ -35,6 +35,9 @@ async function newPage(role,viewport){
   const page=await context.newPage();
   browserPages.push(page);
   page.on("pageerror",error=>console.error("BROWSER_PAGE_ERROR",role,error.message));
+  page.on("console",message=>{
+    if(message.type()==="error")console.error("BROWSER_CONSOLE_ERROR",role,message.text());
+  });
   return page;
 }
 
@@ -141,10 +144,34 @@ async function testDmFlow(hostPage,guestPage,host,guest){
 async function testRoomVoice(hostPage,guestPage){
   for(const [role,page] of [["desktop host",hostPage],["mobile guest",guestPage]]){
     await page.locator("#roomMicToggle").waitFor({state:"visible",timeout:10000});
-    await page.locator("#roomMicToggle").click();
-    await page.locator("#roomListenToggle").click();
-    await page.waitForFunction(()=>!!window.S&&S.audioMicOn&&S.audioListen,{timeout:10000});
-    console.log("PASS  "+role+" microphone and listening toggles activated");
+    const permission=await page.evaluate(async()=>{
+      try{return (await navigator.permissions.query({name:"microphone"})).state}
+      catch{return "unavailable"}
+    });
+    if(role==="mobile guest")await page.locator("#roomMicToggle").tap();
+    else await page.locator("#roomMicToggle").click();
+    await page.waitForFunction(()=>{
+      const toast=document.querySelector("#toast");
+      return !!window.S&&(S.audioMicOn||!!toast&&!toast.classList.contains("hidden"));
+    },null,{timeout:6000}).catch(()=>{});
+    const micState=await page.evaluate(()=>{
+      const toast=document.querySelector("#toast");
+      return {
+        audioMicOn:!!S.audioMicOn,
+        audioListen:!!S.audioListen,
+        secureContext:isSecureContext,
+        hasGetUserMedia:!!navigator.mediaDevices?.getUserMedia,
+        micPermission:document.permissionsState||null,
+        micButton:document.querySelector("#roomMicToggle")?.textContent?.trim(),
+        toast:toast&&!toast.classList.contains("hidden")?toast.textContent.trim():"",
+        audioStatus:document.querySelector("#roomAudioStatus")?.textContent?.trim()
+      };
+    });
+    if(!micState.audioMicOn)throw new Error(role+" microphone activation failed; permission="+permission+"; diagnostic="+JSON.stringify(micState));
+    if(role==="mobile guest")await page.locator("#roomListenToggle").tap();
+    else await page.locator("#roomListenToggle").click();
+    await page.waitForFunction(()=>!!window.S&&S.audioListen,{timeout:5000});
+    console.log("PASS  "+role+" microphone and listening toggles activated; permission="+permission);
   }
 
   const assertVoice=async(page,role)=>{
@@ -331,6 +358,12 @@ try{
       rtcSignalSent:window.S?.rtcSignalSent??null,
       rtcSignalReceived:window.S?.rtcSignalReceived??null,
       rtcSignalErrors:window.S?.rtcSignalErrors??null,
+      roomAudioStatus:document.querySelector("#roomAudioStatus")?.textContent||"",
+      roomAudioConnection:document.querySelector("#roomAudioConnection")?.textContent||"",
+      micButton:document.querySelector("#roomMicToggle")?.textContent||"",
+      listenButton:document.querySelector("#roomListenToggle")?.textContent||"",
+      toast:document.querySelector("#toast")?.textContent||"",
+      micPermission:await navigator.permissions?.query?.({name:"microphone"}).then(result=>result.state).catch(()=> "unavailable"),
       peers:[...(window.S?.audioPeers?.values?.()||[])].map(record=>({
         connectionState:record.pc?.connectionState,
         iceConnectionState:record.pc?.iceConnectionState,
