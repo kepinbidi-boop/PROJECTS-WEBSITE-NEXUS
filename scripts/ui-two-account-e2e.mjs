@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile, unlink } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const baseUrl=(process.env.WATCH_TOGETHER_BASE_URL||"http://127.0.0.1:5173").replace(/\/+$/,"");
@@ -9,6 +9,23 @@ const password="WatchTogether-Browser-E2E!2026";
 const browserPages=[];
 const browserContexts=[];
 let browser;
+let fakeAudioPath="";
+
+function makeFakeAudioWav(sampleRate=48000,durationSeconds=8){
+  const sampleCount=sampleRate*durationSeconds;
+  const dataBytes=sampleCount*2;
+  const wav=Buffer.alloc(44+dataBytes);
+  wav.write("RIFF",0);wav.writeUInt32LE(36+dataBytes,4);wav.write("WAVE",8);
+  wav.write("fmt ",12);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);
+  wav.writeUInt16LE(1,22);wav.writeUInt32LE(sampleRate,24);
+  wav.writeUInt32LE(sampleRate*2,28);wav.writeUInt16LE(2,32);
+  wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(dataBytes,40);
+  for(let i=0;i<sampleCount;i++){
+    const sample=Math.sin(2*Math.PI*440*i/sampleRate)*0.22;
+    wav.writeInt16LE(Math.round(sample*32767),44+i*2);
+  }
+  return wav;
+}
 
 async function api(path,{method="GET",token,body}={}){
   const headers={"content-type":"application/json"};
@@ -214,13 +231,28 @@ async function testRoomVoice(hostPage,guestPage){
           sentCandidates:record.sentCandidates||0,
           receivedCandidates:record.receivedCandidates||0,
           remoteAudioTracks:record.audio?.srcObject?.getAudioTracks?.().map(track=>({readyState:track.readyState,muted:track.muted}))||[],
+          senderTrack:record.transceiver?.sender?.track?{
+            readyState:record.transceiver.sender.track.readyState,
+            enabled:record.transceiver.sender.track.enabled,
+            muted:record.transceiver.sender.track.muted,
+            id:record.transceiver.sender.track.id
+          }:null,
+          transceiverDirection:record.transceiver?.direction||null,
+          transceiverCurrentDirection:record.transceiver?.currentDirection||null,
           outboundPackets,outboundBytes,inboundPackets,inboundBytes,
+          rawAudioStats:[...stats.values()].filter(item=>item.type.includes("rtp")).map(item=>({
+            id:item.id,type:item.type,kind:item.kind,mediaType:item.mediaType,
+            packetsSent:item.packetsSent,packetsReceived:item.packetsReceived,
+            bytesSent:item.bytesSent,bytesReceived:item.bytesReceived,
+            trackIdentifier:item.trackIdentifier
+          })),
           lastSignalError:record.lastSignalError||""
         };
       }));
     });
     assert.equal(result.length,1,role+" should have exactly one remote peer");
     const peer=result[0];
+    console.log("VOICE_WEBRTC_STATS",role,JSON.stringify(peer));
     assert.equal(peer.connectionState,"connected",role+" peer connection");
     assert.equal(peer.iceConnectionState,"connected",role+" ICE connection");
     assert.ok(peer.remoteAudioTracks.some(track=>track.readyState==="live"),role+" remote audio track");
@@ -309,11 +341,14 @@ async function verifyMobileLayout(page){
 }
 
 try{
+  fakeAudioPath=`/tmp/watch-together-fake-audio-${nonce}.wav`;
+  await writeFile(fakeAudioPath,makeFakeAudioWav());
   browser=await chromium.launch({headless:true,args:[
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--use-fake-device-for-media-stream",
     "--use-fake-ui-for-media-stream",
+    "--use-file-for-fake-audio-capture="+fakeAudioPath,
     "--autoplay-policy=no-user-gesture-required"
   ]});
   const hostPage=await newPage("desktop-host",{width:1440,height:900});
@@ -381,4 +416,5 @@ try{
 }finally{
   await Promise.allSettled(browserContexts.map(context=>context.close()));
   await browser?.close();
+  if(fakeAudioPath)await unlink(fakeAudioPath).catch(()=>{});
 }

@@ -25,3 +25,5 @@ UI E2E update: use trusted touchscreen tap for mobile microphone control, log th
 Rerun local browser E2E after making the diagnostic callback async.
 
 UI E2E fix: read the app's lexical global S variable rather than window.S when asserting mic/listen state and WebRTC statistics.
+
+UI E2E media update: feed a continuous 440 Hz synthetic WAV into both Chromium fake microphones and log raw WebRTC sender track/currentDirection plus RTP stats for diagnosis.
