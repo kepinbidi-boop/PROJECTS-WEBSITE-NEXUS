@@ -1208,7 +1208,7 @@ async function handle(request, env) {
     const rows = await env.DB.prepare(`SELECT id,title,video_id,video_kind FROM rooms WHERE visibility='public' AND closed_at IS NULL AND title LIKE ? ORDER BY created_at DESC LIMIT 20`).bind(`%${q.replace(/[%_]/g,"")}%`).all();
     return response({rooms:rows.results || []});
   }
-  const roomMatch = path.match(/^\/api\/rooms\/([0-9a-f-]+)(?:\/(join|leave|close|messages|events|playback|state|socket))?$/);
+  const roomMatch = path.match(/^\/api\/rooms\/([0-9a-f-]+)(?:\/(join|leave|close|messages|events|playback|state|socket|rtc-signals))?$/);
   if (roomMatch) {
     const [,roomId,action] = roomMatch;
     const room = await env.DB.prepare("SELECT * FROM rooms WHERE id=?").bind(roomId).first();
@@ -1253,6 +1253,53 @@ async function handle(request, env) {
     }
     const membership = await roomMember(env,roomId,user.id);
     if (!membership) return fail("Kamu tidak memiliki akses ke room ini.",403);
+    if(action==="rtc-signals"&&request.method==="GET"){
+      const limited=await enforceUserActionLimit(env.DB,user.id,"rtc-signal-poll",150,60,"Polling audio terlalu sering. Coba lagi sebentar.");
+      if(limited)return limited;
+      const afterRaw=url.searchParams.get("after");
+      if(afterRaw===null){
+        const latest=await env.DB.prepare("SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals WHERE room_id=?").bind(roomId).first();
+        return response({signals:[],cursor:Number(latest?.cursor)||0});
+      }
+      const after=Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Number.parseInt(afterRaw,10)||0));
+      const rows=await env.DB.prepare(`SELECT id,from_user_id,to_user_id,signal_type,payload
+        FROM room_rtc_signals
+        WHERE room_id=? AND id>? AND expires_at>datetime('now')
+        ORDER BY id ASC LIMIT 120`).bind(roomId,after).all();
+      const signals=[];
+      for(const row of rows.results||[]){
+        if(row.to_user_id!==user.id)continue;
+        let signal;
+        try{signal=JSON.parse(row.payload)}catch{continue}
+        signals.push({id:Number(row.id),fromUserId:row.from_user_id,signal});
+      }
+      const cursor=rows.results?.length?Number(rows.results[rows.results.length-1].id):after;
+      return response({signals,cursor});
+    }
+    if(action==="rtc-signals"&&request.method==="POST"){
+      const data=await body(request)||{};
+      const toUserId=String(data.toUserId||"");
+      const signal=data.signal;
+      if(!toUserId||toUserId===user.id||typeof signal!=="object"||!signal||!["description","candidate"].includes(signal.type)){
+        return fail("Pesan signaling audio tidak valid.");
+      }
+      const recipient=await roomMember(env.DB,roomId,toUserId);
+      if(!recipient)return fail("Teman tujuan tidak lagi berada di room.",409);
+      if(signal.type==="description"&&(!signal.description||!["offer","answer"].includes(signal.description.type)||typeof signal.description.sdp!=="string"||signal.description.sdp.length>22000)){
+        return fail("SDP audio tidak valid atau terlalu besar.");
+      }
+      if(signal.type==="candidate"&&(!signal.candidate||typeof signal.candidate!=="object"||typeof signal.candidate.candidate!=="string"||signal.candidate.candidate.length>3000)){
+        return fail("ICE candidate tidak valid atau terlalu besar.");
+      }
+      const payload=JSON.stringify(signal);
+      if(payload.length>26000)return fail("Pesan signaling audio terlalu besar.",413);
+      const limited=await enforceUserActionLimit(env.DB,user.id,"rtc-signal-send",240,60,"Pengiriman signaling audio terlalu cepat. Coba lagi sebentar.");
+      if(limited)return limited;
+      await env.DB.prepare("DELETE FROM room_rtc_signals WHERE expires_at<=datetime('now')").run();
+      const inserted=await env.DB.prepare(`INSERT INTO room_rtc_signals(room_id,from_user_id,to_user_id,signal_type,payload)
+        VALUES(?,?,?,?,?)`).bind(roomId,user.id,toUserId,signal.type,payload).run();
+      return response({ok:true,id:Number(inserted.meta?.last_row_id)||null});
+    }
     if (action === "socket" && request.method === "GET") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail("Endpoint ini membutuhkan koneksi WebSocket.",426);
       if (!env.ROOM_HUB) return fail("Koneksi realtime belum tersedia. Polling otomatis tetap digunakan.",503);
