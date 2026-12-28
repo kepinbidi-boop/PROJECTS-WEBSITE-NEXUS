@@ -630,3 +630,56 @@ test("public-room RTC cursor is captured before membership becomes visible to po
     assert.deepEqual(received.data.signals[0].signal,offer);
   }finally{close()}
 });
+
+
+test("private-room RTC cursor is captured before membership becomes visible to polling peers",async()=>{
+  const {env,close,sqlite}=environment();
+  try{
+    const host=await register(env,"rtc-private-host");
+    const guest=await register(env,"rtc-private-guest");
+    const created=await call(env,"/api/rooms",{
+      method:"POST",token:host.token,
+      body:{title:"Private RTC cursor race",videoUrl:"https://youtu.be/jNQXAC9IVRw",visibility:"private"}
+    });
+    assert.equal(created.status,201,JSON.stringify(created.data));
+    assert.ok(created.data.inviteToken);
+    const roomId=created.data.room.id;
+    const offer={type:"description",description:{type:"offer",sdp:"v=0\\r\\no=- private-poll-race\\r\\ns=-\\r\\nt=0 0\\r\\n"}};
+    const originalPrepare=env.DB.prepare.bind(env.DB);
+    let signalInjected=false;
+    env.DB.prepare=(sql)=>{
+      const prepared=originalPrepare(sql);
+      if(!String(sql).includes("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer')"))return prepared;
+      return {
+        bind(...params){
+          const bound=prepared.bind(...params);
+          return {
+            first:()=>bound.first(),
+            all:()=>bound.all(),
+            run:async()=>{
+              const result=await bound.run();
+              if(!signalInjected&&params[0]===roomId&&params[1]===guest.id){
+                signalInjected=true;
+                sqlite.prepare("INSERT INTO room_rtc_signals(room_id,from_user_id,to_user_id,signal_type,payload) VALUES(?,?,?,?,?)")
+                  .run(roomId,host.id,guest.id,"description",JSON.stringify(offer));
+              }
+              return result;
+            }
+          };
+        }
+      };
+    };
+
+    const joined=await call(env,`/api/rooms/${roomId}/join`,{
+      method:"POST",token:guest.token,body:{inviteToken:created.data.inviteToken}
+    });
+    assert.equal(joined.status,200,JSON.stringify(joined.data));
+    assert.equal(signalInjected,true,"the simulated polling peer should send an offer after membership is visible");
+    assert.equal(joined.data.rtcSignalCursor,0,"private join cursor must be captured before membership is written");
+
+    const received=await call(env,`/api/rooms/${roomId}/rtc-signals?after=${joined.data.rtcSignalCursor}`,{token:guest.token});
+    assert.equal(received.status,200,JSON.stringify(received.data));
+    assert.equal(received.data.signals.length,1,"the private-room guest must receive the offer created during the join race");
+    assert.deepEqual(received.data.signals[0].signal,offer);
+  }finally{close()}
+});
