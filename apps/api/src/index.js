@@ -1219,6 +1219,8 @@ async function handle(request, env) {
       let newlyJoined=false;
       let rtcSignalCursor=null;
       if (!membership && room.visibility === "public" && !room.closed_at) {
+        const rtcBaseline=await env.DB.prepare("SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals WHERE room_id=?").bind(roomId).first();
+        rtcSignalCursor=Number(rtcBaseline?.cursor)||0;
         const joined=await env.DB.prepare(PUBLIC_ROOM_MEMBERSHIP_UPSERT_SQL).bind(roomId,user.id).run();
         newlyJoined=Number(joined.meta?.changes||0)>0;
         membership=await roomMember(env,roomId,user.id);
@@ -1227,8 +1229,6 @@ async function handle(request, env) {
       await finalizeStaleWatchSessions(env.DB,user.id);
       await ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id);
       if(newlyJoined){
-        const rtcBaseline=await env.DB.prepare("SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals WHERE room_id=?").bind(roomId).first();
-        rtcSignalCursor=Number(rtcBaseline?.cursor)||0;
         await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'member.joined','{}')").bind(roomId,user.id).run();
         await notifyRoom(env,roomId,"member.joined",{userId:user.id});
       }
@@ -1251,11 +1251,11 @@ async function handle(request, env) {
           if (room.owner_id !== user.id && !await roomMember(env,roomId,user.id)) return fail("Undangan room privat tidak valid.",403);
         }
       }
+      const rtcBaseline=await env.DB.prepare("SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals WHERE room_id=?").bind(roomId).first();
+      const rtcSignalCursor=Number(rtcBaseline?.cursor)||0;
       await env.DB.prepare("INSERT INTO room_members(room_id,user_id,role) VALUES(?,?,'viewer') ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL").bind(roomId,user.id).run();
       await finalizeStaleWatchSessions(env.DB,user.id);
       await ensureActiveWatchSession(env.DB,roomId,user.id,room.video_id);
-      const rtcBaseline=await env.DB.prepare("SELECT COALESCE(MAX(id),0) AS cursor FROM room_rtc_signals WHERE room_id=?").bind(roomId).first();
-      const rtcSignalCursor=Number(rtcBaseline?.cursor)||0;
       await env.DB.prepare("INSERT INTO room_events(room_id,user_id,event_type,payload) VALUES(?,?,'member.joined','{}')").bind(roomId,user.id).run();
       await notifyRoom(env,roomId,"member.joined",{userId:user.id});
       return response({ok:true,rtcSignalCursor});
